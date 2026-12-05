@@ -1,0 +1,137 @@
+// Visual effects: particles, shockwaves, score popups, banners, screen shake, flashes.
+const FX = (() => {
+  const P = [], rings = [], pops = [], banners = [], lights = [];
+  let shake = 0, flash = 0, flashColor = '#fff';
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const TAU = Math.PI * 2;
+  const MAXP = 1400;
+
+  function add(p) { if (P.length > MAXP) P.shift(); P.push(p); }
+  // kinds: snow, shard, crumb, confetti, spark, smoke, star, fire, candy, glow
+  function burst(x, y, kind, n, o = {}) {
+    for (let i = 0; i < n; i++) {
+      const spr = o.spread ?? 1;
+      const a = o.angle != null ? o.angle + rnd(-spr, spr) : rnd(0, TAU);
+      const sp = rnd(o.min ?? 2, o.max ?? 9);
+      add({
+        kind, x: x + rnd(-(o.rx || 0), o.rx || 0), y: y + rnd(-(o.ry || 0), o.ry || 0),
+        vx: Math.cos(a) * sp + (o.vx || 0), vy: Math.sin(a) * sp + (o.vy || 0) - (o.up || 0),
+        life: 0, max: rnd(o.lmin ?? 0.6, o.lmax ?? 1.4), size: rnd(o.smin ?? 4, o.smax ?? 10),
+        rot: rnd(0, TAU), vr: rnd(-0.3, 0.3), g: o.g ?? 0.35, drag: o.drag ?? 0.985,
+        color: o.colors ? o.colors[(Math.random() * o.colors.length) | 0] : o.color || '#fff',
+      });
+    }
+  }
+  const PALETTE = {
+    ice: ['#e9f9ff', '#bfe9ff', '#8fd3f5', '#ffffff'],
+    ginger: ['#c26b2a', '#a2561e', '#e8a45e', '#fff'],
+    candy: ['#ffffff', '#d6293a', '#ff7a8a'],
+    wood: ['#8a5a2b', '#6b4220', '#b07a44'],
+    confetti: ['#d6293a', '#2fae4e', '#ffc93c', '#3fa9f5', '#ffffff', '#ff6bd6'],
+    fire: ['#fff3a0', '#ffc93c', '#ff7a00', '#ff3d00'],
+    gold: ['#fff6c8', '#ffd84a', '#ffb400'],
+  };
+  function ring(x, y, r, color = '#fff', w = 18, dur = 0.5) { rings.push({ x, y, r, color, w, t: 0, dur }); }
+  function popup(x, y, text, o = {}) { pops.push({ x, y, text, t: 0, color: o.color || '#fff', size: o.size || 34, stroke: o.stroke || '#0a1a3a', dur: o.dur || 1.1 }); }
+  function banner(text, o = {}) { banners.push({ text, t: 0, dur: o.dur || 1.6, color: o.color || '#ffc93c', size: o.size || 110, sub: o.sub }); }
+  function addShake(v) { if (Game.settings.shake) shake = Math.min(40, shake + v); }
+  function doFlash(v, c = '#fff') { flash = Math.max(flash, v); flashColor = c; }
+  function light(x, y, r, color, dur) { lights.push({ x, y, r, color, t: 0, dur }); }
+
+  function update(dt) {
+    const k = dt * 60;
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i]; p.life += dt;
+      if (p.life >= p.max) { P.splice(i, 1); continue; }
+      p.vy += p.g * k * (p.kind === 'smoke' || p.kind === 'glow' ? -0.15 : 1);
+      p.vx *= Math.pow(p.drag, k); p.vy *= Math.pow(p.drag, k);
+      if (p.kind === 'confetti') { p.vx += Math.sin(p.life * 8 + p.rot) * 0.15 * k; p.vy = Math.min(p.vy, 3); }
+      if (p.kind === 'snow') p.vx += Math.sin(p.life * 5 + p.rot) * 0.05 * k;
+      p.x += p.vx * k; p.y += p.vy * k; p.rot += p.vr * k;
+      if (p.y > Game.GROUND - 4 && p.kind !== 'smoke' && p.kind !== 'glow') { p.y = Game.GROUND - 4; p.vy *= -0.3; p.vx *= 0.7; }
+    }
+    for (let i = rings.length - 1; i >= 0; i--) { rings[i].t += dt; if (rings[i].t > rings[i].dur) rings.splice(i, 1); }
+    for (let i = pops.length - 1; i >= 0; i--) { pops[i].t += dt; if (pops[i].t > pops[i].dur) pops.splice(i, 1); }
+    for (let i = banners.length - 1; i >= 0; i--) { banners[i].t += dt; if (banners[i].t > banners[i].dur) banners.splice(i, 1); }
+    for (let i = lights.length - 1; i >= 0; i--) { lights[i].t += dt; if (lights[i].t > lights[i].dur) lights.splice(i, 1); }
+    shake *= Math.pow(0.86, k); flash *= Math.pow(0.88, k);
+  }
+  function shakeOffset() { return { x: rnd(-shake, shake), y: rnd(-shake, shake) }; }
+
+  function drawWorld(c) {
+    // additive light glows
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const l of lights) {
+      const a = 1 - l.t / l.dur, g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r * (0.6 + 0.4 * (l.t / l.dur)));
+      g.addColorStop(0, l.color.replace('A', (0.55 * a).toFixed(3))); g.addColorStop(1, l.color.replace('A', '0'));
+      c.fillStyle = g; c.beginPath(); c.arc(l.x, l.y, l.r, 0, TAU); c.fill();
+    }
+    c.restore();
+    for (const p of P) {
+      const a = 1 - p.life / p.max;
+      c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.globalAlpha = Math.min(1, a * 1.6);
+      switch (p.kind) {
+        case 'shard': c.fillStyle = p.color; c.beginPath(); c.moveTo(0, -p.size); c.lineTo(p.size * 0.5, p.size * 0.6); c.lineTo(-p.size * 0.5, p.size * 0.4); c.fill(); break;
+        case 'crumb': case 'candy': c.fillStyle = p.color; c.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.8); break;
+        case 'confetti': c.fillStyle = p.color; c.scale(1, Math.cos(p.life * 10 + p.rot)); c.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); break;
+        case 'spark': c.globalCompositeOperation = 'lighter'; c.fillStyle = p.color; c.beginPath(); c.arc(0, 0, p.size * a, 0, TAU); c.fill(); break;
+        case 'fire': c.globalCompositeOperation = 'lighter'; c.fillStyle = p.color; c.beginPath(); c.arc(0, 0, p.size * (0.4 + a), 0, TAU); c.fill(); break;
+        case 'smoke': c.globalAlpha = a * 0.5; c.fillStyle = p.color; c.beginPath(); c.arc(0, 0, p.size * (2 - a), 0, TAU); c.fill(); break;
+        case 'glow': c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * 0.6; c.fillStyle = p.color; c.beginPath(); c.arc(0, 0, p.size, 0, TAU); c.fill(); break;
+        case 'star': c.fillStyle = p.color; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? p.size * 0.45 : p.size; c.lineTo(Math.cos(i * TAU / 10) * r, Math.sin(i * TAU / 10) * r); } c.fill(); break;
+        default: c.fillStyle = p.color; c.beginPath(); c.arc(0, 0, p.size * 0.5, 0, TAU); c.fill();
+      }
+      c.restore();
+    }
+    for (const r of rings) {
+      const k = r.t / r.dur, e = 1 - Math.pow(1 - k, 3);
+      c.save(); c.globalAlpha = 1 - k; c.strokeStyle = r.color; c.lineWidth = r.w * (1 - k) + 1;
+      c.beginPath(); c.arc(r.x, r.y, r.r * e, 0, TAU); c.stroke(); c.restore();
+    }
+    for (const p of pops) {
+      const k = p.t / p.dur, s = k < 0.15 ? 0.4 + k / 0.15 * 0.9 : 1.3 - Math.min(0.3, (k - 0.15) * 1.5);
+      c.save(); c.translate(p.x, p.y - k * 70); c.scale(s, s); c.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
+      c.font = `${p.size}px "Lilita One", Impact, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = p.size * 0.22; c.strokeStyle = p.stroke; c.lineJoin = 'round'; c.strokeText(p.text, 0, 0);
+      c.fillStyle = p.color; c.fillText(p.text, 0, 0); c.restore();
+    }
+  }
+  function drawScreen(c, W, H) {
+    for (const b of banners) {
+      const k = b.t / b.dur;
+      const s = k < 0.12 ? 2.4 - k / 0.12 * 1.4 : k > 0.85 ? 1 + (k - 0.85) * 2 : 1;
+      const a = k > 0.85 ? 1 - (k - 0.85) / 0.15 : Math.min(1, k / 0.08);
+      const size = b.size * Math.min(W / 1600, H / 900) * 1.15;
+      c.save(); c.translate(W / 2, H * 0.38); c.rotate(Math.sin(b.t * 3) * 0.02); c.scale(s, s); c.globalAlpha = a;
+      c.font = `${size}px "Lilita One", Impact, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      c.lineWidth = size * 0.2; c.strokeStyle = '#3a1200'; c.strokeText(b.text, 0, 0);
+      const g = c.createLinearGradient(0, -size / 2, 0, size / 2); g.addColorStop(0, '#fff6c8'); g.addColorStop(0.5, b.color); g.addColorStop(1, '#c46a00');
+      c.fillStyle = g; c.fillText(b.text, 0, 0);
+      if (b.sub) { c.font = `${size * 0.32}px "Lilita One", Impact, sans-serif`; c.lineWidth = size * 0.08; c.strokeText(b.sub, 0, size * 0.75); c.fillStyle = '#fff'; c.fillText(b.sub, 0, size * 0.75); }
+      c.restore();
+    }
+    if (flash > 0.01) { c.save(); c.globalAlpha = flash; c.fillStyle = flashColor; c.fillRect(0, 0, W, H); c.restore(); }
+  }
+  function clear() { P.length = 0; rings.length = 0; pops.length = 0; banners.length = 0; lights.length = 0; shake = 0; flash = 0; }
+
+  // high-level combos
+  function breakFx(x, y, mat, size = 1) {
+    const n = Math.round(14 * size);
+    if (mat === 'ice') { burst(x, y, 'shard', n, { colors: PALETTE.ice, max: 11, smin: 5, smax: 14 }); burst(x, y, 'spark', 8, { color: '#e9fbff', max: 6, lmax: 0.6 }); }
+    else if (mat === 'ginger') { burst(x, y, 'crumb', n, { colors: PALETTE.ginger, max: 8, smin: 4, smax: 11 }); burst(x, y, 'smoke', 4, { color: '#e8c9a0', max: 2, g: 0 }); }
+    else if (mat === 'candy') { burst(x, y, 'candy', n, { colors: PALETTE.candy, max: 10, smin: 4, smax: 9 }); burst(x, y, 'spark', 10, { colors: PALETTE.gold, max: 7, lmax: 0.5 }); }
+    else if (mat === 'gift') { burst(x, y, 'confetti', 40, { colors: PALETTE.confetti, max: 12, up: 4, lmax: 2.4, g: 0.2 }); burst(x, y, 'star', 6, { colors: PALETTE.gold, max: 8, up: 3, smin: 8, smax: 14 }); }
+    else burst(x, y, 'crumb', n, { colors: PALETTE.wood, max: 8 });
+    burst(x, y, 'snow', 8, { color: '#fff', max: 4, smin: 3, smax: 7 });
+  }
+  function explode(x, y, r = 220) {
+    burst(x, y, 'fire', 45, { colors: PALETTE.fire, max: 14, g: -0.05, lmax: 0.9, smin: 10, smax: 26 });
+    burst(x, y, 'smoke', 18, { color: '#3a3040', max: 4, g: 0, lmin: 1, lmax: 2.2, smin: 14, smax: 30 });
+    burst(x, y, 'spark', 40, { colors: PALETTE.gold, max: 18, lmax: 0.8 });
+    burst(x, y, 'confetti', 20, { colors: PALETTE.confetti, max: 14, up: 4, lmax: 2 });
+    ring(x, y, r, '#fff3c0', 26, 0.45); ring(x, y, r * 0.7, '#ff9a3c', 16, 0.6);
+    light(x, y, r * 2, 'rgba(255,190,90,A)', 0.5);
+    addShake(22); doFlash(0.35, '#fff3d0');
+  }
+  return { burst, ring, popup, banner, addShake, doFlash, light, update, drawWorld, drawScreen, shakeOffset, clear, breakFx, explode, PALETTE };
+})();

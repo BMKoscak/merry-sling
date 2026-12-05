@@ -1,0 +1,175 @@
+// Menus, HUD, results, settings, save data, gamepad-navigable focus.
+const UI = (() => {
+  const $ = id => document.getElementById(id);
+  const SAVE_KEY = 'merrysling_save_v1';
+  let save = { stars: [], best: [], unlocked: 1, seen: {}, settings: { music: 50, sfx: 85, shake: true, aim: false } };
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = { ...save, ...s, settings: { ...save.settings, ...(s.settings || {}) } }; } catch (e) { }
+  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
+
+  let stack = []; // open screen ids (top = active)
+  let mapMode = 'story';
+  let focusIdx = 0;
+  let onAction = null;
+
+  function show(id) { document.querySelectorAll('.screen').forEach(s => { if (!s.classList.contains('modal') || s.id === id) s.classList.remove('show'); }); $(id).classList.add('show'); stack = [id]; focusIdx = 0; refocus(); }
+  function modal(id) { navBlockUntil = performance.now() + 180; $(id).classList.add('show'); stack.push(id); focusIdx = 0; refocus(); }
+  function closeModal() { const id = stack.pop(); if (id) $(id).classList.remove('show'); focusIdx = 0; refocus(); }
+  function hideAll() { document.querySelectorAll('.screen').forEach(s => s.classList.remove('show')); stack = []; }
+  const top = () => stack[stack.length - 1];
+  function focusables() { const el = top() && $(top()); return el ? [...el.querySelectorAll('button:not([disabled]), .lvl:not(.locked)')].filter(b => b.offsetParent !== null) : []; }
+  function refocus() { document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus')); if (Input.lastDevice === 'mouse') return; const f = focusables(); if (f.length) f[Math.min(focusIdx, f.length - 1)].classList.add('focus'); }
+  let navBlockUntil = 0;
+  function nav(dt) {
+    if (!top() || Cutscene.active || performance.now() < navBlockUntil) return;
+    const n = Input.menuNav(dt), f = focusables(); if (!f.length) return;
+    if (n.dx || n.dy) {
+      if (Input.lastDevice === 'mouse') { focusIdx = 0; }
+      // spatial navigation
+      const cur = f[Math.min(focusIdx, f.length - 1)].getBoundingClientRect();
+      let best = -1, bd = 1e9;
+      f.forEach((b, i) => {
+        const r = b.getBoundingClientRect(), dx = (r.left + r.width / 2) - (cur.left + cur.width / 2), dy = (r.top + r.height / 2) - (cur.top + cur.height / 2);
+        if (n.dx && Math.sign(dx) !== n.dx || n.dy && Math.sign(dy) !== n.dy) return;
+        if (n.dx && Math.abs(dx) < 4 || n.dy && Math.abs(dy) < 4) return;
+        const d = n.dx ? Math.abs(dx) + Math.abs(dy) * 2.5 : Math.abs(dy) + Math.abs(dx) * 2.5;
+        if (d < bd) { bd = d; best = i; }
+      });
+      if (best >= 0) { focusIdx = best; Snd.play('click', { vol: 0.3, rate: 1.3 }); }
+      document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus')); f[Math.min(focusIdx, f.length - 1)].classList.add('focus');
+    }
+    if (n.ok && Input.lastDevice !== 'mouse') { const b = f[Math.min(focusIdx, f.length - 1)]; b && b.click(); }
+    if (n.back) back();
+  }
+  function back() {
+    const t = top();
+    if (['settings', 'howto', 'credits'].includes(t)) { closeModal(); applySettings(); }
+    else if (t === 'pause') act('resume');
+    else if (t === 'map') show('title');
+  }
+
+  // ---------- events ----------
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    Snd.resume(); Snd.play('click', { vol: 0.5 });
+    act(b.dataset.act, b);
+  });
+  document.addEventListener('mouseover', e => { const b = e.target.closest('button'); if (b && !b.dataset.hov) { b.dataset.hov = 1; Snd.play('click', { vol: 0.12, rate: 1.6, minGap: 0.05 }); setTimeout(() => delete b.dataset.hov, 300); } });
+  function act(a, el) { onAction && onAction(a, el); }
+
+  // ---------- map ----------
+  function buildMap(mode) {
+    mapMode = mode;
+    $('map-mode').textContent = mode === 'coop' ? 'CO-OP' : mode === 'versus' ? 'VERSUS' : 'STORY';
+    const box = $('worlds'); box.innerHTML = '';
+    let total = 0; save.stars.forEach(s => total += s || 0); $('total-stars').textContent = total;
+    Levels.worlds.forEach((w, wi) => {
+      const d = document.createElement('div'); d.className = 'world';
+      const im = Assets.img['bg_' + w.id];
+      d.style.backgroundImage = im ? `url(${im.src})` : `linear-gradient(135deg, ${BG.WORLDS[w.id].sky.join(',')})`;
+      const first = wi * 6;
+      if (first >= save.unlocked && mode === 'story') d.classList.add('locked');
+      d.innerHTML = `<h3>${wi + 1}. ${w.name}</h3><div class="wsub">${w.sub}</div><div class="lvls"></div>`;
+      const lv = d.querySelector('.lvls');
+      for (let i = 0; i < 6; i++) {
+        const idx = first + i, L = Levels.list[idx];
+        const b = document.createElement('button'); b.className = 'lvl' + (L.boss ? ' boss' : '');
+        const locked = idx >= save.unlocked && mode !== 'versus' && !(mode === 'coop' && idx < save.unlocked);
+        const st = save.stars[idx] || 0;
+        if (locked) b.classList.add('locked');
+        b.innerHTML = `<span>${L.boss ? '👑' : wi + 1 + '-' + (i + 1)}</span><div class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3 - st)}</div>`;
+        b.title = L.name;
+        if (!locked) b.onclick = () => { Snd.play('click', { vol: 0.5 }); act('level', { idx }); };
+        lv.appendChild(b);
+      }
+      box.appendChild(d);
+    });
+    show('map');
+  }
+
+  // ---------- HUD ----------
+  let lastScore = -1;
+  function hud(v) { $('hud').classList.toggle('show', v); if (!v) $('boss-bar').classList.remove('show'); }
+  function updateHud(bump) {
+    const G = Game; if (!G.level) return;
+    const L = G.level, idx = G.levelIdx;
+    $('lvl-name').textContent = (L.world + 1) + '-' + (idx % 6 + 1) + '  ' + L.name;
+    if (G.mode === 'versus') {
+      const [a, b] = G.vsScores; $('score-label').textContent = 'P1 vs P2';
+      $('score').innerHTML = `<span style="color:#ff6a7a">${a.toLocaleString()}</span> <small style="font-size:.5em">vs</small> <span style="color:#6ab4ff">${b.toLocaleString()}</span>`;
+    } else { $('score-label').textContent = 'SCORE'; if (G.score !== lastScore) { $('score').textContent = G.score.toLocaleString(); lastScore = G.score; if (bump) { const s = $('score'); s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); } } }
+    $('best').textContent = (save.best[idx] || 0).toLocaleString();
+    const q = (el, p, tag) => {
+      if (!p) { el.innerHTML = ''; return; }
+      const list = [...(p.loaded ? [p.loaded] : []), ...p.queue];
+      el.innerHTML = (tag ? `<div class="tag">${tag}</div>` : '') + list.map((k, i) => `<div class="qi ${i === 0 && p.loaded ? 'next' : ''}" style="background-image:url(${Art.portrait(k)})"></div>`).join('');
+    };
+    const P = G.players;
+    q($('queue-p1'), P[0], P.length > 1 ? 'P1' : '');
+    q($('queue-p2'), P[1], 'P2');
+    $('hud-center').textContent = G.mode === 'versus' ? `PLAYER ${(G.turn % 2) + 1}'S TURN` : G.mode === 'coop' ? 'CO-OP' : '';
+  }
+  function boss(frac, name) { $('boss-bar').classList.add('show'); $('boss-name').textContent = name; $('boss-fill').style.width = Math.max(0, frac * 100) + '%'; }
+  let toastT = null;
+  function toast(msg, ms = 2000) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+
+  // ---------- results ----------
+  function results(r) {
+    const idx = Game.levelIdx, mode = Game.mode;
+    const stars = $('res-stars').children; [...stars].forEach(s => s.classList.remove('on'));
+    $('btn-next').style.display = '';
+    let title, sub = '', target;
+    if (mode === 'versus') {
+      const [a, b] = r.vsScores; title = a === b ? "IT'S A TIE!" : a > b ? 'PLAYER 1 WINS!' : 'PLAYER 2 WINS!';
+      sub = `P1 ${a.toLocaleString()}  —  P2 ${b.toLocaleString()}`; target = Math.max(a, b);
+      $('res-stars').style.display = 'none';
+      Snd.music('win');
+    } else if (r.win) {
+      title = Levels.list[idx].boss ? 'BOSS DEFEATED!' : 'LEVEL CLEAR!';
+      sub = r.spare ? `+${(r.spare * 10000).toLocaleString()} for ${r.spare} spare hero${r.spare > 1 ? 'es' : ''}!` : '';
+      target = r.score; $('res-stars').style.display = '';
+      const isBest = r.score > (save.best[idx] || 0);
+      save.stars[idx] = Math.max(save.stars[idx] || 0, r.stars); save.best[idx] = Math.max(save.best[idx] || 0, r.score);
+      if (mode === 'story' || mode === 'coop') save.unlocked = Math.max(save.unlocked, Math.min(24, idx + 2));
+      persist();
+      if (isBest) sub += (sub ? '  ·  ' : '') + 'NEW BEST!';
+      Snd.music('win');
+      for (let i = 0; i < r.stars; i++) setTimeout(() => { stars[i].classList.add('on'); Snd.play('star', { i, rate: [1, 1.122, 1.26][i], vol: 1 }); Input.rumbleAll(0.4, 120); }, 700 + i * 520);
+      if (r.stars === 3) setTimeout(() => { Snd.play('cheer', { vol: 0.9 }); }, 700 + 3 * 520);
+    } else {
+      title = 'BAH, HUMBUG!'; sub = 'The imps are laughing… try again!'; target = r.score; $('res-stars').style.display = '';
+      $('btn-next').style.display = 'none'; Snd.music('lose'); Snd.play('laugh', { vol: 0.8 });
+    }
+    if (idx >= 23 && mode !== 'versus') $('btn-next').style.display = r.win ? '' : 'none';
+    $('res-title').textContent = title; $('res-sub').textContent = sub;
+    // count-up
+    const el = $('res-score'), t0 = performance.now(), dur = 1100;
+    (function tick() { const k = Math.min(1, (performance.now() - t0) / dur); el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))).toLocaleString(); if (k < 1) requestAnimationFrame(tick); })();
+    modal('results');
+  }
+
+  // ---------- settings ----------
+  function applySettings() {
+    const s = save.settings;
+    s.music = +$('set-music').value; s.sfx = +$('set-sfx').value; s.shake = $('set-shake').checked; s.aim = $('set-aim').checked;
+    Game.settings.shake = s.shake; Game.settings.aim = s.aim;
+    Snd.setVolumes(s.music / 100, s.sfx / 100); persist();
+  }
+  function loadSettings() {
+    const s = save.settings;
+    $('set-music').value = s.music; $('set-sfx').value = s.sfx; $('set-shake').checked = s.shake; $('set-aim').checked = s.aim;
+    ['set-music', 'set-sfx', 'set-shake', 'set-aim'].forEach(id => $(id).addEventListener('input', applySettings));
+    applySettings();
+  }
+  function heroesList() {
+    $('heroes-list').innerHTML = Object.entries(Game.HEROES).map(([k, h]) => `<div class="hero-chip"><i style="background-image:url(${Art.portrait(k, 72)})"></i><span><b>${h.name}</b><br>${h.desc}</span></div>`).join('');
+  }
+  function pause() { if (Game.state !== 'play') return; Game.pause(true); modal('pause'); Snd.duck(0.3, 9999); }
+  function padStatus() { const n = Input.connectedCount(); $('pad-status').textContent = n ? `🎮 ${n} controller${n > 1 ? 's' : ''} connected` : '🎮 Plug in controllers for Wii-style couch play'; }
+
+  return {
+    show, modal, closeModal, hideAll, nav, buildMap, hud, updateHud, boss, toast, results, loadSettings, applySettings, heroesList, pause, padStatus, persist,
+    get save() { return save; }, get top() { return top(); }, get mapMode() { return mapMode; },
+    set onAction(f) { onAction = f; },
+    resetSave() { save = { stars: [], best: [], unlocked: 1, seen: {}, settings: save.settings }; persist(); },
+  };
+})();

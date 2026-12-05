@@ -1,0 +1,65 @@
+// Asset manifest + loader. Every asset is optional: if a file is missing, the game falls back to
+// code-drawn art (art.js) or synthesized audio (audio.js), so the game always runs.
+const Assets = (() => {
+  const IMG = {
+    // heroes
+    santa: 'heroes/santa.png', elf: 'heroes/elf.png', reindeer: 'heroes/reindeer.png',
+    gingerbread: 'heroes/gingerbread.png', snowman: 'heroes/snowman.png', penguin: 'heroes/penguin.png',
+    nutcracker: 'heroes/nutcracker.png', ornament: 'heroes/ornament.png', candycane: 'heroes/candycane.png',
+    // enemies
+    imp: 'enemies/imp.png', golem: 'enemies/golem.png', coal: 'enemies/coal.png', jack: 'enemies/jack.png',
+    yeti: 'enemies/yeti.png', yetiboss: 'enemies/yetiboss.png', krampus: 'enemies/krampus.png', toyking: 'enemies/toyking.png', frostgiant: 'enemies/frostgiant.png',
+    // textures & props
+    tex_ice: 'tex/ice.png', tex_ginger: 'tex/ginger.png', tex_candy: 'tex/candy.png', 
+    gift_red: 'props/gift_red.png', gift_green: 'props/gift_green.png', gift_blue: 'props/gift_blue.png',
+    firework: 'props/firework.png', slingshot: 'props/slingshot.png',
+    // backgrounds
+    bg_village: 'bg/village.jpg', bg_workshop: 'bg/workshop.jpg', bg_forest: 'bg/forest.jpg', bg_square: 'bg/square.jpg',
+    title: 'bg/title.jpg',
+    // cutscene panels
+    cs_intro1: 'cs/intro1.jpg', cs_intro2: 'cs/intro2.jpg', cs_intro3: 'cs/intro3.jpg',
+    cs_w2: 'cs/w2.jpg', cs_w3: 'cs/w3.jpg', cs_w4: 'cs/w4.jpg', cs_end: 'cs/end.jpg',
+  };
+  const AUD = {
+    // music
+    m_title: 'music/title.mp3', m_village: 'music/village.mp3', m_workshop: 'music/workshop.mp3',
+    m_forest: 'music/forest.mp3', m_square: 'music/square.mp3', m_boss: 'music/boss.mp3',
+    m_win: 'music/win.mp3', m_lose: 'music/lose.mp3', m_cutscene: 'music/cutscene.mp3',
+    // sfx
+    s_stretch: 'sfx/stretch.mp3', s_launch: 'sfx/launch.mp3', s_whoosh: 'sfx/whoosh.mp3',
+    s_ice: 'sfx/ice_break.mp3', s_wood: 'sfx/wood_break.mp3', s_candy: 'sfx/candy_hit.mp3',
+    s_thud: 'sfx/thud.mp3', s_pop: 'sfx/enemy_pop.mp3', s_gift: 'sfx/gift_pop.mp3',
+    s_boom: 'sfx/explosion.mp3', s_jingle: 'sfx/jingle.mp3', s_star: 'sfx/star.mp3',
+    s_combo: 'sfx/combo.mp3', s_ability: 'sfx/ability.mp3', s_freeze: 'sfx/freeze.mp3',
+    s_hoho: 'sfx/hoho.mp3', s_laugh: 'sfx/imp_laugh.mp3', s_roar: 'sfx/boss_roar.mp3',
+    s_click: 'sfx/click.mp3', s_cheer: 'sfx/cheer.mp3', s_sleigh: 'sfx/sleigh.mp3',
+  };
+  const img = {}, audioBuf = {};
+  let total = 0, done = 0;
+
+  function loadImg(key, path) {
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = () => { img[key] = im; res(); };
+      im.onerror = () => res();
+      im.src = 'assets/img/' + path;
+    });
+  }
+  async function loadAudio(ctx, key, path) {
+    try {
+      const r = await fetch('assets/audio/' + path);
+      if (!r.ok) return;
+      const ab = await r.arrayBuffer();
+      audioBuf[key] = await ctx.decodeAudioData(ab);
+    } catch (e) { /* optional */ }
+  }
+  async function loadAll(ctx, onProgress) {
+    const jobs = [];
+    const tick = () => { done++; onProgress && onProgress(done / total); };
+    for (const [k, p] of Object.entries(IMG)) jobs.push(loadImg(k, p).then(tick));
+    for (const [k, p] of Object.entries(AUD)) jobs.push(loadAudio(ctx, k, p).then(tick));
+    total = jobs.length;
+    await Promise.all(jobs);
+  }
+  return { img, audioBuf, loadAll, IMG, AUD };
+})();
