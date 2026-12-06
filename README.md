@@ -1,49 +1,231 @@
-# Merry Sling! 🎄
+<div align="center">
 
-A Christmas slingshot game for the browser, by **Blind Dragon Studios**.
-Krampus and his imps have stolen every present from the North Pole. Load Santa's team into the candy-cane slingshot and get them back.
+<a href="https://thebenn.me/merry-sling/"><img src="media/header.svg" alt="Merry Sling! – free Christmas slingshot game with Santa, elves, reindeer, gingerbread, nutcracker, ornament, snowman, penguin and candy cane" width="100%"></a>
 
-## Play
-- **Story:** 24 levels across 4 worlds (North Pole Village, Santa's Workshop, Frozen Pine Forest, Town Square). Each world ends with a boss: the Abominable Yeti, the Toy King, the Frost Giant and Krampus himself. Animated cutscenes open each world, and there's an ending.
-- **Co-op:** two slingshots on one screen. Both players fire into the same fort and share the score.
-- **Versus:** players take turns on the same fort, and whoever scores more wins.
+<br>
 
-## Controls
+<a href="https://thebenn.me/merry-sling/"><img src="https://img.shields.io/badge/%E2%96%B6%20PLAY%20NOW-in%20your%20browser-c8102e?style=for-the-badge&labelColor=1b5e20" alt="Play Merry Sling now in your browser" height="42"></a>
+&nbsp;
+<a href="https://github.com/BMKoscak/merry-sling/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20DOWNLOAD-for%20Windows-1b5e20?style=for-the-badge&labelColor=c8102e" alt="Download Merry Sling for Windows" height="42"></a>
+&nbsp;
+<a href="media/merry-sling-trailer.mp4"><img src="https://img.shields.io/badge/%F0%9F%8E%AC%20WATCH-the%20trailer-d4a017?style=for-the-badge&labelColor=7a1020" alt="Watch the Merry Sling trailer" height="42"></a>
+
+<br><br>
+
+<img src="https://img.shields.io/github/v/release/BMKoscak/merry-sling?style=flat-square&color=c8102e&label=version" alt="Latest version">
+<img src="https://img.shields.io/badge/price-free-1b5e20?style=flat-square" alt="Free to play">
+<img src="https://img.shields.io/badge/players-1%E2%80%932-d4a017?style=flat-square" alt="1 to 2 players">
+<img src="https://img.shields.io/badge/platform-web%20%7C%20windows-2b6cb0?style=flat-square" alt="Web and Windows">
+<img src="https://img.shields.io/badge/gamepad-supported-6b46c1?style=flat-square" alt="Gamepad supported">
+<img src="https://img.shields.io/github/stars/BMKoscak/merry-sling?style=flat-square&color=ffd34d&label=%E2%AD%90%20stars" alt="GitHub stars">
+
+<img src="media/lights.svg" alt="" width="100%">
+
+### 🎅 Krampus stole Christmas. Load the slingshot. Get it back.
+
+**Merry Sling!** is a free **Christmas slingshot game** you can play right in your browser, with nothing to install.<br>
+Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. Topple towers, set off chain reactions and save every present,<br>
+**alone or with a friend on the same couch**. The physics are real, the explosions glow and the world never stops moving.
+
+<br>
+
+<a href="media/merry-sling-trailer.mp4"><img src="media/trailer.webp" alt="Merry Sling! gameplay trailer: slingshot launches, explosions, combos, the Krampus boss fight and couch co-op" width="88%"></a>
+
+<sub>🎬 <a href="media/merry-sling-trailer.mp4"><b>Watch the full 48-second trailer with sound</b></a></sub>
+
+<img src="media/ornaments.svg" alt="" width="100%">
+
+</div>
+
+## ✨ Why you'll love it
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+🎯 **One more try, every time.** Pull back, aim, let go and watch the fort fall. Easy to pick up, hard to put down.
+
+💥 **Combos that feel amazing.** Chain hits for **COMBO ×26 · TINSEL-TASTIC!** with screen shake, slow-mo and hit-stop.
+
+🧸 **9 heroes, 9 special moves.** Split the elf into three, freeze the fort with the snowman, or blow it up with the ornament.
+
+👑 **4 big boss fights.** The Abominable Yeti, the Toy King, the Frost Giant and **Krampus** himself.
+
+</td>
+<td width="50%" valign="top">
+
+🛋️ **Couch co-op and versus.** Two slingshots on one screen, Wii-party style. Team up, or fight it out for the high score.
+
+🎮 **Plug in and play.** Xbox, PlayStation and Switch Pro controllers work with rumble, as do keyboard, mouse and touch.
+
+🌌 **A world that's alive.** Northern lights, a sleigh crossing the moon, fireworks, a toy train, townsfolk strolling past and falling snow.
+
+🎬 **Story and cutscenes.** An animated story from the heist all the way to Christmas morning, told by a cast whose faces react to everything.
+
+</td>
+</tr>
+</table>
+
+<div align="center"><img src="media/lights.svg" alt="" width="70%"></div>
+
+## 📸 Screenshots
+
+<table>
+<tr>
+<td><img src="media/shots/title.jpg" alt="Merry Sling title screen with the candy-cane slingshot and the North Pole"></td>
+<td><img src="media/shots/cutscene.jpg" alt="Story cutscene: Krampus steals every present from the North Pole"></td>
+</tr>
+<tr>
+<td><img src="media/shots/village.jpg" alt="North Pole Village level: Gingerbread Row with a combo"></td>
+<td><img src="media/shots/workshop.jpg" alt="Santa's Workshop level: an ornament explodes next to a candy-cane tower"></td>
+</tr>
+<tr>
+<td><img src="media/shots/forest.jpg" alt="Frozen Pine Forest under the northern lights: HO HO HOLY combo"></td>
+<td><img src="media/shots/town-square.jpg" alt="Town Square level at dusk: COMBO x26 TINSEL-TASTIC"></td>
+</tr>
+<tr>
+<td><img src="media/shots/boss-krampus.jpg" alt="Final boss fight against Krampus in the Town Square"></td>
+<td><img src="media/shots/co-op.jpg" alt="Two-player couch co-op in Santa's Workshop"></td>
+</tr>
+</table>
+
+<div align="center"><img src="media/ornaments.svg" alt="" width="100%"></div>
+
+## 🎄 Meet Santa's team
+
+<div align="center"><img src="media/heroes.png" alt="The nine heroes of Merry Sling: Santa, Elf, Reindeer, Gingerbread, Nutcracker, Ornament, Snowman, Penguin and Candy Cane" width="95%"></div>
+
+<table align="center">
+<tr>
+<td align="center" width="33%"><img src="media/chars/santa.png" width="96" alt="Santa"><br><b>Santa</b><br><sub>🎅 <b>Ho-Ho-Slam</b>: drops like a meteor</sub></td>
+<td align="center" width="33%"><img src="media/chars/elf.png" width="96" alt="Elf"><br><b>Elf</b><br><sub>🧝 Splits into <b>three elves</b></sub></td>
+<td align="center" width="33%"><img src="media/chars/reindeer.png" width="96" alt="Reindeer"><br><b>Reindeer</b><br><sub>🦌 <b>Turbo dash</b> straight through</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="media/chars/gingerbread.png" width="96" alt="Gingerbread"><br><b>Gingerbread</b><br><sub>🍪 Crumbles into <b>cookie shrapnel</b></sub></td>
+<td align="center"><img src="media/chars/nutcracker.png" width="96" alt="Nutcracker"><br><b>Nutcracker</b><br><sub>🥜 <b>Chomps</b> through gingerbread and ice</sub></td>
+<td align="center"><img src="media/chars/ornament.png" width="96" alt="Ornament"><br><b>Ornament</b><br><sub>💣 Goes <b>KABOOM</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src="media/chars/snowman.png" width="96" alt="Snowman"><br><b>Snowman</b><br><sub>❄️ <b>Freezes</b> the fort so it shatters</sub></td>
+<td align="center"><img src="media/chars/penguin.png" width="96" alt="Penguin"><br><b>Penguin</b><br><sub>🐧 <b>Belly-slides</b> along the ground</sub></td>
+<td align="center"><img src="media/chars/candycane.png" width="96" alt="Candy Cane"><br><b>Candy Cane</b><br><sub>🍬 <b>Hooks back</b> to hit from behind</sub></td>
+</tr>
+</table>
+
+## 😈 The Naughty List
+
+<div align="center"><img src="media/villains.png" alt="The villains of Merry Sling: Krampus imp, Lump of Coal, Jack-in-the-Box, Yeti, Ice Golem, the Abominable Yeti, the Toy King, the Frost Giant and Krampus" width="95%"></div>
+
+<table align="center">
+<tr>
+<td align="center"><img src="media/chars/imp.png" width="72" alt="Imp"><br><sub><b>Imp</b></sub></td>
+<td align="center"><img src="media/chars/coal.png" width="72" alt="Lump of Coal"><br><sub><b>Lump of Coal</b><br>explodes!</sub></td>
+<td align="center"><img src="media/chars/jack.png" width="72" alt="Jack-in-the-Box"><br><sub><b>Jack-in-the-Box</b></sub></td>
+<td align="center"><img src="media/chars/golem.png" width="72" alt="Ice Golem"><br><sub><b>Ice Golem</b></sub></td>
+<td align="center"><img src="media/chars/yeti.png" width="72" alt="Yeti"><br><sub><b>Yeti</b></sub></td>
+</tr>
+<tr>
+<td align="center"><img src="media/chars/yetiboss.png" width="80" alt="The Abominable Yeti boss"><br><sub>👑 <b>The Abominable Yeti</b></sub></td>
+<td align="center"><img src="media/chars/toyking.png" width="80" alt="The Toy King boss"><br><sub>👑 <b>The Toy King</b></sub></td>
+<td align="center"><img src="media/chars/frostgiant.png" width="80" alt="The Frost Giant boss"><br><sub>👑 <b>The Frost Giant</b></sub></td>
+<td align="center" colspan="2"><img src="media/chars/krampus.png" width="96" alt="Krampus final boss"><br><sub>👑 <b>KRAMPUS</b>, the final boss</sub></td>
+</tr>
+</table>
+
+<div align="center"><img src="media/lights.svg" alt="" width="70%"></div>
+
+## 🗺️ Four worlds, 24 levels
+
+| | World | Vibe | Boss |
+|:-:|---|---|---|
+| 🏘️ | **North Pole Village** | The heist begins: gingerbread rows under the northern lights | The Abominable Yeti |
+| 🧸 | **Santa's Workshop** | Toys gone rogue: conveyor belts, a roaring fireplace, a toy train | The Toy King |
+| 🌲 | **Frozen Pine Forest** | Into the blizzard: frozen lakes and icy towers | The Frost Giant |
+| 🎄 | **Town Square** | Krampus's last stand: fireworks over the giant tree | **Krampus** |
+
+Earn up to ⭐⭐⭐ on every level. Your progress saves automatically.
+
+## 🎮 How to play
+
 | | Aim & launch | Special move |
 |---|---|---|
-| Mouse / touch | Drag back from the slingshot, release | Click/tap while the hero is flying |
-| Keyboard P1 | Arrows aim, **Space** launches | **Space** in flight |
-| Keyboard P2 | **W/A/S/D** aim, **F** launches | **F** in flight |
-| Gamepad (1 = P1, 2 = P2) | Left stick pulls the sling, **A** launches | **A** or **X** in flight |
+| 🖱️ **Mouse / touch** | Drag back from the slingshot and let go | Click or tap while the hero is flying |
+| ⌨️ **Keyboard P1** | Arrows aim, **Space** launches | **Space** in flight |
+| ⌨️ **Keyboard P2** | **W A S D** aim, **F** launches | **F** in flight |
+| 🎮 **Gamepad** (1 = P1, 2 = P2) | Left stick pulls the sling, **A** launches | **A** or **X** in flight |
 
-**Esc / P / Start** pauses the game and **R** restarts the level.
+**Esc / P / Start** pauses and **R** restarts the level.
 
-## Graphics
-A WebGL post-processing layer (`js/post.js`) sits over the Canvas2D renderer. It adds two-level HDR bloom, real-time 2D point lights (explosions, burning coal, the workshop fireplace, the town tree, fireworks), shockwave distortion, chromatic-aberration hit kicks, per-world colour grading, vignette and film grain. You can set it to High, Medium or Off under Settings → Effects. Without WebGL, the game falls back to the plain canvas.
+**Modes:** 📖 **Story** (24 levels and cutscenes) · 🤝 **Co-op** (two slingshots, one fort, shared score) · ⚔️ **Versus** (take turns, highest score wins)
 
-## Heroes
-Santa (Ho-Ho-Slam) · Elf (splits into three) · Reindeer (turbo dash) · Gingerbread (cookie shrapnel) · Nutcracker (chomps through gingerbread and ice) · Ornament (explodes) · Snowman (freezes the fort so it shatters) · Penguin (belly-slide) · Candy Cane (hooks back the other way)
+<div align="center"><img src="media/ornaments.svg" alt="" width="100%"></div>
 
-Every character is animated. Heroes have six poses (idle, blink, yell, fly, dizzy, cheer) and villains have six too (idle, blink, laugh, hurt, scared, defeated). They switch between them as the action unfolds, and they lip-flap through the cutscenes.
+## ⬇️ Play or download
 
-## Play it
-- **Browser:** https://bmkoscak.github.io/merry-sling/
-- **Windows desktop:** download the installer from [Releases](https://github.com/BMKoscak/merry-sling/releases/latest).
+- 🌐 **Browser (recommended):** **[thebenn.me/merry-sling](https://thebenn.me/merry-sling/)** works in Chrome, Edge, Firefox and Safari, on desktop and mobile.
+- 🪟 **Windows:** grab `Merry.Sling_x64-setup.exe` from **[Releases](https://github.com/BMKoscak/merry-sling/releases/latest)**. It's a small installer that runs offline.
+  <sub>Windows SmartScreen may warn about an unknown publisher, because the app isn't code-signed. Click *More info*, then *Run anyway*.</sub>
+- 💻 **Run it locally:** clone the repo, run `python -m http.server` in the folder and open `http://localhost:8000`. Opening `index.html` directly won't work, because browsers block the audio files from `file://`.
 
-## Desktop build (Tauri)
-The desktop app wraps the same web game in [Tauri](https://tauri.app) 2, which uses the system WebView2 instead of bundling a browser. The installer is only a few MB.
-- **Automatic:** push a tag like `v1.0.1` (keep the version in `src-tauri/tauri.conf.json` in step) and the `Desktop build` GitHub Action builds the `.exe` and `.msi` and attaches them to a release.
-- **Local:** install [Rust](https://rustup.rs) and the Visual Studio C++ build tools, then run `npm install`, `npm run web` and `npm run tauri build`.
+## ❓ FAQ
 
-## Host on GitHub Pages
-The repo is served from `main` / root (Settings → Pages → Deploy from a branch).
+<details><summary><b>Is Merry Sling free?</b></summary>Yes. It's completely free, with no ads, no sign-up and no in-app purchases.</details>
+<details><summary><b>Can I play with a friend?</b></summary>Yes. Pick <b>Co-op</b> or <b>Versus</b> on the title screen. Two people can share one keyboard, or plug in two controllers.</details>
+<details><summary><b>Does it work with an Xbox or PlayStation controller?</b></summary>Yes. Any controller your browser recognises works, and you get rumble where it's supported.</details>
+<details><summary><b>Does it work on a phone or tablet?</b></summary>Yes. Drag to aim and tap to use the special move. A landscape screen plays best.</details>
+<details><summary><b>Is my progress saved?</b></summary>Yes. Stars and unlocked levels are saved in your browser (or in the desktop app) automatically.</details>
 
-To run it locally, serve the folder (for example `python -m http.server`) and open `http://localhost:8000`. Opening `index.html` directly won't work, because browsers block loading the audio files from `file://`.
+## 🛠️ Under the hood
 
-## Credits
-- Art: Nano Banana 2.1 (Google Flow)
-- Music & SFX: ElevenLabs Music v2.5 / Sound Effects v3
-- Physics: [Rapier](https://rapier.rs) 2D, WebAssembly (Apache-2.0)
-- Fonts: Lilita One & Nunito (SIL Open Font License)
+Merry Sling! is written in **plain JavaScript, with no game engine**.
 
-Every asset is optional at runtime. If an image or sound is missing, the game falls back to its built-in vector art and synthesized audio.
+- **Rendering:** Canvas 2D plus a custom **WebGL post-processing** pass with HDR bloom, real-time 2D point lights, shockwave distortion, chromatic aberration, per-world colour grading and film grain. Set it to High, Medium or Off under Settings.
+- **Physics:** [Rapier](https://rapier.rs) 2D, compiled to **WebAssembly**, with a fixed timestep, continuous collision detection, physical debris and hit-stop.
+- **Animation:** 18 characters with 6 expression poses each, driven by a state machine (aim → yell → fly → dizzy → cheer), and lip-flap in the cutscenes.
+- **Audio:** Web Audio with a music crossfader and pitched combo SFX, plus a synthesized fallback.
+- **Input:** the Gamepad API (with rumble), keyboard, mouse and touch, plus menus you can navigate with a controller.
+- **Desktop:** [Tauri 2](https://tauri.app) wraps the same web game in a native window. GitHub Actions builds the installer whenever a version tag is pushed.
+
+<details><summary><b>Build the desktop app yourself</b></summary>
+
+```bash
+# needs Rust (https://rustup.rs) and the Visual Studio C++ build tools
+npm install
+npm run web          # copies the game into dist-web/
+npm run tauri build  # outputs an .exe and .msi in src-tauri/target/release/bundle
+```
+
+To release, bump the version in `src-tauri/tauri.conf.json` and push a tag like `v1.0.1`. The **Desktop build** workflow then publishes the installers.
+</details>
+
+<div align="center">
+
+<img src="media/lights.svg" alt="" width="100%">
+
+### 🎁 Enjoying it? Help Santa spread the word!
+
+⭐ **Star this repo**, which helps other people find it &nbsp;·&nbsp; 🎮 **Send it to someone** you'd play co-op with
+
+<a href="https://twitter.com/intent/tweet?text=I%20just%20saved%20Christmas%20in%20Merry%20Sling!%20%F0%9F%8E%85%F0%9F%8E%84%20A%20free%20Christmas%20slingshot%20game%20with%20couch%20co-op&url=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F"><img src="https://img.shields.io/badge/Share%20on%20X-000000?style=for-the-badge&logo=x&logoColor=white" alt="Share on X"></a>
+<a href="https://www.reddit.com/submit?url=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F&title=Merry%20Sling!%20%E2%80%93%20a%20free%20Christmas%20slingshot%20game%20with%20couch%20co-op"><img src="https://img.shields.io/badge/Share%20on%20Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white" alt="Share on Reddit"></a>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F"><img src="https://img.shields.io/badge/Share%20on%20Facebook-1877F2?style=for-the-badge&logo=facebook&logoColor=white" alt="Share on Facebook"></a>
+
+<br>
+
+## 🎶 Credits
+
+**Made by [The Benn](https://thebenn.me) · Blind Dragon Studios**
+
+Art: Nano Banana (Google Flow) · Music & SFX: ElevenLabs · Physics: [Rapier](https://rapier.rs) (Apache-2.0) · Fonts: Lilita One & Nunito (SIL OFL) · Desktop: [Tauri](https://tauri.app)
+
+<sub>Every asset is optional at runtime. If an image or sound is missing, the game falls back to built-in vector art and synthesized audio.</sub>
+
+<br>
+
+<img src="media/ornaments.svg" alt="" width="100%">
+
+<sub>🎄 Merry Christmas and happy slinging! 🎄<br>
+<i>christmas game · slingshot game · free online game · physics puzzle · html5 browser game · 2 player couch co-op · santa vs krampus</i></sub>
+
+</div>

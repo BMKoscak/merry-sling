@@ -110,7 +110,7 @@ const Game = (() => {
     if (engine) Engine.free(engine);
     engine = Engine.create({ velocityIterations: 8 });
     engine.gravity.y = 1;
-    ents = []; bossEnt = null; FX.clear(); pendingRemove = []; timers = []; debris = []; ghosts = [];
+    ents = []; bossEnt = null; document.getElementById('boss-bar')?.classList.remove('show'); FX.clear(); pendingRemove = []; timers = []; debris = []; ghosts = [];
     document.getElementById('skip').classList.remove('show');
     const ground = Bodies.rectangle(level.width / 2, GROUND + 250, level.width + 8000, 500, { isStatic: true, friction: 0.9, label: 'ground' });
     ground.plugin = { ent: { type: 'ground', hp: Infinity } }; Composite.add(engine.world, ground);
