@@ -56,11 +56,12 @@ const Phys = (() => {
     setDensity(b, d) { b.opts.density = d; if (b.col) b.col.setDensity(d); },
     setInertia(b, v) { if (v === Infinity) { b._lockRot = true; if (b.rb) b.rb.lockRotations(true, true); } },
     setAngularVelocity(b, w) { if (b.rb) b.rb.setAngvel(w * STEP, true); },
+    setNextPos(b, x, y) { if (b.rb) b.rb.setNextKinematicTranslation({ x, y }); },
   };
 
   function create(engine, b) {
     const W = engine.world.raw, o = b.opts;
-    const rbd = b.isStatic ? R.RigidBodyDesc.fixed() : R.RigidBodyDesc.dynamic();
+    const rbd = o.kinematic ? R.RigidBodyDesc.kinematicPositionBased() : b.isStatic ? R.RigidBodyDesc.fixed() : R.RigidBodyDesc.dynamic();
     rbd.setTranslation(b._x, b._y).setRotation(b._a);
     if (!b.isStatic) {
       rbd.setLinearDamping((o.frictionAir ?? 0.01) * STEP * 0.5);

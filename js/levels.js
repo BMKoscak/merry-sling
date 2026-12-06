@@ -7,6 +7,9 @@ const Levels = (() => {
   const GIFT = (x, y, s = 44) => ({ t: 'gift', x, y, s });
   const TNT = (x, y) => ({ t: 'tnt', x, y });
   const PLAT = (x, y, w, h = 40) => ({ t: 'plat', x, y, w, h });
+  const SLEIGH = (x, y, w, o = {}) => ({ t: 'sleigh', x, y, w, ...o });   // moving platform
+  const BUMPER = (x, y, r = 42) => ({ t: 'bumper', x, y, r });          // peppermint bouncer
+  const ICE = (x, w) => ({ t: 'icepatch', x, w });                       // slippery ground
 
   // A frame: two posts and a lintel. Returns items; top = y + h + t
   function frame(x, y, w, h, m, t = 22) {
@@ -43,7 +46,7 @@ const Levels = (() => {
   ];
 
   const L = [];
-  const add = (world, name, heroes, items, o = {}) => L.push({ world, name, heroes, items: flat(...items), width: o.width || 2900, boss: o.boss || null, tip: o.tip || null });
+  const add = (world, name, heroes, items, o = {}) => L.push({ world, name, heroes, items: flat(...items), width: o.width || 2900, boss: o.boss || null, tip: o.tip || null, wind: o.wind || 0, goal: o.goal || null });
 
   // ===================== WORLD 1: NORTH POLE VILLAGE =====================
   add(0, 'Snowball Warm-Up', ['santa', 'santa', 'santa'], [
@@ -94,15 +97,16 @@ const Levels = (() => {
   ], { tip: 'Ornament: tap to EXPLODE!' });
   add(1, 'Conveyor Chaos', ['elf', 'nutcracker', 'ornament', 'santa', 'reindeer'], [
     PLAT(1600, 0, 260, 120), wall(1500, 120, 5, 1, 52, 'ginger'), E('jack', 1600, 172), E('jack', 1680, 172),
-    PLAT(2050, 0, 120, 300), tower(2050, 300, 2, 'ice', 130, 100, ['imp', 'gift']),
+    SLEIGH(2050, 220, 200, { range: 130, speed: 0.55 }), tower(2050, 254, 2, 'ice', 130, 100, ['imp', 'gift']),
     tower(2400, 0, 3, ['ginger', 'ice'], 170, 110, ['imp', 'jack', 'imp']),
-  ]);
+  ], { tip: 'Sleighs move! Time your shot.' });
   add(1, 'Wrapping Room', ['ornament', 'gingerbread', 'elf', 'nutcracker'], [
     GIFT(1500, 0, 60), GIFT(1560, 0, 50), GIFT(1530, 60, 44),
     tower(1800, 0, 2, 'ginger', 200, 120, ['jack', 'jack']),
     TNT(2000, 0), TNT(2000, 50),
     tower(2250, 0, 4, ['ice', 'candy'], 150, 100, ['imp', null, 'imp', 'gift']),
     GIFT(2500, 0, 60), E('imp', 2600, 0),
+    SLEIGH(1700, 400, 170, { range: 160, speed: 0.7 }), E('imp', 1700, 434),
   ]);
   add(1, 'Rocking Horse Ridge', ['santa', 'reindeer', 'ornament', 'nutcracker', 'elf'], [
     PLAT(1450, 0, 140, 200), E('jack', 1450, 200),
@@ -123,12 +127,12 @@ const Levels = (() => {
   add(2, 'Whiteout', ['snowman', 'snowman', 'santa', 'elf'], [
     tower(1650, 0, 3, 'candy', 160, 110, ['golem', null, 'imp']),
     tower(2050, 0, 3, 'candy', 160, 110, ['imp', 'golem', null]),
-  ], { tip: 'Snowman: tap to FREEZE everything nearby, frozen blocks shatter!' });
+  ], { tip: 'Snowman: tap to FREEZE everything nearby. Mind the blizzard wind!', wind: 0.035 });
   add(2, 'Penguin Slide', ['penguin', 'penguin', 'snowman', 'reindeer'], [
     wall(1500, 0, 2, 2, 60, 'ice'), E('imp', 1700, 0), E('imp', 1800, 0),
     B('ice', 1950, 0, 26, 160), B('ice', 2150, 0, 26, 160), B('candy', 2050, 160, 240, 24), E('golem', 2050, 0),
-    E('coal', 2350, 0), E('coal', 2450, 0), TNT(2550, 0),
-  ], { tip: 'Penguin: tap to belly-slide at full speed!' });
+    E('coal', 2350, 0), E('coal', 2450, 0), TNT(2550, 0), ICE(2050, 900),
+  ], { tip: 'Penguin: tap to belly-slide at full speed! The ice is slippery.' });
   add(2, 'Coal Mine Clearing', ['ornament', 'snowman', 'penguin', 'ornament', 'santa'], [
     PLAT(1550, 0, 200, 140), E('coal', 1500, 140), E('coal', 1600, 140),
     tower(1900, 0, 3, ['ginger', 'ice', 'ice'], 150, 110, ['coal', 'imp', 'coal']),
@@ -146,7 +150,7 @@ const Levels = (() => {
     tower(1900, 0, 2, 'ice', 150, 110, ['imp', 'golem']),
     tower(2200, 0, 3, ['ginger', 'candy'], 150, 110, ['coal', 'imp', 'yeti']),
     E('imp', 2450, 0), E('imp', 2520, 0),
-  ]);
+  ], { wind: -0.03, tip: 'Headwind! Aim a little further.' });
   add(2, 'BOSS: The Frost Giant', ['snowman', 'ornament', 'penguin', 'nutcracker', 'santa', 'snowman'], [
     PLAT(1450, 0, 200, 220), tower(1450, 220, 1, 'ice', 140, 100, ['coal']),
     PLAT(2200, 0, 600, 60),
@@ -166,7 +170,8 @@ const Levels = (() => {
     frame(1850, 0, 220, 130, 'ginger'), E('coal', 1810, 0), E('coal', 1890, 0), E('jack', 1850, 152),
     frame(2150, 0, 220, 130, 'candy'), E('golem', 2150, 0), TNT(2150, 152),
     frame(2450, 0, 220, 130, 'ice'), E('imp', 2420, 0), E('imp', 2480, 0),
-  ]);
+    BUMPER(1700, 430, 44), BUMPER(2300, 400, 40),
+  ], { tip: 'Bounce off the peppermints for bonus points!' });
   add(3, 'Carolers\' Clocktower', ['santa', 'snowman', 'candycane', 'nutcracker', 'ornament'], [
     PLAT(2000, 0, 260, 100),
     tower(2000, 100, 5, ['candy', 'ice', 'ginger'], 170, 100, ['golem', 'imp', 'coal', 'jack', 'imp']),
@@ -178,7 +183,7 @@ const Levels = (() => {
     E('imp', 1550, 24), E('imp', 1650, 24), E('coal', 1750, 24),
     pyramid(1950, 24, 4, 46, 'ice'), E('golem', 1950, 208),
     tower(2300, 24, 2, 'candy', 160, 110, ['yeti', 'imp']),
-    E('imp', 2500, 24), TNT(2420, 24),
+    E('imp', 2500, 24), TNT(2420, 24), BUMPER(2150, 470, 46),
   ]);
   add(3, 'The Great Tree', ['ornament', 'candycane', 'snowman', 'nutcracker', 'santa', 'elf'], [
     TRI('ginger', 1850, 0, 300, 200), TRI('ginger', 2150, 0, 300, 200, -1),

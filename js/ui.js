@@ -2,7 +2,7 @@
 const UI = (() => {
   const $ = id => document.getElementById(id);
   const SAVE_KEY = 'merrysling_save_v1';
-  let save = { stars: [], best: [], unlocked: 1, seen: {}, settings: { music: 50, sfx: 85, shake: true, aim: false, fx: 'high', voice: true } };
+  let save = { stars: [], best: [], unlocked: 1, seen: {}, goals: {}, settings: { music: 50, sfx: 85, shake: true, aim: false, fx: 'high', voice: true } };
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = { ...save, ...s, settings: { ...save.settings, ...(s.settings || {}) } }; } catch (e) { }
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
 
@@ -76,7 +76,7 @@ const UI = (() => {
         const locked = idx >= save.unlocked && mode !== 'versus' && !(mode === 'coop' && idx < save.unlocked);
         const st = save.stars[idx] || 0;
         if (locked) b.classList.add('locked');
-        b.innerHTML = `<span>${L.boss ? '👑' : wi + 1 + '-' + (i + 1)}</span><div class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3 - st)}</div>`;
+        b.innerHTML = `<span>${L.boss ? '👑' : wi + 1 + '-' + (i + 1)}</span><div class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3 - st)}</div>${(save.goals || {})[idx] ? '<span class="gb">🎁</span>' : ''}`;
         b.title = L.name;
         if (!locked) b.onclick = () => { Snd.play('click', { vol: 0.5 }); act('level', { idx }); };
         lv.appendChild(b);
@@ -118,6 +118,7 @@ const UI = (() => {
     const stars = $('res-stars').children; [...stars].forEach(s => s.classList.remove('on'));
     $('btn-next').style.display = '';
     let title, sub = '', target;
+    const rg = $('res-goal'); rg.style.display = 'none'; rg.className = 'res-goal';
     if (mode === 'versus') {
       const [a, b] = r.vsScores; title = a === b ? "IT'S A TIE!" : a > b ? 'PLAYER 1 WINS!' : 'PLAYER 2 WINS!';
       sub = `P1 ${a.toLocaleString()}  —  P2 ${b.toLocaleString()}`; target = Math.max(a, b);
@@ -132,6 +133,7 @@ const UI = (() => {
       if (mode === 'story' || mode === 'coop') save.unlocked = Math.max(save.unlocked, Math.min(24, idx + 2));
       persist();
       if (isBest) sub += (sub ? '  ·  ' : '') + 'NEW BEST!';
+      if (r.goal) { save.goals = save.goals || {}; if (r.goal.done) save.goals[idx] = 1; persist(); rg.style.display = ''; rg.classList.add(r.goal.done ? 'done' : 'miss'); rg.textContent = r.goal.done ? `🎁 Bonus goal complete: ${r.goal.text}  +20,000` : `🎁 Bonus goal missed: ${r.goal.text}`; }
       Snd.music('win');
       for (let i = 0; i < r.stars; i++) setTimeout(() => { stars[i].classList.add('on'); Snd.play('star', { i, rate: [1, 1.122, 1.26][i], vol: 1 }); Input.rumbleAll(0.4, 120); }, 700 + i * 520);
       if (r.stars === 3) setTimeout(() => { Snd.play('cheer', { vol: 0.9 }); Snd.voice('stars3', { prio: 4, minGap: 0 }); }, 700 + 3 * 520);
