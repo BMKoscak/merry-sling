@@ -23,8 +23,8 @@
 
 ### 🎅 Krampus stole Christmas. Load the slingshot. Get it back.
 
-**Merry Sling!** is a free **Christmas slingshot game** you can play right in your browser, with nothing to install.<br>
-Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. Topple towers, set off chain reactions and save every present,<br>
+**Merry Sling!** is a free **Christmas slingshot game** you can play right in your browser, with nothing to install.
+Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. Topple towers, set off chain reactions and save every present,
 **alone or with a friend on the same couch**. The physics are real, the explosions glow and the world never stops moving.
 
 <br>
@@ -97,19 +97,19 @@ Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. T
 
 <table align="center">
 <tr>
-<td align="center" width="33%"><img src="media/chars/santa.png" width="96" alt="Santa"><br><b>Santa</b><br><sub>🎅 <b>Ho-Ho-Slam</b>: drops like a meteor</sub></td>
-<td align="center" width="33%"><img src="media/chars/elf.png" width="96" alt="Elf"><br><b>Elf</b><br><sub>🧝 Splits into <b>three elves</b></sub></td>
-<td align="center" width="33%"><img src="media/chars/reindeer.png" width="96" alt="Reindeer"><br><b>Reindeer</b><br><sub>🦌 <b>Turbo dash</b> straight through</sub></td>
+<td align="center" width="33%"><img src="media/chars/santa.png" height="96" alt="Santa"><br><b>Santa</b><br><sub>🎅 <b>Ho-Ho-Slam</b>: drops like a meteor</sub></td>
+<td align="center" width="33%"><img src="media/chars/elf.png" height="96" alt="Elf"><br><b>Elf</b><br><sub>🧝 Splits into <b>three elves</b></sub></td>
+<td align="center" width="33%"><img src="media/chars/reindeer.png" height="96" alt="Reindeer"><br><b>Reindeer</b><br><sub>🦌 <b>Turbo dash</b> straight through</sub></td>
 </tr>
 <tr>
-<td align="center"><img src="media/chars/gingerbread.png" width="96" alt="Gingerbread"><br><b>Gingerbread</b><br><sub>🍪 Crumbles into <b>cookie shrapnel</b></sub></td>
-<td align="center"><img src="media/chars/nutcracker.png" width="96" alt="Nutcracker"><br><b>Nutcracker</b><br><sub>🥜 <b>Chomps</b> through gingerbread and ice</sub></td>
-<td align="center"><img src="media/chars/ornament.png" width="96" alt="Ornament"><br><b>Ornament</b><br><sub>💣 Goes <b>KABOOM</b></sub></td>
+<td align="center"><img src="media/chars/gingerbread.png" height="96" alt="Gingerbread"><br><b>Gingerbread</b><br><sub>🍪 Crumbles into <b>cookie shrapnel</b></sub></td>
+<td align="center"><img src="media/chars/nutcracker.png" height="96" alt="Nutcracker"><br><b>Nutcracker</b><br><sub>🥜 <b>Chomps</b> through gingerbread and ice</sub></td>
+<td align="center"><img src="media/chars/ornament.png" height="96" alt="Ornament"><br><b>Ornament</b><br><sub>💣 Goes <b>KABOOM</b></sub></td>
 </tr>
 <tr>
-<td align="center"><img src="media/chars/snowman.png" width="96" alt="Snowman"><br><b>Snowman</b><br><sub>❄️ <b>Freezes</b> the fort so it shatters</sub></td>
-<td align="center"><img src="media/chars/penguin.png" width="96" alt="Penguin"><br><b>Penguin</b><br><sub>🐧 <b>Belly-slides</b> along the ground</sub></td>
-<td align="center"><img src="media/chars/candycane.png" width="96" alt="Candy Cane"><br><b>Candy Cane</b><br><sub>🍬 <b>Hooks back</b> to hit from behind</sub></td>
+<td align="center"><img src="media/chars/snowman.png" height="96" alt="Snowman"><br><b>Snowman</b><br><sub>❄️ <b>Freezes</b> the fort so it shatters</sub></td>
+<td align="center"><img src="media/chars/penguin.png" height="96" alt="Penguin"><br><b>Penguin</b><br><sub>🐧 <b>Belly-slides</b> along the ground</sub></td>
+<td align="center"><img src="media/chars/candycane.png" height="96" alt="Candy Cane"><br><b>Candy Cane</b><br><sub>🍬 <b>Hooks back</b> to hit from behind</sub></td>
 </tr>
 </table>
 
@@ -119,17 +119,17 @@ Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. T
 
 <table align="center">
 <tr>
-<td align="center"><img src="media/chars/imp.png" width="72" alt="Imp"><br><sub><b>Imp</b></sub></td>
-<td align="center"><img src="media/chars/coal.png" width="72" alt="Lump of Coal"><br><sub><b>Lump of Coal</b><br>explodes!</sub></td>
-<td align="center"><img src="media/chars/jack.png" width="72" alt="Jack-in-the-Box"><br><sub><b>Jack-in-the-Box</b></sub></td>
-<td align="center"><img src="media/chars/golem.png" width="72" alt="Ice Golem"><br><sub><b>Ice Golem</b></sub></td>
-<td align="center"><img src="media/chars/yeti.png" width="72" alt="Yeti"><br><sub><b>Yeti</b></sub></td>
+<td align="center"><img src="media/chars/imp.png" height="72" alt="Imp"><br><sub><b>Imp</b></sub></td>
+<td align="center"><img src="media/chars/coal.png" height="72" alt="Lump of Coal"><br><sub><b>Lump of Coal</b><br>explodes!</sub></td>
+<td align="center"><img src="media/chars/jack.png" height="72" alt="Jack-in-the-Box"><br><sub><b>Jack-in-the-Box</b></sub></td>
+<td align="center"><img src="media/chars/golem.png" height="72" alt="Ice Golem"><br><sub><b>Ice Golem</b></sub></td>
+<td align="center"><img src="media/chars/yeti.png" height="72" alt="Yeti"><br><sub><b>Yeti</b></sub></td>
 </tr>
 <tr>
-<td align="center"><img src="media/chars/yetiboss.png" width="80" alt="The Abominable Yeti boss"><br><sub>👑 <b>The Abominable Yeti</b></sub></td>
-<td align="center"><img src="media/chars/toyking.png" width="80" alt="The Toy King boss"><br><sub>👑 <b>The Toy King</b></sub></td>
-<td align="center"><img src="media/chars/frostgiant.png" width="80" alt="The Frost Giant boss"><br><sub>👑 <b>The Frost Giant</b></sub></td>
-<td align="center" colspan="2"><img src="media/chars/krampus.png" width="96" alt="Krampus final boss"><br><sub>👑 <b>KRAMPUS</b>, the final boss</sub></td>
+<td align="center"><img src="media/chars/yetiboss.png" height="80" alt="The Abominable Yeti boss"><br><sub>👑 <b>The Abominable Yeti</b></sub></td>
+<td align="center"><img src="media/chars/toyking.png" height="80" alt="The Toy King boss"><br><sub>👑 <b>The Toy King</b></sub></td>
+<td align="center"><img src="media/chars/frostgiant.png" height="80" alt="The Frost Giant boss"><br><sub>👑 <b>The Frost Giant</b></sub></td>
+<td align="center" colspan="2"><img src="media/chars/krampus.png" height="96" alt="Krampus final boss"><br><sub>👑 <b>KRAMPUS</b>, the final boss</sub></td>
 </tr>
 </table>
 
