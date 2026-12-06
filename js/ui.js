@@ -2,7 +2,7 @@
 const UI = (() => {
   const $ = id => document.getElementById(id);
   const SAVE_KEY = 'merrysling_save_v1';
-  let save = { stars: [], best: [], unlocked: 1, seen: {}, settings: { music: 50, sfx: 85, shake: true, aim: false, fx: 'high' } };
+  let save = { stars: [], best: [], unlocked: 1, seen: {}, settings: { music: 50, sfx: 85, shake: true, aim: false, fx: 'high', voice: true } };
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = { ...save, ...s, settings: { ...save.settings, ...(s.settings || {}) } }; } catch (e) { }
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
 
@@ -134,7 +134,7 @@ const UI = (() => {
       if (isBest) sub += (sub ? '  ·  ' : '') + 'NEW BEST!';
       Snd.music('win');
       for (let i = 0; i < r.stars; i++) setTimeout(() => { stars[i].classList.add('on'); Snd.play('star', { i, rate: [1, 1.122, 1.26][i], vol: 1 }); Input.rumbleAll(0.4, 120); }, 700 + i * 520);
-      if (r.stars === 3) setTimeout(() => { Snd.play('cheer', { vol: 0.9 }); }, 700 + 3 * 520);
+      if (r.stars === 3) setTimeout(() => { Snd.play('cheer', { vol: 0.9 }); Snd.voice('stars3', { prio: 4, minGap: 0 }); }, 700 + 3 * 520);
     } else {
       title = 'BAH, HUMBUG!'; sub = 'The imps are laughing… try again!'; target = r.score; $('res-stars').style.display = '';
       $('btn-next').style.display = 'none'; Snd.music('lose'); Snd.play('laugh', { vol: 0.8 });
@@ -150,7 +150,7 @@ const UI = (() => {
   // ---------- settings ----------
   function applySettings() {
     const s = save.settings;
-    s.music = +$('set-music').value; s.sfx = +$('set-sfx').value; s.shake = $('set-shake').checked; s.aim = $('set-aim').checked; s.fx = $('set-fx').value;
+    s.music = +$('set-music').value; s.sfx = +$('set-sfx').value; s.shake = $('set-shake').checked; s.aim = $('set-aim').checked; s.fx = $('set-fx').value; s.voice = $('set-voice').checked; Snd.setVoices(s.voice);
     if (Post.supported) { Post.setQuality(s.fx); Game.resize(); }
     if (typeof Scenery !== 'undefined') Scenery.setLite((Post.supported ? s.fx : 'off') !== 'high');
     Game.settings.shake = s.shake; Game.settings.aim = s.aim;
@@ -158,9 +158,9 @@ const UI = (() => {
   }
   function loadSettings() {
     const s = save.settings;
-    $('set-music').value = s.music; $('set-sfx').value = s.sfx; $('set-shake').checked = s.shake; $('set-aim').checked = s.aim; $('set-fx').value = s.fx || 'high';
+    $('set-music').value = s.music; $('set-sfx').value = s.sfx; $('set-shake').checked = s.shake; $('set-aim').checked = s.aim; $('set-fx').value = s.fx || 'high'; $('set-voice').checked = s.voice !== false;
     if (!Post.supported) { $('set-fx').value = 'off'; $('set-fx').disabled = true; }
-    ['set-music', 'set-sfx', 'set-shake', 'set-aim', 'set-fx'].forEach(id => $(id).addEventListener('input', applySettings));
+    ['set-music', 'set-sfx', 'set-shake', 'set-aim', 'set-fx', 'set-voice'].forEach(id => $(id).addEventListener('input', applySettings));
     applySettings();
   }
   function heroesList() {

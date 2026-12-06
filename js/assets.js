@@ -33,6 +33,8 @@ const Assets = (() => {
     s_combo: 'sfx/combo.mp3', s_ability: 'sfx/ability.mp3', s_freeze: 'sfx/freeze.mp3',
     s_hoho: 'sfx/hoho.mp3', s_laugh: 'sfx/imp_laugh.mp3', s_roar: 'sfx/boss_roar.mp3',
     s_click: 'sfx/click.mp3', s_cheer: 'sfx/cheer.mp3', s_sleigh: 'sfx/sleigh.mp3',
+    // character voices (ElevenLabs)
+    s_v_candycane: 'voice/v_candycane.mp3', s_v_combo1: 'voice/v_combo1.mp3', s_v_combo2: 'voice/v_combo2.mp3', s_v_elf: 'voice/v_elf.mp3', s_v_frostgiant_intro: 'voice/v_frostgiant_intro.mp3', s_v_gingerbread: 'voice/v_gingerbread.mp3', s_v_imp_hurt: 'voice/v_imp_hurt.mp3', s_v_imp_laugh: 'voice/v_imp_laugh.mp3', s_v_krampus_defeat: 'voice/v_krampus_defeat.mp3', s_v_krampus_hurt: 'voice/v_krampus_hurt.mp3', s_v_krampus_intro: 'voice/v_krampus_intro.mp3', s_v_lose: 'voice/v_lose.mp3', s_v_nutcracker: 'voice/v_nutcracker.mp3', s_v_ornament: 'voice/v_ornament.mp3', s_v_penguin: 'voice/v_penguin.mp3', s_v_reindeer: 'voice/v_reindeer.mp3', s_v_santa: 'voice/v_santa.mp3', s_v_snowman: 'voice/v_snowman.mp3', s_v_stars3: 'voice/v_stars3.mp3', s_v_toyking_intro: 'voice/v_toyking_intro.mp3', s_v_win: 'voice/v_win.mp3', s_v_yetiboss_intro: 'voice/v_yetiboss_intro.mp3',
   };
   const img = {}, audioBuf = {};
   let total = 0, done = 0;

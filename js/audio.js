@@ -152,10 +152,28 @@ const Snd = (() => {
     schedule();
     return setInterval(schedule, 100);
   }
+  // character voice channel: one line at a time, natural pitch, music dips under it
+  let curVoice = null, voicesOn = true; const lastVoice = {};
+  function voice(name, o = {}) {
+    if (!voicesOn || ctx.state !== 'running') return false;
+    const buf = Assets.audioBuf['s_v_' + name]; if (!buf) return false;
+    const now = ctx.currentTime, prio = o.prio ?? 1, at = now + (o.delay || 0);
+    if (curVoice && curVoice.end > now && curVoice.prio > prio) return false;
+    if (lastVoice[name] && now - lastVoice[name] < (o.minGap ?? 4)) return false;
+    if (curVoice && curVoice.end > now) { try { curVoice.src.stop(); } catch (e) { } }
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const g = ctx.createGain(); g.gain.value = (o.vol ?? 1) * 1.2;
+    const send = ctx.createGain(); send.gain.value = 0.12; g.connect(send); send.connect(verb);
+    src.connect(g); g.connect(sfxGain); src.start(at);
+    curVoice = { src, end: at + buf.duration, prio }; lastVoice[name] = now;
+    if (!o.noDuck) { const t = ctx.currentTime; musicGain.gain.cancelScheduledValues(t); musicGain.gain.setTargetAtTime(settings.music * 0.5, at, 0.06); musicGain.gain.setTargetAtTime(settings.music, at + buf.duration, 0.35); }
+    return true;
+  }
+  function setVoices(v) { voicesOn = !!v; if (!v && curVoice) { try { curVoice.src.stop(); } catch (e) { } } }
   function duck(amount = 0.35, dur = 1.2) {
     const t = ctx.currentTime; musicGain.gain.cancelScheduledValues(t);
     musicGain.gain.setTargetAtTime(settings.music * amount, t, 0.05);
     musicGain.gain.setTargetAtTime(settings.music, t + dur, 0.4);
   }
-  return { ctx, play, music, setVolumes, resume, duck, get current() { return cur && cur.name; } };
+  return { ctx, play, voice, setVoices, music, setVolumes, resume, duck, get current() { return cur && cur.name; } };
 })();

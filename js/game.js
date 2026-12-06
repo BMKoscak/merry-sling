@@ -137,8 +137,9 @@ const Game = (() => {
     { let x0 = 1e9, x1 = -1e9; for (const e of ents) if (e.type !== 'hero' && e.body) { x0 = Math.min(x0, e.body.bounds.min.x); x1 = Math.max(x1, e.body.bounds.max.x); } Scenery.setClear(x0 - 60, x1 + 60); fortX0 = x0; fortX1 = x1; camIntro = 1.3; punch = null; watchT = 9; cam.ty = null; }
     state = 'play';
     Snd.music(level.boss ? 'boss' : BG.WORLDS[world.id].music);
-    if (level.boss) { later(0.7, () => { if (state === 'play' && bossEnt) { Snd.play('roar', { vol: 1 }); FX.addShake(18); FX.banner(level.boss.name, { size: 80, color: '#ff6a6a', dur: 2.2, sub: 'BOSS BATTLE' }); bossEnt.talk = 1.5; } }); }
+    if (level.boss) { later(0.7, () => { if (state === 'play' && bossEnt) { Snd.play('roar', { vol: Snd.voice(level.boss.k + '_intro', { prio: 3, minGap: 0, delay: 0.25 }) ? 0.5 : 1 }); FX.addShake(18); bossEnt.talkUntil = time + 4; FX.banner(level.boss.name, { size: 80, color: '#ff6a6a', dur: 2.2, sub: 'BOSS BATTLE' }); bossEnt.talk = 4; } }); }
     else if (level.tip) later(0.9, () => state === 'play' && UI.toast(level.tip, 4200));
+    if (!level.boss && ents.some(e => e.type === 'enemy' && e.def.art === 'imp') && Math.random() < 0.6) later(1.8, () => state === 'play' && Snd.voice('imp_laugh', { prio: 0, minGap: 20 }));
     UI.hud(true); UI.updateHud();
   }
 
@@ -205,7 +206,7 @@ const Game = (() => {
     T.hp -= dmg; T.flash = 1; T.hitShake = Math.min(1, dmg / 60);
     const pts = Math.round(Math.min(before, dmg) / 10) * 10;
     if (pts >= 10) addScore(pts, null);
-    if (T.type === 'enemy') { T.talk = 0.6; if (T.def.boss) { UI.boss(T.hp / T.maxHp, level.boss.name); if (dmg > 60) { FX.popup(T.body.position.x, T.body.position.y - T.r - 20, '-' + Math.round(dmg), { color: '#ff8a8a', size: 40 }); Snd.play('roar', { vol: 0.35, rate: 1.3, minGap: 0.6 }); } } }
+    if (T.type === 'enemy') { T.talk = 0.6; if (T.def.boss) { UI.boss(T.hp / T.maxHp, level.boss.name); if (dmg > 60) { if (level.boss.k === 'krampus' && T.hp > 0) Snd.voice('krampus_hurt', { prio: 2, minGap: 9 }); FX.popup(T.body.position.x, T.body.position.y - T.r - 20, '-' + Math.round(dmg), { color: '#ff8a8a', size: 40 }); Snd.play('roar', { vol: 0.35, rate: 1.3, minGap: 0.6 }); } } }
     // cracks
     if (T.type === 'block' && T.hp > 0 && T.hp / T.maxHp < 0.75 && T.cracks.length < 4) {
       const n = Math.ceil((1 - T.hp / T.maxHp) * 4); while (T.cracks.length < n) T.cracks.push(makeCrack(T));
@@ -231,6 +232,7 @@ const Game = (() => {
       FX.burst(p.x, p.y, 'confetti', 24, { colors: FX.PALETTE.confetti, max: 10, up: 5, lmax: 2.2, g: 0.2 });
       FX.ring(p.x, p.y, T.r * 3, '#fff', 12, 0.4);
       ghosts.push({ k: T.def.art, x: p.x, y: p.y, r: T.r, t: 0, vx: rnd(-1.5, 1.5), spin: rnd(-6, 6) });
+      if (T.def.art === 'imp' && Math.random() < 0.3) Snd.voice('imp_hurt', { prio: 0, minGap: 6 });
       cheerCrowd = 1.6; Scenery.react(p.x, p.y, T.def.boss ? 1.4 : 0.35);
       hitStop = Math.max(hitStop, 0.05);
       if (T.def.boom) later(0.06, () => detonate(T, T.def.boom, 160));
@@ -250,7 +252,7 @@ const Game = (() => {
       comboShow = { n: combo.n, t: 1.6, bump: 1 };
       Snd.play('combo', { n: combo.n, rate: Math.pow(2, Math.min(combo.n - 3, 12) / 12), vol: 0.7, minGap: 0.05 });
     }
-    if (combo.n === 6 || combo.n === 10 || combo.n === 15) { FX.banner(CHEERS[(Math.random() * CHEERS.length) | 0], { size: 96 }); Snd.play('cheer', { vol: 0.8 }); Input.rumbleAll(0.6, 220); }
+    if (combo.n === 6 || combo.n === 10 || combo.n === 15) { const cheerTxt = combo.n === 6 ? 'TINSEL-TASTIC!' : combo.n === 10 ? 'SLEIGH-TACULAR!' : CHEERS[(Math.random() * CHEERS.length) | 0]; FX.banner(cheerTxt, { size: 96 }); Snd.play('cheer', { vol: 0.8 }); Snd.voice(combo.n === 6 ? 'combo1' : 'combo2', { prio: 2, minGap: 3 }); Input.rumbleAll(0.6, 220); }
     removeEnt(T);
   }
   let pendingRemove = [];
@@ -340,7 +342,7 @@ const Game = (() => {
     lastShooter = p.i; combo.n = 0;
     lastTrail[p.i] = [];
     Snd.play('launch', { vol: 0.9 }); Snd.play('whoosh', { vol: 0.5 });
-    if (h.k === 'santa') later(0.15, () => Snd.play('hoho', { vol: 0.7 }));
+    if (!(Math.random() < 0.8 && Snd.voice(h.k, { prio: 1, minGap: 7, delay: 0.05 })) && h.k === 'santa') later(0.15, () => Snd.play('hoho', { vol: 0.7 }));
     Input.rumble(p.i, 0.4, 90);
     FX.burst(a.x, a.y, 'snow', 12, { max: 6 });
     UI.updateHud();
@@ -493,6 +495,7 @@ const Game = (() => {
     }
   }
   function bossDefeated(T) {
+    if (level.boss.k === 'krampus') Snd.voice('krampus_defeat', { prio: 4, minGap: 0 });
     UI.boss(0, level.boss.name);
     slowmo = 2.2; cam.focus = { x: T.body.position.x, y: T.body.position.y }; cam.focusT = 2.6;
     for (let i = 0; i < 6; i++) later(i * 0.18, () => { const p = T.body.position; FX.explode(p.x + rnd(-120, 120), p.y + rnd(-120, 60), 160); Snd.play('boom', { vol: 0.8 }); });
@@ -503,13 +506,13 @@ const Game = (() => {
 
   function checkEnd(dt) {
     if (outcome) { endTimer -= dt; if (endTimer <= 0) finish(); return; }
-    if (enemiesLeft() === 0) { outcome = 'win'; endTimer = level.boss ? 3.2 : 1.8; Scenery.cheer(); return; }
+    if (enemiesLeft() === 0) { outcome = 'win'; endTimer = level.boss ? 3.2 : 1.8; Scenery.cheer(); later(level.boss ? 2.4 : 0.5, () => Snd.voice('win', { prio: 3, minGap: 0 })); return; }
     const out = players.every(p => !p.queue.length && !p.loaded);
     if (out && heroesInPlay().length === 0) {
       // wait for the world to settle so late collapses still count
       const moving = ents.some(e => !e.body.isStatic && Vector.magnitude(e.body.velocity) > 0.6);
       endTimer += dt;
-      if (!moving || endTimer > 4) { outcome = 'lose'; endTimer = 1.2; }
+      if (!moving || endTimer > 4) { outcome = 'lose'; endTimer = 1.2; Snd.voice('lose', { prio: 3, minGap: 0, delay: 0.3 }); }
     }
   }
   function finish() {
