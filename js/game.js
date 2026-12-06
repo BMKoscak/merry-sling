@@ -134,6 +134,7 @@ const Game = (() => {
     lastTrail[0] = []; lastTrail[1] = [];
     for (const p of players) p.loadT = 0.6;
     fitCamera(true);
+    { let x0 = 1e9, x1 = -1e9; for (const e of ents) if (e.type !== 'hero' && e.body) { x0 = Math.min(x0, e.body.bounds.min.x); x1 = Math.max(x1, e.body.bounds.max.x); } Scenery.setClear(x0 - 60, x1 + 60); }
     state = 'play';
     Snd.music(level.boss ? 'boss' : BG.WORLDS[world.id].music);
     if (level.boss) { later(0.7, () => { if (state === 'play' && bossEnt) { Snd.play('roar', { vol: 1 }); FX.addShake(18); FX.banner(level.boss.name, { size: 80, color: '#ff6a6a', dur: 2.2, sub: 'BOSS BATTLE' }); bossEnt.talk = 1.5; } }); }
@@ -230,7 +231,7 @@ const Game = (() => {
       FX.burst(p.x, p.y, 'confetti', 24, { colors: FX.PALETTE.confetti, max: 10, up: 5, lmax: 2.2, g: 0.2 });
       FX.ring(p.x, p.y, T.r * 3, '#fff', 12, 0.4);
       ghosts.push({ k: T.def.art, x: p.x, y: p.y, r: T.r, t: 0, vx: rnd(-1.5, 1.5), spin: rnd(-6, 6) });
-      cheerCrowd = 1.6;
+      cheerCrowd = 1.6; Scenery.react(p.x, p.y, T.def.boss ? 1.4 : 0.35);
       hitStop = Math.max(hitStop, 0.05);
       if (T.def.boom) later(0.06, () => detonate(T, T.def.boom, 160));
       if (T.def.boss) { bossDefeated(T); }
@@ -296,7 +297,7 @@ const Game = (() => {
   }
   function detonate(src, r, power) {
     const p = src.body.position;
-    FX.explode(p.x, p.y, r); Snd.play('boom', { vol: 1, pan: clamp((p.x - cam.x) * cam.zoom / (W / 2), -1, 1) });
+    FX.explode(p.x, p.y, r); Scenery.react(p.x, p.y, Math.min(1.6, r / 200)); Snd.play('boom', { vol: 1, pan: clamp((p.x - cam.x) * cam.zoom / (W / 2), -1, 1) });
     Input.rumbleAll(0.9, 300); hitStop = Math.max(hitStop, 0.07);
     if (src.type === 'hero') { removeEnt(src); src.done = true; src.dead = true; }
     for (const e of ents) {
@@ -502,7 +503,7 @@ const Game = (() => {
 
   function checkEnd(dt) {
     if (outcome) { endTimer -= dt; if (endTimer <= 0) finish(); return; }
-    if (enemiesLeft() === 0) { outcome = 'win'; endTimer = level.boss ? 3.2 : 1.8; return; }
+    if (enemiesLeft() === 0) { outcome = 'win'; endTimer = level.boss ? 3.2 : 1.8; Scenery.cheer(); return; }
     const out = players.every(p => !p.queue.length && !p.loaded);
     if (out && heroesInPlay().length === 0) {
       // wait for the world to settle so late collapses still count

@@ -57,6 +57,7 @@ const Assets = (() => {
   async function loadAll(ctx, onProgress) {
     try { const r = await fetch('assets/img/anim/meta.json'); if (r.ok) animMeta = await r.json(); } catch (e) { }
     for (const [k, m] of Object.entries(animMeta)) for (const pose of m.poses) IMG['anim_' + k + '_' + pose] = 'anim/' + k + '_' + pose + '.webp';
+    if (typeof Scenery !== 'undefined') { await Scenery.init(); Object.assign(IMG, Scenery.imgList()); }
     const jobs = [];
     const tick = () => { done++; onProgress && onProgress(done / total); };
     for (const [k, p] of Object.entries(IMG)) jobs.push(loadImg(k, p).then(tick));

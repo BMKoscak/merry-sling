@@ -14,6 +14,7 @@ const BG = (() => {
   let nextSleigh = 6, nextShoot = 3, nextFw = 2, nextWalker = 1;
 
   function setWorld(name, levelW) {
+    Scenery.setWorld(name);
     W = name; t = 0; events = []; fw = []; walkers = [];
     stars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random() * 0.6, s: rnd(0.6, 2.2), p: rnd(0, TAU), sp: rnd(1, 3) }));
     snow = Array.from({ length: 260 }, () => ({ x: Math.random(), y: Math.random(), d: Math.random() < 0.6 ? 0 : Math.random() < 0.7 ? 1 : 2, p: rnd(0, TAU), sp: rnd(0.6, 1.4) }));
@@ -27,6 +28,7 @@ const BG = (() => {
 
   function update(dt) {
     t += dt;
+    Scenery.update(dt);
     const cfg = WORLDS[W];
     if (cfg.sleigh && (nextSleigh -= dt) < 0) { events.push({ type: 'sleigh', t: 0, dur: 11, y: rnd(0.08, 0.22), dir: Math.random() < 0.5 ? 1 : -1 }); nextSleigh = rnd(18, 32); Snd.play('sleigh', { vol: 0.25, verb: 0.6 }); }
     if (cfg.outdoors && (nextShoot -= dt) < 0) { events.push({ type: 'shoot', t: 0, dur: 1.1, x: rnd(0.1, 0.9), y: rnd(0.03, 0.25), a: rnd(0.3, 0.7) }); nextShoot = rnd(4, 10); }
@@ -59,6 +61,7 @@ const BG = (() => {
   // Screen-space far background. cam: {x,y,zoom}, levelW for parallax normalisation
   function drawFar(c, Wd, H, cam) {
     const cfg = WORLDS[W];
+    if (Scenery.ready(W)) return drawLayered(c, Wd, H, cam, cfg);
     const im = Assets.img[cfg.img];
     const par = (cam.x - (cam.levelW || 3000) / 2) * 0.04 * cam.zoom;
     if (im) {
@@ -117,6 +120,38 @@ const BG = (() => {
     // mid-ground walkers (tiny silhouettes, villagers going about their night)
     for (const w of walkers) drawWalker(c, Wd, H, w, cfg);
     // back snow layer
+    if (cfg.snow) drawSnow(c, Wd, H, 0, cfg.snow);
+    if (cfg.motes) drawMotes(c, Wd, H);
+  }
+
+  // layered 2.5D world (see scenery.js): sky -> stars/aurora/fireworks -> flyers -> far strip and depth layers
+  function drawLayered(c, Wd, H, cam, cfg) {
+    const v = Scenery.drawBack(c, Wd, H, cam, W);
+    if (cfg.outdoors) {
+      const lim = v.hY + H * 0.05;
+      for (const s of stars) {
+        const y = s.y * lim; if (y > lim) continue;
+        const a = 0.35 + 0.65 * Math.abs(Math.sin(t * s.sp + s.p));
+        c.globalAlpha = a * 0.6; c.fillStyle = '#fff';
+        const x = ((s.x * Wd - v.drift * v.zoom * 0.05) % Wd + Wd) % Wd;
+        c.beginPath(); c.arc(x, y, s.s * 0.8, 0, TAU); c.fill();
+      }
+      c.globalAlpha = 1;
+      if (cfg.aurora) drawAurora(c, Wd, v.hY + H * 0.1, 0.32);
+      for (const e of events) if (e.type === 'shoot') {
+        const k = e.t / e.dur, x = (e.x + k * 0.25) * Wd, y = (e.y + k * 0.25 * e.a) * v.hY;
+        const g = c.createLinearGradient(x, y, x - 160, y - 160 * e.a); g.addColorStop(0, 'rgba(255,255,255,' + (1 - k) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.strokeStyle = g; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 160, y - 160 * e.a); c.stroke();
+      }
+      for (const f of fw) drawFirework(c, Wd, v.hY + H * 0.15, f);
+      Scenery.drawFlyers(c);
+    }
+    Scenery.drawFarAndLayers(c);
+    if (typeof Post !== 'undefined' && Post.enabled) {
+      Scenery.lightsForPost();
+      if (W === 'forest') Post.lightUV(0.5, 0.12, 0.45, [0.35, 1, 0.7], 0.08 + Math.sin(t * 0.7) * 0.04);
+      for (const f of fw) if (f.burst && f.bt < 1.2) Post.light(f.x * Wd, f.ty * (v.hY + H * 0.15), H * 0.3, [parseInt(f.c.slice(1, 3), 16) / 255, parseInt(f.c.slice(3, 5), 16) / 255, parseInt(f.c.slice(5, 7), 16) / 255], (1.2 - f.bt) * 0.7);
+    }
     if (cfg.snow) drawSnow(c, Wd, H, 0, cfg.snow);
     if (cfg.motes) drawMotes(c, Wd, H);
   }

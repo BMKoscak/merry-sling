@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Merry Sling",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "io.github.bmkoscak.merrysling",
   "build": {
     "frontendDist": "../dist-web"
@@ -25,7 +25,10 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
     "publisher": "BMKoscak",
     "shortDescription": "Merry Sling! - a Christmas slingshot party game",
     "copyright": "BMKoscak",
@@ -37,7 +40,9 @@
       "icons/icon.png"
     ],
     "windows": {
-      "webviewInstallMode": { "type": "embedBootstrapper" }
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      }
     }
   }
 }
