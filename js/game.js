@@ -227,7 +227,7 @@ const Game = (() => {
           const d = Vector.normalise(Vector.sub(o.body.position, bump.body.position)), sp = Math.max(Vector.magnitude(o.body.velocity) * 1.2, o.type === 'hero' ? 17 : 9);
           Body.setVelocity(o.body, Vector.mult(d, sp)); bump.pulse = 1;
           Snd.play('candy', { vol: 0.9, rate: 1.3 }); FX.ring && FX.ring(bump.body.position.x, bump.body.position.y, bump.r * 1.6, '#ff5a6a');
-          if (o.type === 'hero') { addScore(250, { x: bump.body.position.x, y: bump.body.position.y - bump.r }, '#ff8a9a'); Input.rumbleAll(0.3, 80); }
+          if (o.type === 'hero') { Meta.ev('bounce'); addScore(250, { x: bump.body.position.x, y: bump.body.position.y - bump.r }, '#ff8a9a'); Input.rumbleAll(0.3, 80); }
         }
         continue;
       }
@@ -290,7 +290,7 @@ const Game = (() => {
   function kill(T) {
     if (T.dead) return; T.dead = true;
     const p = T.body.position, pan = clamp((p.x - cam.x) * cam.zoom / (W / 2), -1, 1);
-    combo.n++; combo.t = 1.3; maxCombo = Math.max(maxCombo, combo.n);
+    combo.n++; combo.t = 1.3; maxCombo = Math.max(maxCombo, combo.n); if (combo.n >= 10) Meta.ev('combo', combo.n);
     const mult = 1 + (combo.n - 1) * 0.25;
     if (T.type === 'enemy') {
       const pts = Math.round(T.def.pts * mult / 10) * 10;
@@ -302,13 +302,13 @@ const Game = (() => {
       FX.ring(p.x, p.y, T.r * 3, '#fff', 12, 0.4);
       ghosts.push({ k: T.def.art, x: p.x, y: p.y, r: T.r, t: 0, vx: rnd(-1.5, 1.5), spin: rnd(-6, 6) });
       if (T.def.art === 'imp' && Math.random() < 0.3) Snd.voice('imp_hurt', { prio: 0, minGap: 6 });
-      cheerCrowd = 1.6; Scenery.react(p.x, p.y, T.def.boss ? 1.4 : 0.35);
+      Meta.ev('kill'); cheerCrowd = 1.6; Scenery.react(p.x, p.y, T.def.boss ? 1.4 : 0.35);
       hitStop = Math.max(hitStop, 0.05);
       if (T.def.boom) later(0.06, () => detonate(T, T.def.boom, 160));
       if (T.def.boss) { bossDefeated(T); }
       else if (enemiesLeft() === 0) { slowmo = 1.4; cam.focus = { x: p.x, y: p.y }; cam.focusT = 1.6; }
     } else {
-      const m = MATS[T.mat];
+      const m = MATS[T.mat]; Meta.ev(T.mat === 'gift' ? 'gift' : 'block');
       const pts = Math.round(m.pts * mult / 10) * 10;
       addScore(pts, (combo.n <= 2 || T.mat === 'gift' || combo.n % 4 === 0) ? p : null, T.mat === 'gift' ? '#7dff9a' : '#fff');
       Snd.play(m.snd, { pan, vol: 0.8 });
@@ -408,7 +408,7 @@ const Game = (() => {
     const h = spawnHero(p.loaded, a.x, a.y, p.i, v);
     h.squash = 1;
     p.last = h; p.loaded = null; p.pull = null; p.aiming = false; p.cooldown = mode === 'coop' ? 1.6 : 0;
-    lastShooter = p.i; combo.n = 0; shotsUsed++;
+    lastShooter = p.i; combo.n = 0; shotsUsed++; Meta.ev('launch'); Meta.launchBurst(a.x, a.y, v);
     lastTrail[p.i] = [];
     Snd.play('launch', { vol: 0.9 }); Snd.play('whoosh', { vol: 0.5 });
     if (!(Math.random() < 0.8 && Snd.voice(h.k, { prio: 1, minGap: 7, delay: 0.05 })) && h.k === 'santa') later(0.15, () => Snd.play('hoho', { vol: 0.7 }));
@@ -568,6 +568,7 @@ const Game = (() => {
     }
   }
   function bossDefeated(T) {
+    Meta.ev('boss', level.boss.k);
     if (level.boss.k === 'krampus') Snd.voice('krampus_defeat', { prio: 4, minGap: 0 });
     UI.boss(0, level.boss.name);
     slowmo = 2.2; cam.focus = { x: T.body.position.x, y: T.body.position.y }; cam.focusT = 2.6;
@@ -824,7 +825,7 @@ const Game = (() => {
     }
   }
   function drawTrails() {
-    for (let i = 0; i < 2; i++) for (const [j, p] of lastTrail[i].entries()) { c.fillStyle = i ? 'rgba(140,200,255,.55)' : 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(p.x, p.y, j % 3 === 0 ? 5 : 3, 0, TAU); c.fill(); }
+    for (let i = 0; i < 2; i++) Meta.drawTrail(c, lastTrail[i], i, time);
   }
   function drawCrowd() {
     // cheering penguin & elf spectators behind the slingshots, they jump on big hits
@@ -838,7 +839,7 @@ const Game = (() => {
     const s = p.sling;
     c.save(); c.translate(s.x, GROUND);
     const im = Assets.img.slingshot;
-    if (im) { const h = 215, w = h * im.width / im.height; c.drawImage(im, -w / 2, -h + 12, w, h); }
+    if (im) { const h = 215, w = h * im.width / im.height, f = Meta.slingFilter(time); if (f !== 'none') c.filter = f; c.drawImage(im, -w / 2, -h + 12, w, h); c.filter = 'none'; }
     else {
       c.lineCap = 'round';
       const stripe = (x1, y1, x2, y2, wid) => { c.lineWidth = wid; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.setLineDash([14, 14]); c.strokeStyle = '#d6293a'; c.stroke(); c.setLineDash([]); };

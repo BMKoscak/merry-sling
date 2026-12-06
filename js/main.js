@@ -28,6 +28,8 @@
       phase = 'cutscene'; Game.stop(); Cutscene.play(scene, go);
     } else go();
   }
+  function toAdvent() { Game.stop(); phase = 'menu'; BG.setWorld('village', 3000); Snd.music('title'); Meta.buildAdvent(); UI.show('advent'); }
+  function lastReward() { const L = Levels.list[Game.levelIdx], d = L && L.advent; if (!d) return null; const [cat, id] = Meta.REWARDS[d - 1]; return Meta.item(cat, id); }
   function toMap(mode) { Game.stop(); phase = 'menu'; BG.setWorld('village', 3000); Snd.music('title'); UI.buildMap(mode || UI.mapMode); }
 
   Game.onEnd = r => { setTimeout(() => UI.results(r), 300); };
@@ -35,19 +37,27 @@
   UI.onAction = (a, el) => {
     switch (a) {
       case 'play': toMap('story'); break;
+      case 'advent': toAdvent(); break;
+      case 'advent-day': startLevel(Meta.ADV0 + el.day - 1, 'story'); break;
+      case 'wardrobe': Meta.buildWardrobe(); UI.modal('wardrobe'); break;
+      case 'trophies': Meta.buildTrophies(); UI.modal('trophies'); break;
+      case 'present': { const rw = lastReward(); if (rw) Meta.showPresent(rw); document.getElementById('btn-present').style.display = 'none'; } break;
+      case 'open-present': Meta.openPresent(); break;
+      case 'equip-present': Meta.equipPending(); UI.closeModal(); break;
       case 'coop': toMap('coop'); UI.toast('Co-op: two slingshots, fire together! P2 uses pad 2 or W/A/S/D + F', 3800); break;
       case 'versus': toMap('versus'); UI.toast('Versus: take turns on the same fort, highest score wins!', 3800); break;
       case 'howto': UI.modal('howto'); break;
       case 'settings': UI.modal('settings'); break;
       case 'credits': UI.modal('credits'); break;
       case 'close': UI.closeModal(); UI.applySettings(); break;
-      case 'back': UI.show('title'); phase = 'menu'; break;
+      case 'back': UI.show('title'); Meta.badge(); phase = 'menu'; break;
       case 'level': startLevel(el.idx, UI.mapMode); break;
       case 'pause': UI.pause(); break;
       case 'resume': UI.closeModal(); Game.pause(false); Snd.duck(1, 0); break;
       case 'restart': UI.hideAll(); Game.pause(false); Snd.duck(1, 0); Game.restart(); break;
-      case 'quit': Snd.duck(1, 0); toMap(); break;
+      case 'quit': Snd.duck(1, 0); if (Game.levelIdx >= Meta.ADV0) toAdvent(); else toMap(); break;
       case 'next': {
+        if (Game.levelIdx >= Meta.ADV0) { toAdvent(); break; }
         const n = Game.levelIdx + 1;
         if (n >= 24) { UI.hideAll(); Game.stop(); phase = 'cutscene'; Cutscene.play('end', () => { phase = 'menu'; Snd.music('title'); UI.show('title'); }); }
         else startLevel(n, Game.mode);
@@ -60,7 +70,7 @@
   let resetArm = 0;
   function confirmReset() { if (performance.now() - resetArm < 3000) return true; resetArm = performance.now(); UI.toast('Press RESET again to confirm'); return false; }
 
-  function pressStart() { if (phase !== 'press') return; Snd.resume(); Snd.play('jingle', { vol: 0.8 }); Snd.music('title'); phase = 'menu'; UI.show('title'); UI.padStatus(); }
+  function pressStart() { if (phase !== 'press') return; Snd.resume(); Snd.play('jingle', { vol: 0.8 }); Snd.music('title'); phase = 'menu'; UI.show('title'); Meta.badge(); UI.padStatus(); }
   $('press').addEventListener('pointerdown', pressStart);
 
   // ---------- loop ----------

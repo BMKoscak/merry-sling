@@ -202,5 +202,60 @@ const Levels = (() => {
     tower(2050, 474, 1, 'ginger', 150, 100, ['jack']), tower(2350, 474, 1, 'ginger', 150, 100, ['coal']),
   ], { boss: { k: 'krampus', name: 'KRAMPUS' }, width: 3100 });
 
-  return { list: L, worlds: W };
+  // ===================== ADVENT CALENDAR: 24 generated daily levels (indices 24-47) =====================
+  // Seeded so every player gets the same fort on the same day. SALT lets a single day be re-rolled
+  // if testing shows it unstable or unwinnable.
+  const SALT = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0];
+  const DAY_NAMES = ['Frosty Start', 'Cocoa Corner', 'Tinsel Towers', 'Sleigh Bells', 'Mistletoe Mess', 'Candle Light', 'Snow Angel Alley',
+    'Peppermint Pass', 'Holly Hollow', 'Stocking Stuffers', 'Jingle Junction', 'Halfway Home', 'Nutmeg Nook', 'Wreath Ridge',
+    'Gumdrop Gorge', 'Yule Log Yard', 'Bauble Bay', 'Twinkle Trail', 'Sugarplum Square', 'Frostbite Fort', 'Cracker Crunch',
+    'Eggnog Edge', 'Midnight Sleigh', 'Christmas Eve'];
+  const deep = (...a) => a.flatMap(v => Array.isArray(v) ? deep(...v) : (v && v.items) ? deep(...v.items) : [v]);
+  function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function genDay(d) {
+    const r = mulberry(2026 * 97 + d * 7919 + SALT[d - 1] * 104729), pick = a => a[(r() * a.length) | 0];
+    const world = (d - 1) % 4, k = (d - 1) / 23;
+    const mats = [['ginger', 'ice'], ['ginger', 'candy'], ['ice', 'candy'], ['candy', 'ginger', 'ice']][world];
+    const foes = [['imp'], ['imp', 'jack'], ['imp', 'golem', 'coal'], ['imp', 'coal', 'jack', 'golem']][world];
+    const foe = () => r() < 0.12 + k * 0.2 && world > 0 ? pick(foes) : (r() < 0.7 ? 'imp' : pick(foes));
+    const mat = () => pick(mats);
+    const items = []; let opts = {};
+    const pieces = [
+      x => tower(x, 0, 2 + ((r() * (1 + k * 2.2)) | 0), [mat(), mat()], 140 + ((r() * 30) | 0), 100 + ((r() * 15) | 0), [foe(), r() < 0.5 ? foe() : (r() < 0.4 ? 'gift' : null), foe(), null]),
+      x => { const h = 120 + ((r() * 140) | 0); return [PLAT(x, 0, 180, h), tower(x, h, 1 + (r() < 0.5 ? 1 : 0), mat(), 150, 100, [foe(), foe()])]; },
+      x => { const rows = 3 + (r() < k ? 1 : 0); return [pyramid(x, 0, rows, 48, mat()), E(foe(), x, rows * 48)]; },
+      x => [wall(x - 50, 0, 3, 2, 50, mat()), TNT(x + 110, 0), E(foe(), x + 50, 100), E('imp', x + 170, 0)],
+      x => [SLEIGH(x, 200 + ((r() * 90) | 0), 200, { range: 90 + ((r() * 50) | 0), speed: 0.45 + r() * 0.35, ph: r() * 6 }), E(foe(), x - 40, 0), E(foe(), x + 40, 0)],
+      x => [TRI(mat(), x - 80, 0, 160, 110), TRI(mat(), x + 80, 0, 160, 110, -1), B('candy', x, 110, 340, 24), tower(x, 134, 1 + (r() < k ? 1 : 0), mat(), 150, 100, [foe(), foe()])],
+    ];
+    const n = 2 + (r() < 0.35 + k * 0.5 ? 1 : 0), xs = n === 2 ? [1700, 2250] : [1550, 1950, 2350];
+    let usedSleigh = false;
+    xs.forEach((x, i) => {
+      let pi = (r() * pieces.length) | 0;
+      if (pi === 4 && (usedSleigh || world === 0 && d < 5)) pi = 0;
+      if (pi === 4) usedSleigh = true;
+      items.push(pieces[pi](x + ((r() * 40 - 20) | 0)));
+    });
+    if (r() < 0.55) items.push(GIFT(xs[0] - 140, 0, 44 + ((r() * 14) | 0)));
+    if (r() < 0.3 + k * 0.3) items.push(BUMPER(1100 + ((r() * 300) | 0), 560 + ((r() * 120) | 0), 38 + ((r() * 10) | 0)));
+    if (world === 2 && r() < 0.6) opts.wind = (r() < 0.5 ? -1 : 1) * (0.015 + r() * 0.018);
+    else if (r() < 0.15) opts.wind = 0.015;
+    if ((world === 2 || world === 3) && r() < 0.3) items.push(ICE(xs[xs.length - 1], 520));
+    let heroes = ['santa', 'elf', 'reindeer', 'gingerbread', 'nutcracker', 'ornament', 'snowman', 'penguin', 'candycane'];
+    const pool = heroes.filter(() => true), out = [];
+    const cnt = 4 + n - 2 + (r() < 0.6 ? 1 : 0);
+    for (let i = 0; i < cnt; i++) out.push(pool.splice((r() * pool.length) | 0, 1)[0]);
+    if (!out.includes('santa') && !out.includes('ornament')) out[out.length - 1] = 'santa';
+    if (d === 24) {
+      // Christmas Eve: Krampus is back for one last try
+      return { world: 3, name: 'Day 24: Christmas Eve', heroes: ['santa', 'ornament', 'candycane', 'snowman', 'reindeer', 'nutcracker', 'penguin', 'elf', 'santa'], width: 3100, advent: 24,
+        items: deep(tower(1450, 0, 2, 'ice', 140, 100, ['imp', 'coal']), PLAT(2200, 0, 600, 80), B('candy', 1940, 80, 40, 340), B('candy', 2460, 80, 40, 340), B('candy', 2200, 420, 620, 34),
+          E('krampus', 2200, 80), TNT(2030, 80), TNT(2370, 80), BUMPER(1150, 600, 46), GIFT(1600, 0, 52), GIFT(2700, 0, 52)),
+        boss: { k: 'krampus', name: 'KRAMPUS RETURNS' }, tip: 'Christmas Eve! Krampus has one last trick...', wind: 0, goal: null };
+    }
+    return { world, name: `Day ${d}: ${DAY_NAMES[d - 1]}`, heroes: out, items: deep(...items), width: 2900, boss: null, tip: null, wind: opts.wind || 0, goal: null, advent: d };
+  }
+  for (let d = 1; d <= 24; d++) L.push(genDay(d));
+
+  return { list: L, worlds: W, ADVENT0: 24 };
 })();

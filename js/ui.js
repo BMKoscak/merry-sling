@@ -61,7 +61,7 @@ const UI = (() => {
     mapMode = mode;
     $('map-mode').textContent = mode === 'coop' ? 'CO-OP' : mode === 'versus' ? 'VERSUS' : 'STORY';
     const box = $('worlds'); box.innerHTML = '';
-    let total = 0; save.stars.forEach(s => total += s || 0); $('total-stars').textContent = total;
+    let total = 0; save.stars.slice(0, 24).forEach(s => total += s || 0); $('total-stars').textContent = total;
     Levels.worlds.forEach((w, wi) => {
       const d = document.createElement('div'); d.className = 'world';
       const im = Assets.img['bg_' + w.id];
@@ -92,7 +92,7 @@ const UI = (() => {
   function updateHud(bump) {
     const G = Game; if (!G.level) return;
     const L = G.level, idx = G.levelIdx;
-    $('lvl-name').textContent = (L.world + 1) + '-' + (idx % 6 + 1) + '  ' + L.name;
+    $('lvl-name').textContent = L.advent ? '🎄 ' + L.name : (L.world + 1) + '-' + (idx % 6 + 1) + '  ' + L.name;
     if (G.mode === 'versus') {
       const [a, b] = G.vsScores; $('score-label').textContent = 'P1 vs P2';
       $('score').innerHTML = `<span style="color:#ff6a7a">${a.toLocaleString()}</span> <small style="font-size:.5em">vs</small> <span style="color:#6ab4ff">${b.toLocaleString()}</span>`;
@@ -119,6 +119,9 @@ const UI = (() => {
     $('btn-next').style.display = '';
     let title, sub = '', target;
     const rg = $('res-goal'); rg.style.display = 'none'; rg.className = 'res-goal';
+    $('btn-present').style.display = 'none'; $('btn-present').classList.remove('pop');
+    const adv = !!Levels.list[idx].advent; $('btn-next').textContent = 'NEXT ▶'; $('btn-quit').textContent = adv ? 'CALENDAR' : 'MAP';
+    if (mode === 'versus') Meta.ev('versus');
     if (mode === 'versus') {
       const [a, b] = r.vsScores; title = a === b ? "IT'S A TIE!" : a > b ? 'PLAYER 1 WINS!' : 'PLAYER 2 WINS!';
       sub = `P1 ${a.toLocaleString()}  —  P2 ${b.toLocaleString()}`; target = Math.max(a, b);
@@ -130,7 +133,9 @@ const UI = (() => {
       target = r.score; $('res-stars').style.display = '';
       const isBest = r.score > (save.best[idx] || 0);
       save.stars[idx] = Math.max(save.stars[idx] || 0, r.stars); save.best[idx] = Math.max(save.best[idx] || 0, r.score);
-      if (mode === 'story' || mode === 'coop') save.unlocked = Math.max(save.unlocked, Math.min(24, idx + 2));
+      if ((mode === 'story' || mode === 'coop') && idx < 24) save.unlocked = Math.max(save.unlocked, Math.min(24, idx + 2));
+      if (Levels.list[idx].advent) { const rw = Meta.adventResult(Levels.list[idx].advent, r); if (rw) setTimeout(() => { const b = $('btn-present'); b.style.display = ''; b.classList.add('pop'); }, 900 + r.stars * 520); }
+      Meta.ev('win', { stars: r.stars, mode });
       persist();
       if (isBest) sub += (sub ? '  ·  ' : '') + 'NEW BEST!';
       if (r.goal) { save.goals = save.goals || {}; if (r.goal.done) save.goals[idx] = 1; persist(); rg.style.display = ''; rg.classList.add(r.goal.done ? 'done' : 'miss'); rg.textContent = r.goal.done ? `🎁 Bonus goal complete: ${r.goal.text}  +20,000` : `🎁 Bonus goal missed: ${r.goal.text}`; }
@@ -141,7 +146,8 @@ const UI = (() => {
       title = 'BAH, HUMBUG!'; sub = 'The imps are laughing… try again!'; target = r.score; $('res-stars').style.display = '';
       $('btn-next').style.display = 'none'; Snd.music('lose'); Snd.play('laugh', { vol: 0.8 });
     }
-    if (idx >= 23 && mode !== 'versus') $('btn-next').style.display = r.win ? '' : 'none';
+    if (idx === 23 && mode !== 'versus') $('btn-next').style.display = r.win ? '' : 'none';
+    if (Levels.list[idx].advent) $('btn-next').style.display = 'none';
     $('res-title').textContent = title; $('res-sub').textContent = sub;
     // count-up
     const el = $('res-score'), t0 = performance.now(), dur = 1100;
@@ -172,9 +178,9 @@ const UI = (() => {
   function padStatus() { const n = Input.connectedCount(); $('pad-status').textContent = n ? `🎮 ${n} controller${n > 1 ? 's' : ''} connected` : '🎮 Plug in controllers for Wii-style couch play'; }
 
   return {
-    show, modal, closeModal, hideAll, nav, buildMap, hud, updateHud, boss, toast, results, loadSettings, applySettings, heroesList, pause, padStatus, persist,
+    act, show, modal, closeModal, hideAll, nav, buildMap, hud, updateHud, boss, toast, results, loadSettings, applySettings, heroesList, pause, padStatus, persist,
     get save() { return save; }, get top() { return top(); }, get mapMode() { return mapMode; },
     set onAction(f) { onAction = f; },
-    resetSave() { save = { stars: [], best: [], unlocked: 1, seen: {}, settings: save.settings }; persist(); },
+    resetSave() { save = { stars: [], best: [], unlocked: 1, seen: {}, goals: {}, settings: save.settings }; persist(); },
   };
 })();
