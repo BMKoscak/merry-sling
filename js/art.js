@@ -189,8 +189,15 @@ const Art = (() => {
     const sq = st.squash || { x: 1, y: 1 };
     c.scale(r * sq.x * (st.flip ? -1 : 1), r * sq.y);
     if (st.alpha != null) c.globalAlpha *= st.alpha;
+    const meta = Assets.animMeta[key];
+    const pose = st.pose || (st.blink > 0.5 ? 'blink' : 'idle');
+    const fr = meta && (Assets.img['anim_' + key + '_' + pose] || Assets.img['anim_' + key + '_idle']);
     const im = Assets.img[key];
-    if (im) {
+    if (fr) {
+      // frames share one crop box per character: size them so the idle body matches the old sprite width
+      const k = IMG_SCALE[key] || 2.35, w = k / meta.bodyW, h = w * meta.h / meta.w;
+      c.drawImage(fr, -w * meta.cx, -h * meta.cy - k * 0.04, w, h);
+    } else if (im) {
       const k = IMG_SCALE[key] || 2.35, w = k, h = k * im.height / im.width;
       c.drawImage(im, -w / 2, -h / 2 - (h - k) * 0.25, w, h);
       if (st.blink > 0.5 && !st.noBlink) { /* generated art can't blink; a quick squint squash sells it instead */ }

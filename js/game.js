@@ -44,6 +44,7 @@ const Game = (() => {
   let score = 0, combo = { n: 0, t: 0 }, vsScores = [0, 0], turn = 0, lastShooter = 0;
   let cam = { x: 1500, y: 600, zoom: 0.5, levelW: 3000, baseZoom: 0.5, tx: 1500, tzoom: 0.5, focusT: 0, fx: 0, fy: 0 };
   let comboShow = { n: 0, t: 0, bump: 0 };
+  let ghosts = [];
   let endTimer = 0, outcome = null, bossEnt = null, cheerCrowd = 0, aimDots = [];
   const lastTrail = [[], []];
   let pointerOwner = null, mouseHeroOwner = 0;
@@ -109,7 +110,7 @@ const Game = (() => {
     if (engine) Engine.free(engine);
     engine = Engine.create({ velocityIterations: 8 });
     engine.gravity.y = 1;
-    ents = []; bossEnt = null; FX.clear(); pendingRemove = []; timers = []; debris = [];
+    ents = []; bossEnt = null; FX.clear(); pendingRemove = []; timers = []; debris = []; ghosts = [];
     document.getElementById('skip').classList.remove('show');
     const ground = Bodies.rectangle(level.width / 2, GROUND + 250, level.width + 8000, 500, { isStatic: true, friction: 0.9, label: 'ground' });
     ground.plugin = { ent: { type: 'ground', hp: Infinity } }; Composite.add(engine.world, ground);
@@ -228,6 +229,7 @@ const Game = (() => {
       FX.burst(p.x, p.y, 'star', 10, { colors: FX.PALETTE.gold, max: 10, up: 3, smin: 6, smax: 14 });
       FX.burst(p.x, p.y, 'confetti', 24, { colors: FX.PALETTE.confetti, max: 10, up: 5, lmax: 2.2, g: 0.2 });
       FX.ring(p.x, p.y, T.r * 3, '#fff', 12, 0.4);
+      ghosts.push({ k: T.def.art, x: p.x, y: p.y, r: T.r, t: 0, vx: rnd(-1.5, 1.5), spin: rnd(-6, 6) });
       cheerCrowd = 1.6;
       hitStop = Math.max(hitStop, 0.05);
       if (T.def.boom) later(0.06, () => detonate(T, T.def.boom, 160));
@@ -345,7 +347,7 @@ const Game = (() => {
   function ability(h) {
     if (!h || h.used || h.dead || h.removed || h.done) return false;
     if (h.firstHit && h.k !== 'penguin') return false;
-    h.used = true;
+    h.used = true; h.usedAt = h.flight;
     const b = h.body, p = b.position, v = b.velocity;
     Snd.play('ability', { vol: 0.8 }); FX.ring(p.x, p.y, 90, '#fff6c8', 10, 0.35); FX.burst(p.x, p.y, 'spark', 16, { colors: FX.PALETTE.gold, max: 8 });
     switch (h.k) {
@@ -629,6 +631,11 @@ const Game = (() => {
     for (const e of ents) if (e.type === 'block') drawBlock(e);
     for (const e of ents) if (e.type === 'enemy') drawEnemy(e);
     drawDebris();
+    for (const g of ghosts) {
+      g.t += 1 / 60; const k = g.t / 0.9, pop = k < 0.15 ? 1 + k / 0.15 * 0.35 : 1.35 - (k - 0.15) * 0.6;
+      Art.draw(c, g.k, g.x + g.vx * g.t * 60, g.y - g.t * 160 + g.t * g.t * 120, g.r * pop, { t: time, pose: 'defeated', rot: g.spin * g.t * 0.4, alpha: Math.max(0, 1 - k * k) });
+    }
+    ghosts = ghosts.filter(g => g.t < 0.9);
     for (const e of ents) if (e.type === 'hero') drawHero(e);
     for (const p of players) drawQueueAndSling(p);
     FX.drawWorld(c);
@@ -678,7 +685,7 @@ const Game = (() => {
     const xs = [-60, -10, 40, 470, 520, 575];
     xs.forEach((x, i) => {
       const jump = cheerCrowd > 0 ? Math.abs(Math.sin(time * 12 + i)) * 40 * Math.min(1, cheerCrowd) : Math.abs(Math.sin(time * 2 + i)) * 3;
-      Art.draw(c, i % 2 ? 'elf' : 'penguin', x, GROUND - 22 - jump, 20, { t: time, blink: (Math.sin(time * 0.7 + i * 3) > 0.98) ? 1 : 0, look: { x: 1, y: -0.3 }, squash: { x: 1 + (jump > 10 ? -0.08 : 0.05), y: 1 + (jump > 10 ? 0.1 : -0.05) } });
+      Art.draw(c, i % 2 ? 'elf' : 'penguin', x, GROUND - 22 - jump, 20, { t: time, pose: cheerCrowd > 0 ? 'cheer' : undefined, blink: (Math.sin(time * 0.7 + i * 3) > 0.98) ? 1 : 0, look: { x: 1, y: -0.3 }, squash: { x: 1 + (jump > 10 ? -0.08 : 0.05), y: 1 + (jump > 10 ? 0.1 : -0.05) } });
     });
   }
   function drawSlingBack(p) {
@@ -706,7 +713,7 @@ const Game = (() => {
       if (mode === 'versus' && p.i === 1 && players[0].sling === p.sling) return;
       const x = p.sling.x - 70 - i * 52 - (mode === 'coop' && p.i === 0 ? 0 : 0), hr = HEROES[k].r * 0.85;
       const hop = Math.max(0, Math.sin(time * 3 + i * 1.3)) * 10;
-      Art.draw(c, k, x, GROUND - hr - hop, hr, { t: time, blink: Math.sin(time * 0.9 + i * 2) > 0.97 ? 1 : 0, look: { x: 1, y: 0 }, squash: { x: 1 + (hop < 2 ? 0.08 : -0.04), y: 1 - (hop < 2 ? 0.08 : -0.06) } });
+      Art.draw(c, k, x, GROUND - hr - hop, hr, { t: time, pose: cheerCrowd > 0 ? 'cheer' : undefined, blink: Math.sin(time * 0.9 + i * 2) > 0.97 ? 1 : 0, look: { x: 1, y: 0 }, squash: { x: 1 + (hop < 2 ? 0.08 : -0.04), y: 1 - (hop < 2 ? 0.08 : -0.06) } });
     });
     if (mode === 'versus' && p.i === 1) {
       // in versus, show P2's queue mirrored on the left edge
@@ -721,7 +728,7 @@ const Game = (() => {
       const pullK = p.pull ? Vector.magnitude(p.pull) / MAXPULL : 0;
       // aim dots
       if (p.pull && Vector.magnitude(p.pull) > 22) drawAim(p, a);
-      Art.draw(c, p.loaded, hx, hy, hr, { t: time, blink: 0, look: { x: 1, y: -0.2 }, squash: { x: 1 + pullK * 0.18, y: 1 - pullK * 0.14 }, rot: p.pull ? Math.atan2(-p.pull.y, -p.pull.x) * 0.3 : 0 });
+      Art.draw(c, p.loaded, hx, hy, hr, { t: time, pose: pullK > 0.3 ? 'yell' : (Math.sin(time * 0.8 + p.i) > 0.97 ? 'blink' : 'idle'), look: { x: 1, y: -0.2 }, squash: { x: 1 + pullK * 0.18, y: 1 - pullK * 0.14 }, rot: p.pull ? Math.atan2(-p.pull.y, -p.pull.x) * 0.3 : 0 });
       // front band + pouch
       c.strokeStyle = '#6b3414'; c.lineWidth = 9; c.beginPath(); c.moveTo(p.sling.x - (Assets.img.slingshot ? 44 : 36), p.sling.y - (Assets.img.slingshot ? 8 : 10)); c.lineTo(hx - hr * 0.6, hy); c.stroke();
       if (p.pull) { c.fillStyle = '#4a2410'; c.beginPath(); c.ellipse(hx - hr * 0.5, hy, 10, hr * 0.7, 0, 0, TAU); c.fill(); }
@@ -754,7 +761,8 @@ const Game = (() => {
     const ang = Math.atan2(v.y, v.x);
     const alpha = e.fade != null ? Math.max(0, e.fade / 0.5) : 1;
     c.save(); c.translate(b.position.x, b.position.y); c.rotate(e.firstHit ? 0 : ang); c.scale(1 + st, 1 - st * 0.7); c.rotate(e.firstHit ? 0 : -ang);
-    Art.draw(c, e.k, 0, 0, e.r, { t: time, rot: e.firstHit ? b.angle : 0, look: { x: Math.sign(v.x) || 1, y: 0 }, alpha, blink: e.firstHit ? 1 : 0 });
+    const hpose = e.firstHit ? 'dizzy' : (e.slam || e.dash > 0 || e.chomp > 0 || (e.used && e.flight - (e.usedAt || 0) < 0.5)) ? 'yell' : 'fly';
+    Art.draw(c, e.k, 0, 0, e.r, { t: time, pose: hpose, rot: e.firstHit ? b.angle : 0, look: { x: Math.sign(v.x) || 1, y: 0 }, alpha });
     if (e.chomp > 0 || e.dash > 0 || e.slam) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35; c.fillStyle = e.chomp > 0 ? '#ffd84a' : e.slam ? '#ff6a6a' : '#ffe8a0'; c.beginPath(); c.arc(0, 0, e.r * 1.5, 0, TAU); c.fill(); }
     c.restore();
     // "TAP!" hint while special is available
@@ -770,8 +778,10 @@ const Game = (() => {
     const fly = ents.find(h => h.type === 'hero' && !h.done);
     if (fly) { const d = Vector.sub(fly.body.position, p); const m = Vector.magnitude(d) || 1; look = { x: d.x / m, y: d.y / m }; }
     const laugh = e.talk > 0 ? Math.abs(Math.sin(time * 18)) * e.talk : 0;
+    const near = fly && Vector.magnitude(Vector.sub(fly.body.position, p)) < 520;
+    const vpose = e.flash > 0.35 ? 'hurt' : e.talk > 0.05 ? (Math.sin(time * 16) > -0.2 ? 'laugh' : 'idle') : near ? 'scared' : (e.blink > 0.5 ? 'blink' : 'idle');
     Art.draw(c, e.def.art, p.x + rnd(-sh, sh), p.y + rnd(-sh, sh) - laugh * 6, e.r, {
-      t: time, blink: e.blink, look, mood: 'angry', talk: laugh, flash: e.flash * 0.8, rot: e.def.boss ? 0 : b.angle,
+      t: time, pose: vpose, blink: e.blink, look, mood: 'angry', talk: laugh, flash: e.flash * 0.5, rot: e.def.boss ? 0 : b.angle,
       squash: { x: 1 + bob + laugh * 0.08, y: 1 - bob - laugh * 0.05 }, flip: look.x > 0 && Assets.img[e.def.art] ? true : false,
     });
     if (e.frozen > 0) { c.save(); c.globalAlpha = 0.45; c.fillStyle = '#bfe9ff'; c.beginPath(); c.arc(p.x, p.y, e.r * 1.1, 0, TAU); c.fill(); c.restore(); }

@@ -92,7 +92,7 @@
         const cast = ['santa', 'elf', 'reindeer', 'gingerbread', 'snowman', 'penguin', 'nutcracker', 'ornament', 'candycane'];
         cast.forEach((k, i) => {
           const x = W * (0.08 + i * 0.105), hop = Math.abs(Math.sin(titleT * 3 + i * 0.8)) * 22, r = Math.min(W, H) * 0.045;
-          Art.draw(c, k, x, H - r - 12 - hop, r, { t: titleT, look: { x: Math.sin(titleT + i), y: 0 }, blink: Math.sin(titleT * 0.8 + i * 2) > 0.97 ? 1 : 0, squash: { x: 1 + (hop < 3 ? 0.1 : -0.03), y: 1 - (hop < 3 ? 0.1 : -0.05) } });
+          Art.draw(c, k, x, H - r - 12 - hop, r, { t: titleT, pose: Math.sin(titleT * 0.6 + i * 1.7) > 0.8 ? 'cheer' : Math.sin(titleT * 0.9 + i * 2.3) > 0.97 ? 'blink' : 'idle', look: { x: Math.sin(titleT + i), y: 0 }, blink: Math.sin(titleT * 0.8 + i * 2) > 0.97 ? 1 : 0, squash: { x: 1 + (hop < 3 ? 0.1 : -0.03), y: 1 - (hop < 3 ? 0.1 : -0.05) } });
         });
       }
       FX.drawScreen(c, W, H);

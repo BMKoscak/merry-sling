@@ -53,7 +53,10 @@ const Assets = (() => {
       audioBuf[key] = await ctx.decodeAudioData(ab);
     } catch (e) { /* optional */ }
   }
+  let animMeta = {};
   async function loadAll(ctx, onProgress) {
+    try { const r = await fetch('assets/img/anim/meta.json'); if (r.ok) animMeta = await r.json(); } catch (e) { }
+    for (const [k, m] of Object.entries(animMeta)) for (const pose of m.poses) IMG['anim_' + k + '_' + pose] = 'anim/' + k + '_' + pose + '.webp';
     const jobs = [];
     const tick = () => { done++; onProgress && onProgress(done / total); };
     for (const [k, p] of Object.entries(IMG)) jobs.push(loadImg(k, p).then(tick));
@@ -61,5 +64,5 @@ const Assets = (() => {
     total = jobs.length;
     await Promise.all(jobs);
   }
-  return { img, audioBuf, loadAll, IMG, AUD };
+  return { img, audioBuf, loadAll, IMG, AUD, get animMeta() { return animMeta; } };
 })();

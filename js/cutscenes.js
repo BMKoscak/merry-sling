@@ -143,7 +143,10 @@ const Cutscene = (() => {
       c.beginPath(); c.arc(px, by + bh / 2, pr * 0.62, 0, TAU); c.fill(); c.strokeStyle = '#ffc93c'; c.lineWidth = 4; c.stroke();
       const talk = active.chars < sh.text.length ? Math.abs(Math.sin(active.t * 16)) : 0;
       c.save(); c.beginPath(); c.arc(px, by + bh / 2, pr * 0.6, 0, TAU); c.clip();
-      Art.draw(c, sh.speaker, px, py + pr * 0.06, pr * 0.42, { t: active.t, look: { x: 1, y: 0 }, talk, squash: { x: 1 + talk * 0.04, y: 1 - talk * 0.04 } });
+      const villain = ['krampus', 'toyking', 'imp', 'yeti', 'yetiboss', 'golem', 'coal', 'jack', 'frostgiant'].includes(sh.speaker);
+      const mouthOpen = active.chars < sh.text.length && Math.sin(active.t * 22) > 0;
+      const spose = mouthOpen ? (villain ? 'laugh' : 'yell') : (Math.sin(active.t * 1.3) > 0.985 ? 'blink' : 'idle');
+      Art.draw(c, sh.speaker, px, py + pr * 0.06, pr * 0.42, { t: active.t, pose: spose, look: { x: 1, y: 0 }, talk, squash: { x: 1 + talk * 0.04, y: 1 - talk * 0.04 } });
       c.restore();
       c.font = `${Math.round(bh * 0.2)}px "Lilita One", Impact`; c.fillStyle = '#ffc93c'; c.textAlign = 'left';
       c.fillText(NAMES[sh.speaker] || sh.speaker.toUpperCase(), bx + pr + 56, by + bh * 0.3);
@@ -167,7 +170,9 @@ const Cutscene = (() => {
     if (a.anim === 'shake') { x += rnd(-0.004, 0.004); }
     if (a.anim === 'pop') { const k = Math.min(1, t * 3); const s = k < 1 ? 0.3 + k * 0.9 + Math.sin(k * Math.PI) * 0.25 : 1 + Math.sin(t * 3) * 0.02; sq = { x: s, y: s }; }
     if (alpha <= 0) return;
-    Art.draw(c, a.k, x * W, y * H, r, { t, look: { x: a.to > a.x ? 1 : -1, y: 0 }, squash: sq, rot, alpha, flip: a.anim === 'walk' && a.to < a.x });
+    const villainA = ['krampus', 'toyking', 'imp', 'yeti', 'golem', 'coal', 'jack', 'frostgiant'].includes(a.k);
+    const apose = a.anim === 'hop' ? (villainA ? 'laugh' : 'cheer') : a.anim === 'walk' ? (villainA ? 'laugh' : 'fly') : a.anim === 'shake' ? (villainA ? 'laugh' : 'dizzy') : (Math.sin(t * 1.1 + a.x * 9) > 0.98 ? 'blink' : 'idle');
+    Art.draw(c, a.k, x * W, y * H, r, { t, pose: apose, look: { x: a.to > a.x ? 1 : -1, y: 0 }, squash: sq, rot, alpha, flip: a.anim === 'walk' && a.to < a.x });
     if (a.gift) { c.save(); c.translate(x * W + r * 0.6, y * H - r * 0.9); c.rotate(rot); c.fillStyle = '#d6293a'; c.fillRect(-r * 0.4, -r * 0.4, r * 0.8, r * 0.8); c.fillStyle = '#ffc93c'; c.fillRect(-r * 0.06, -r * 0.4, r * 0.12, r * 0.8); c.restore(); }
   }
   function drawCredits(c, W, H, t) {
