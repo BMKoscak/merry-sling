@@ -9,7 +9,7 @@ const Scenery = (() => {
   let man = null;                 // manifest: sprite meta per key
   let cfg = null, world = null, t = 0;
   let layers = [], walkers = [], flyers = [], parts = [], smoke = [];
-  let flick = 0, nextFly = 4, lastCam = null, view = null, clear = null;
+  let flick = 0, nextFly = 4, lastCam = null, view = null, clear = null, lite = false;
   const cache = new Map();
 
   // ---------- deterministic hash for infinite procedural placement ----------
@@ -153,7 +153,7 @@ const Scenery = (() => {
     for (const L of layers) for (const [k, s] of L.sway) { s.v += (-s.a * 40 - s.v * 4.5) * dt; s.a += s.v * dt; if (Math.abs(s.a) < 1e-4 && Math.abs(s.v) < 1e-4) L.sway.delete(k); }
     // walkers
     if (v && cfg.walkers) {
-      const want = cfg.walkers.n;
+      const want = lite ? Math.ceil(cfg.walkers.n / 2) : cfg.walkers.n;
       while (walkers.length < want) spawnWalker(v, walkers.length < want * 0.6);
       for (const w of walkers) {
         w.ph += dt * (w.state === 'flee' ? 16 : w.state === 'cheer' ? 10 : w.mode === 'work' ? 6 : 8) * w.spd;
@@ -297,6 +297,7 @@ const Scenery = (() => {
       }
     }
     for (let li = 0; li < layers.length; li++) {
+      if (lite && li === 0 && layers.length > 3) continue;
       const L = layers[li], gy = groundY(v, L.d), s = scale(v, L.d), f = fogAmt(L.d);
       // ground band for this depth: snowfield / floorboards, fogged
       const g = c.createLinearGradient(0, gy - 6, 0, gy + v.E * 0.6);
@@ -414,6 +415,7 @@ const Scenery = (() => {
     }
   }
 
+  function setLite(v) { lite = !!v; }
   function setClear(a, b) { clear = a < b ? [a, b] : null; }
-  return { WORLDS, init, setClear, imgList, ready, setWorld, update, drawBack, drawFarAndLayers, drawFlyers, lightsForPost, react, cheer, get view() { return view; } };
+  return { WORLDS, init, setClear, setLite, imgList, ready, setWorld, update, drawBack, drawFarAndLayers, drawFlyers, lightsForPost, react, cheer, get view() { return view; } };
 })();

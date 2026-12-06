@@ -152,6 +152,7 @@ const UI = (() => {
     const s = save.settings;
     s.music = +$('set-music').value; s.sfx = +$('set-sfx').value; s.shake = $('set-shake').checked; s.aim = $('set-aim').checked; s.fx = $('set-fx').value;
     if (Post.supported) { Post.setQuality(s.fx); Game.resize(); }
+    if (typeof Scenery !== 'undefined') Scenery.setLite((Post.supported ? s.fx : 'off') !== 'high');
     Game.settings.shake = s.shake; Game.settings.aim = s.aim;
     Snd.setVolumes(s.music / 100, s.sfx / 100); persist();
   }

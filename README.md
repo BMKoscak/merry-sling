@@ -58,7 +58,7 @@ Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. T
 
 🎮 **Plug in and play.** Xbox, PlayStation and Switch Pro controllers work with rumble, as do keyboard, mouse and touch.
 
-🌌 **A world that's alive.** Northern lights, a sleigh crossing the moon, fireworks, a toy train, townsfolk strolling past and falling snow.
+🌌 **A world that's alive.** Hand-painted 2.5D backgrounds with real depth: chimneys smoke, windows flicker, elves and townsfolk go about their evening, and blasts shake snow off the trees and send everyone running.
 
 🎬 **Story and cutscenes.** An animated story from the heist all the way to Christmas morning, told by a cast whose faces react to everything.
 
@@ -76,12 +76,12 @@ Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. T
 <td><img src="media/shots/cutscene.jpg" alt="Story cutscene: Krampus steals every present from the North Pole"></td>
 </tr>
 <tr>
-<td><img src="media/shots/village.jpg" alt="North Pole Village level: Gingerbread Row with a combo"></td>
-<td><img src="media/shots/workshop.jpg" alt="Santa's Workshop level: an ornament explodes next to a candy-cane tower"></td>
+<td><img src="media/shots/village.jpg" alt="North Pole Village level with snowy mountains, cottages, elves and reindeer in the background"></td>
+<td><img src="media/shots/workshop.jpg" alt="Santa's Workshop level with a roaring fireplace, toy shelves and working elves"></td>
 </tr>
 <tr>
-<td><img src="media/shots/forest.jpg" alt="Frozen Pine Forest under the northern lights: HO HO HOLY combo"></td>
-<td><img src="media/shots/town-square.jpg" alt="Town Square level at dusk: COMBO x26 TINSEL-TASTIC"></td>
+<td><img src="media/shots/forest.jpg" alt="Frozen Pine Forest under the northern lights with ice cliffs and a moose"></td>
+<td><img src="media/shots/town-square.jpg" alt="Town Square level at dusk with the giant Christmas tree, market stalls and townsfolk"></td>
 </tr>
 <tr>
 <td><img src="media/shots/boss-krampus.jpg" alt="Final boss fight against Krampus in the Town Square"></td>
@@ -180,6 +180,7 @@ Earn up to ⭐⭐⭐ on every level. Your progress saves automatically.
 
 Merry Sling! is written in **plain JavaScript, with no game engine**.
 
+- **Scenery:** painted layers placed at true depths behind the action (perspective scale, parallax, fog and depth of field), with procedural placement, NPC behaviours and reactions to explosions.
 - **Rendering:** Canvas 2D plus a custom **WebGL post-processing** pass with HDR bloom, real-time 2D point lights, shockwave distortion, chromatic aberration, per-world colour grading and film grain. Set it to High, Medium or Off under Settings.
 - **Physics:** [Rapier](https://rapier.rs) 2D, compiled to **WebAssembly**, with a fixed timestep, continuous collision detection, physical debris and hit-stop.
 - **Animation:** 18 characters with 6 expression poses each, driven by a state machine (aim → yell → fly → dizzy → cheer), and lip-flap in the cutscenes.
