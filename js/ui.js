@@ -11,8 +11,8 @@ const UI = (() => {
   let focusIdx = 0;
   let onAction = null;
 
-  function show(id) { document.querySelectorAll('.screen').forEach(s => { if (!s.classList.contains('modal') || s.id === id) s.classList.remove('show'); }); $(id).classList.add('show'); stack = [id]; focusIdx = 0; refocus(); }
-  function modal(id) { navBlockUntil = performance.now() + 180; $(id).classList.add('show'); stack.push(id); focusIdx = 0; refocus(); }
+  function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('show')); $(id).classList.add('show'); stack = [id]; focusIdx = 0; refocus(); }
+  function modal(id) { navBlockUntil = performance.now() + 180; $('toast').classList.remove('show'); $(id).classList.add('show'); stack.push(id); focusIdx = 0; refocus(); }
   function closeModal() { const id = stack.pop(); if (id) $(id).classList.remove('show'); focusIdx = 0; refocus(); }
   function hideAll() { document.querySelectorAll('.screen').forEach(s => s.classList.remove('show')); stack = []; }
   const top = () => stack[stack.length - 1];
@@ -38,7 +38,7 @@ const UI = (() => {
       document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus')); f[Math.min(focusIdx, f.length - 1)].classList.add('focus');
     }
     if (n.ok && Input.lastDevice !== 'mouse') { const b = f[Math.min(focusIdx, f.length - 1)]; b && b.click(); }
-    if (n.back) back();
+    if (n.back || (n.start && top() === 'pause')) back();
   }
   function back() {
     const t = top();

@@ -48,7 +48,7 @@ const Input = (() => {
   // menu-level helpers (any device)
   let navHold = 0;
   function menuNav(dt) {
-    let dx = 0, dy = 0, ok = false, back = false;
+    let dx = 0, dy = 0, ok = false, back = false, start = keyPressed('KeyP');
     if (keyPressed('ArrowUp') || keyPressed('KeyW')) dy = -1;
     if (keyPressed('ArrowDown') || keyPressed('KeyS')) dy = 1;
     if (keyPressed('ArrowLeft') || keyPressed('KeyA')) dx = -1;
@@ -59,14 +59,14 @@ const Input = (() => {
       if (!pads[i].connected) continue;
       if (padPressed(i, 'UP')) dy = -1; if (padPressed(i, 'DOWN')) dy = 1;
       if (padPressed(i, 'LEFT')) dx = -1; if (padPressed(i, 'RIGHT')) dx = 1;
-      if (padPressed(i, 'A')) ok = true; if (padPressed(i, 'B')) back = true;
+      if (padPressed(i, 'A')) ok = true; if (padPressed(i, 'B')) back = true; if (padPressed(i, 'START')) start = true;
       const ax = pads[i].lx, ay = pads[i].ly;
       if (Math.abs(ax) > 0.6 || Math.abs(ay) > 0.6) {
         navHold -= dt;
         if (navHold <= 0) { if (Math.abs(ax) > Math.abs(ay)) dx = Math.sign(ax); else dy = Math.sign(ay); navHold = 0.22; }
       } else if (i === 0) navHold = 0;
     }
-    return { dx, dy, ok, back };
+    return { dx, dy, ok, back, start };
   }
   return { keys, pointer, pads, pollPads, padDown, padPressed, keyPressed, rumble, rumbleAll, endFrame, connectedCount, menuNav, get lastDevice() { return lastDevice; } };
 })();
