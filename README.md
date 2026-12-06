@@ -33,9 +33,9 @@ and send them to friends as a link, and chase the top spot on the **world leader
 
 <br>
 
-<a href="media/merry-sling-trailer.mp4"><img src="media/trailer.webp" alt="Merry Sling! gameplay trailer: slingshot launches, explosions, combos, the Krampus boss fight and couch co-op" width="88%"></a>
+<a href="media/merry-sling-trailer.mp4"><img src="media/trailer.webp" alt="Merry Sling! trailer: slingshot launches and combos, the voiced Krampus boss fight, the Advent calendar, the level editor and the world leaderboard" width="88%"></a>
 
-<sub>🎬 <a href="media/merry-sling-trailer.mp4"><b>Watch the full 48-second trailer with sound</b></a></sub>
+<sub>🎬 <a href="media/merry-sling-trailer.mp4"><b>Watch the full one-minute trailer with sound</b></a></sub>
 
 <br><br>
 
