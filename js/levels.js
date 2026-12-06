@@ -92,10 +92,10 @@ const Levels = (() => {
     TNT(1900, 0),
     tower(2150, 0, 3, ['candy', 'ice'], 160, 110, ['imp', 'jack', 'imp']),
   ], { tip: 'Ornament: tap to EXPLODE!' });
-  add(1, 'Conveyor Chaos', ['elf', 'nutcracker', 'ornament', 'santa'], [
+  add(1, 'Conveyor Chaos', ['elf', 'nutcracker', 'ornament', 'santa', 'reindeer'], [
     PLAT(1600, 0, 260, 120), wall(1500, 120, 5, 1, 52, 'ginger'), E('jack', 1600, 172), E('jack', 1680, 172),
     PLAT(2050, 0, 120, 300), tower(2050, 300, 2, 'ice', 130, 100, ['imp', 'gift']),
-    tower(2400, 0, 3, ['candy', 'ginger'], 170, 110, ['imp', 'jack', 'imp']),
+    tower(2400, 0, 3, ['ginger', 'ice'], 170, 110, ['imp', 'jack', 'imp']),
   ]);
   add(1, 'Wrapping Room', ['ornament', 'gingerbread', 'elf', 'nutcracker'], [
     GIFT(1500, 0, 60), GIFT(1560, 0, 50), GIFT(1530, 60, 44),
@@ -156,10 +156,10 @@ const Levels = (() => {
   ], { boss: { k: 'frostgiant', name: 'THE FROST GIANT' }, width: 3000 });
 
   // ===================== WORLD 4: TOWN SQUARE =====================
-  add(3, 'Lamplight Lane', ['candycane', 'candycane', 'santa', 'elf', 'ornament'], [
+  add(3, 'Lamplight Lane', ['candycane', 'candycane', 'santa', 'elf', 'ornament', 'santa'], [
     B('candy', 1700, 0, 30, 320), E('imp', 1780, 0),
     tower(1950, 0, 3, ['ginger', 'ice'], 150, 100, ['imp', 'jack', null]),
-    B('candy', 2200, 0, 30, 320), tower(2350, 0, 2, 'candy', 150, 110, ['golem', 'imp']),
+    B('candy', 2200, 0, 30, 320), tower(2350, 0, 2, ['ginger', 'ice'], 150, 110, ['golem', 'imp']),
   ], { tip: 'Candy Cane: tap to HOOK back the other way, hit them from behind!' });
   add(3, 'Market Stalls', ['ornament', 'candycane', 'gingerbread', 'penguin', 'reindeer'], [
     frame(1550, 0, 220, 130, 'ginger'), GIFT(1500, 0), GIFT(1600, 0), E('imp', 1550, 152),

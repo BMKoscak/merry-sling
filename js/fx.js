@@ -33,7 +33,7 @@ const FX = (() => {
   };
   function ring(x, y, r, color = '#fff', w = 18, dur = 0.5) { rings.push({ x, y, r, color, w, t: 0, dur }); }
   function popup(x, y, text, o = {}) { pops.push({ x, y, text, t: 0, color: o.color || '#fff', size: o.size || 34, stroke: o.stroke || '#0a1a3a', dur: o.dur || 1.1 }); }
-  function banner(text, o = {}) { banners.push({ text, t: 0, dur: o.dur || 1.6, color: o.color || '#ffc93c', size: o.size || 110, sub: o.sub }); }
+  function banner(text, o = {}) { banners.length = 0; banners.push({ text, t: 0, dur: o.dur || 1.6, color: o.color || '#ffc93c', size: o.size || 110, sub: o.sub }); }
   function addShake(v) { if (Game.settings.shake) shake = Math.min(40, shake + v); }
   function doFlash(v, c = '#fff') { flash = Math.max(flash, v); flashColor = c; }
   function light(x, y, r, color, dur) { lights.push({ x, y, r, color, t: 0, dur }); }

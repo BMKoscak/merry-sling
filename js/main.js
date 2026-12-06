@@ -11,7 +11,7 @@
   const tips = ['Wrapping presents…', 'Polishing jingle bells…', 'Untangling fairy lights…', 'Feeding the reindeer…', 'Waxing the slingshot…'];
   let ti = 0; const tipInt = setInterval(() => { $('load-text').textContent = tips[++ti % tips.length]; }, 700);
 
-  Assets.loadAll(Snd.ctx, p => { $('load-fill').style.width = Math.round(p * 100) + '%'; }).then(() => {
+  Promise.all([Phys.init(), Assets.loadAll(Snd.ctx, p => { $('load-fill').style.width = Math.round(p * 100) + '%'; })]).then(() => {
     clearInterval(tipInt);
     Art.clearCache();
     UI.loadSettings(); UI.heroesList();

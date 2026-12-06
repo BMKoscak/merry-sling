@@ -34,7 +34,7 @@ To run it locally, serve the folder (for example `python -m http.server`) and op
 ## Credits
 - Art: Nano Banana 2.1 (Google Flow)
 - Music & SFX: ElevenLabs Music v2.5 / Sound Effects v3
-- Physics: [Matter.js](https://brm.io/matter-js/) (MIT)
+- Physics: [Rapier](https://rapier.rs) 2D, WebAssembly (Apache-2.0)
 - Fonts: Lilita One & Nunito (SIL Open Font License)
 
 Every asset is optional at runtime. If an image or sound is missing, the game falls back to its built-in vector art and synthesized audio.

@@ -1,6 +1,6 @@
 // Core gameplay: physics world, slingshots, heroes & specials, enemies & bosses, scoring, camera.
 const Game = (() => {
-  const { Engine, Bodies, Body, Composite, Events, Vector } = Matter;
+  const { Engine, Bodies, Body, Composite, Events, Vector } = Phys;
   const GROUND = 1000, MAXPULL = 150, VMAX = 27, GSTEP = 0.001 * Math.pow(1000 / 60, 2);
   const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const settings = { music: 0.6, sfx: 0.85, shake: true, aim: false };
@@ -43,6 +43,7 @@ const Game = (() => {
   let state = 'idle', time = 0, levelTime = 0, acc = 0, hitStop = 0, slowmo = 0;
   let score = 0, combo = { n: 0, t: 0 }, vsScores = [0, 0], turn = 0, lastShooter = 0;
   let cam = { x: 1500, y: 600, zoom: 0.5, levelW: 3000, baseZoom: 0.5, tx: 1500, tzoom: 0.5, focusT: 0, fx: 0, fy: 0 };
+  let comboShow = { n: 0, t: 0, bump: 0 };
   let endTimer = 0, outcome = null, bossEnt = null, cheerCrowd = 0, aimDots = [];
   const lastTrail = [[], []];
   let pointerOwner = null, mouseHeroOwner = 0;
@@ -105,9 +106,10 @@ const Game = (() => {
 
   function load(idx, m) {
     levelIdx = idx; mode = m || mode; level = Levels.list[idx];
-    engine = Engine.create({ positionIterations: 10, velocityIterations: 8, constraintIterations: 4 });
+    if (engine) Engine.free(engine);
+    engine = Engine.create({ velocityIterations: 8 });
     engine.gravity.y = 1;
-    ents = []; bossEnt = null; FX.clear(); pendingRemove = []; timers = [];
+    ents = []; bossEnt = null; FX.clear(); pendingRemove = []; timers = []; debris = [];
     document.getElementById('skip').classList.remove('show');
     const ground = Bodies.rectangle(level.width / 2, GROUND + 250, level.width + 8000, 500, { isStatic: true, friction: 0.9, label: 'ground' });
     ground.plugin = { ent: { type: 'ground', hp: Infinity } }; Composite.add(engine.world, ground);
@@ -127,7 +129,7 @@ const Game = (() => {
     if (coop) players.push(mk(1, 150));
     if (vs) { players.push(mk(1, 330)); players[1].sling = players[0].sling; }
     turn = 0; lastShooter = 0; vsScores = [0, 0];
-    score = 0; combo = { n: 0, t: 0 }; time = 0; levelTime = 0; acc = 0; hitStop = 0; slowmo = 0; endTimer = 0; outcome = null; cheerCrowd = 0;
+    score = 0; combo = { n: 0, t: 0 }; comboShow = { n: 0, t: 0, bump: 0 }; time = 0; levelTime = 0; acc = 0; hitStop = 0; slowmo = 0; endTimer = 0; outcome = null; cheerCrowd = 0;
     lastTrail[0] = []; lastTrail[1] = [];
     for (const p of players) p.loadT = 0.6;
     fitCamera(true);
@@ -234,20 +236,54 @@ const Game = (() => {
     } else {
       const m = MATS[T.mat];
       const pts = Math.round(m.pts * mult / 10) * 10;
-      addScore(pts, p, T.mat === 'gift' ? '#7dff9a' : '#fff');
+      addScore(pts, (combo.n <= 2 || T.mat === 'gift' || combo.n % 4 === 0) ? p : null, T.mat === 'gift' ? '#7dff9a' : '#fff');
       Snd.play(m.snd, { pan, vol: 0.8 });
       FX.breakFx(p.x, p.y, T.mat, Math.sqrt(((T.w || 60) * (T.h || 60)) / 3000));
+      spawnDebris(T);
       if (T.mat === 'gift') { Snd.play('jingle', { pan, vol: 0.5 }); cheerCrowd = 1; }
       if (T.mat === 'tnt') later(0.03, () => detonate(T, 240, 300));
     }
     if (combo.n >= 3) {
-      FX.popup(p.x, p.y - 70, 'COMBO x' + combo.n, { color: '#ff9af0', size: 30 + Math.min(combo.n, 10) * 3 });
+      comboShow = { n: combo.n, t: 1.6, bump: 1 };
       Snd.play('combo', { n: combo.n, rate: Math.pow(2, Math.min(combo.n - 3, 12) / 12), vol: 0.7, minGap: 0.05 });
     }
     if (combo.n === 6 || combo.n === 10 || combo.n === 15) { FX.banner(CHEERS[(Math.random() * CHEERS.length) | 0], { size: 96 }); Snd.play('cheer', { vol: 0.8 }); Input.rumbleAll(0.6, 220); }
     removeEnt(T);
   }
   let pendingRemove = [];
+  // Physical debris: broken blocks shed real chunks that tumble, bounce off the ground and fade.
+  // They live in their own collision group (ground + each other) so they never knock forts over.
+  const DEBRIS_COL = { ice: ['#dff6ff', '#9fd8f2'], ginger: ['#d98a45', '#a2561e'], candy: ['#ffffff', '#d6293a'], gift: ['#d6293a', '#ffc93c'], tnt: ['#b8202e', '#5a0a10'] };
+  let debris = [];
+  function spawnDebris(T) {
+    if (debris.length > 140) return;
+    const p = T.body.position, v = T.body.velocity, w = T.w || (T.r || 30) * 2, h = T.h || (T.r || 30) * 2;
+    const n = Math.max(3, Math.min(7, Math.round(Math.sqrt(w * h) / 22)));
+    const cols = DEBRIS_COL[T.mat] || DEBRIS_COL.ginger;
+    for (let i = 0; i < n; i++) {
+      const s = rnd(8, Math.min(26, Math.max(w, h) / 3));
+      const b = Bodies.rectangle(p.x + rnd(-w / 3, w / 3), p.y + rnd(-h / 3, h / 3), s, s * rnd(0.5, 1), { density: 0.002, friction: 0.5, restitution: 0.35, debris: true, angle: rnd(0, TAU) });
+      Composite.add(engine.world, b);
+      b.plugin = { ent: { type: 'debris' } };
+      Body.setVelocity(b, { x: v.x * 0.6 + rnd(-5, 5), y: v.y * 0.6 + rnd(-8, 1) });
+      Body.setAngularVelocity(b, rnd(-0.3, 0.3));
+      debris.push({ b, w: s, life: rnd(2.2, 3.4), t: 0, col: cols[i % cols.length], mat: T.mat });
+    }
+  }
+  function updateDebris(dt) {
+    for (const d of debris) { d.t += dt; if (d.t > d.life && d.b) { Composite.remove(engine.world, d.b); d.b = null; } }
+    debris = debris.filter(d => d.b);
+  }
+  function drawDebris() {
+    for (const d of debris) {
+      const p = d.b.position, a = d.b.angle, k = Math.min(1, (d.life - d.t) / 0.6);
+      c.save(); c.translate(p.x, p.y); c.rotate(a); c.globalAlpha = k;
+      const bb = d.b.shape; c.fillStyle = d.col;
+      if (d.mat === 'ice') { c.globalAlpha = k * 0.85; c.beginPath(); c.moveTo(-bb.w / 2, bb.h / 2); c.lineTo(0, -bb.h / 2); c.lineTo(bb.w / 2, bb.h / 2); c.closePath(); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+      else { c.fillRect(-bb.w / 2, -bb.h / 2, bb.w, bb.h); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-bb.w / 2, bb.h / 4, bb.w, bb.h / 4); }
+      c.restore();
+    }
+  }
   function removeEnt(T) { if (T.removed) return; T.removed = true; pendingRemove.push(T.body); }
   function flushRemove() { for (const b of pendingRemove) Composite.remove(engine.world, b); pendingRemove = []; }
   function enemiesLeft() { return ents.filter(e => e.type === 'enemy' && !e.dead).length; }
@@ -384,9 +420,11 @@ const Game = (() => {
     }
     if (steps === 4) acc = 0;
     updateEnts(dt * scale, dt);
+    updateDebris(dt * scale);
     reload(dt);
     if (combo.t > 0) { combo.t -= dt; if (combo.t <= 0) combo.n = 0; }
     if (cheerCrowd > 0) cheerCrowd -= dt;
+    if (comboShow.t > 0) { comboShow.t -= dt; comboShow.bump = Math.max(0, comboShow.bump - dt * 4); }
     updateCamera(dt);
     FX.update(dt * Math.max(scale, 0.35));
     checkEnd(dt);
@@ -590,6 +628,7 @@ const Game = (() => {
     for (const e of ents) if (e.type === 'plat') drawPlat(e);
     for (const e of ents) if (e.type === 'block') drawBlock(e);
     for (const e of ents) if (e.type === 'enemy') drawEnemy(e);
+    drawDebris();
     for (const e of ents) if (e.type === 'hero') drawHero(e);
     for (const p of players) drawQueueAndSling(p);
     FX.drawWorld(c);
@@ -598,6 +637,7 @@ const Game = (() => {
     BG.drawOverlay(c, W, H);
     emitPostFx();
     drawPlayerTags();
+    drawCombo();
     FX.drawScreen(c, W, H);
   }
 
@@ -813,6 +853,18 @@ const Game = (() => {
     c.fillStyle = indoor ? '#d6293a' : '#fff'; c.beginPath(); c.moveTo(-e.w / 2 - 6, -e.h / 2 + 8);
     for (let x = -e.w / 2; x <= e.w / 2 + 6; x += 20) c.lineTo(x, -e.h / 2 - 6 - Math.sin(x * 0.2) * 3);
     c.lineTo(e.w / 2 + 6, -e.h / 2 + 8); for (let x = e.w / 2; x >= -e.w / 2; x -= 18) c.lineTo(x, -e.h / 2 + 8 + (Math.abs(Math.sin(x * 0.13)) * 10)); c.closePath(); c.fill();
+    c.restore();
+  }
+  function drawCombo() {
+    if (comboShow.t <= 0) return;
+    const a = Math.min(1, comboShow.t / 0.4), s = 1 + comboShow.bump * 0.35 + Math.min(comboShow.n, 20) * 0.02;
+    const size = Math.min(W, H) * 0.055;
+    c.save(); c.translate(W / 2, H * 0.26); c.scale(s, s); c.rotate(Math.sin(time * 9) * 0.03 * comboShow.bump); c.globalAlpha = a;
+    c.font = `${size}px "Lilita One", Impact`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const txt = 'COMBO ×' + comboShow.n;
+    c.lineWidth = size * 0.2; c.strokeStyle = '#2a0a3a'; c.strokeText(txt, 0, 0);
+    const g = c.createLinearGradient(0, -size / 2, 0, size / 2); g.addColorStop(0, '#ffe0ff'); g.addColorStop(0.5, '#ff7ae6'); g.addColorStop(1, '#a32bd6');
+    c.fillStyle = g; c.fillText(txt, 0, 0);
     c.restore();
   }
   function drawPlayerTags() {
