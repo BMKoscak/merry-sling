@@ -17,7 +17,11 @@
     UI.loadSettings(); UI.heroesList();
     BG.setWorld('village', 3000);
     phase = 'press'; UI.show('press');
+    Editor.fromHash().then(sh => { if (sh) $('press-sub') && ($('press-sub').textContent = `A friend sent you a level: "${sh.level.name}"`); });
   });
+  addEventListener('hashchange', () => Editor.fromHash().then(sh => { if (sh && phase !== 'press' && phase !== 'loading') playShared(); }));
+  function playShared() { if (Editor.playShared()) { UI.toast(`🛠 Shared level: ${Editor.shared.level.name}`, 3200); startLevel(Levels.CUSTOM, 'story'); return true; } return false; }
+  function toEditor(level) { Game.stop(); phase = 'editor'; Editor.open(level); }
 
   function startLevel(idx, mode) {
     UI.hideAll();
@@ -37,6 +41,20 @@
   UI.onAction = (a, el) => {
     switch (a) {
       case 'play': toMap('story'); break;
+      case 'editor': toEditor(); break;
+      case 'ed-back': Game.stop(); phase = 'menu'; BG.setWorld('village', 3000); Snd.music('title'); UI.show('title'); Meta.badge(); break;
+      case 'ed-test': if (Editor.test()) startLevel(Levels.CUSTOM, 'story'); break;
+      case 'ed-share': Editor.share(); break;
+      case 'ed-undo': Editor.undo(); break;
+      case 'ed-clear': Editor.clear(); break;
+      case 'ed-import': $('ed-code').value = ''; UI.modal('ed-importer'); setTimeout(() => $('ed-code').focus(), 50); break;
+      case 'ed-load': Editor.importCode($('ed-code').value).then(ok => ok && UI.closeModal()); break;
+      case 'share-score': { const c = UI.lastCtx; if (!c) break; if (Levels.list[Game.levelIdx].custom) Editor.getCode().then(code => { c.levelLink = Editor.shared && Game.level === Editor.shared.level ? Codec.link(Editor.shared.code) : Codec.link(code); Share.results(c.r, c); }); else Share.results(c.r, c); break; }
+      case 'share-copylink': Share.copyLink(); break;
+      case 'share-copyimg': Share.copyImage(); break;
+      case 'share-save': Share.save(); break;
+      case 'share-native': Share.native(); break;
+      case 'share-post': Share.post(); break;
       case 'advent': toAdvent(); break;
       case 'advent-day': startLevel(Meta.ADV0 + el.day - 1, 'story'); break;
       case 'wardrobe': Meta.buildWardrobe(); UI.modal('wardrobe'); break;
@@ -55,8 +73,11 @@
       case 'pause': UI.pause(); break;
       case 'resume': UI.closeModal(); Game.pause(false); Snd.duck(1, 0); break;
       case 'restart': UI.hideAll(); Game.pause(false); Snd.duck(1, 0); Game.restart(); break;
-      case 'quit': Snd.duck(1, 0); if (Game.levelIdx >= Meta.ADV0) toAdvent(); else toMap(); break;
+      case 'quit': Snd.duck(1, 0);
+        if (Game.levelIdx === Levels.CUSTOM) { if (Editor.testing) toEditor(); else { history.replaceState(null, '', location.pathname); Game.stop(); phase = 'menu'; BG.setWorld('village', 3000); Snd.music('title'); UI.show('title'); Meta.badge(); } }
+        else if (Game.levelIdx >= Meta.ADV0) toAdvent(); else toMap(); break;
       case 'next': {
+        if (Game.levelIdx === Levels.CUSTOM) { Snd.duck(1, 0); Game.stop(); phase = 'editor'; Editor.remix(); break; }
         if (Game.levelIdx >= Meta.ADV0) { toAdvent(); break; }
         const n = Game.levelIdx + 1;
         if (n >= 24) { UI.hideAll(); Game.stop(); phase = 'cutscene'; Cutscene.play('end', () => { phase = 'menu'; Snd.music('title'); UI.show('title'); }); }
@@ -70,7 +91,7 @@
   let resetArm = 0;
   function confirmReset() { if (performance.now() - resetArm < 3000) return true; resetArm = performance.now(); UI.toast('Press RESET again to confirm'); return false; }
 
-  function pressStart() { if (phase !== 'press') return; Snd.resume(); Snd.play('jingle', { vol: 0.8 }); Snd.music('title'); phase = 'menu'; UI.show('title'); Meta.badge(); UI.padStatus(); }
+  function pressStart() { if (phase !== 'press') return; Snd.resume(); Snd.play('jingle', { vol: 0.8 }); Snd.music('title'); phase = 'menu'; UI.show('title'); Meta.badge(); UI.padStatus(); if (Editor.shared) playShared(); }
   $('press').addEventListener('pointerdown', pressStart);
 
   // ---------- loop ----------
@@ -84,6 +105,9 @@
       Cutscene.update(dt);
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
       Cutscene.draw(c, W, H);
+    } else if (phase === 'editor' && Game.level) {
+      Game.update(dt); Game.render(); Editor.frame();
+      if (UI.top !== 'editor') UI.nav(dt);
     } else if (phase === 'game' && Game.level) {
       Game.update(dt); Game.render();
       if (Game.state !== 'play') UI.nav(dt);
@@ -109,7 +133,7 @@
       if (phase === 'menu') UI.nav(dt);
       if (phase === 'menu' && Math.random() < dt * 0.3) UI.padStatus();
     }
-    Post.setGrade(phase === 'game' && Game.level ? Levels.worlds[Game.level.world].id : phase === 'cutscene' ? BG.world : 'menu');
+    Post.setGrade((phase === 'game' || phase === 'editor') && Game.level ? Levels.worlds[Game.level.world].id : phase === 'cutscene' ? BG.world : 'menu');
     Post.render(dt);
     Input.endFrame();
     requestAnimationFrame(frame);
@@ -117,5 +141,5 @@
   requestAnimationFrame(frame);
   addEventListener('gamepadconnected', e => { UI.toast(`🎮 Controller ${e.gamepad.index + 1} connected!`); Snd.play('jingle', { vol: 0.5 }); UI.padStatus && UI.padStatus(); });
   // expose for testing
-  window.__MS = { Game, startLevel, toMap, get phase() { return phase; } };
+  window.__MS = { Game, startLevel, toMap, toEditor, get phase() { return phase; } };
 })();

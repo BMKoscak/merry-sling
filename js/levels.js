@@ -256,6 +256,9 @@ const Levels = (() => {
     return { world, name: `Day ${d}: ${DAY_NAMES[d - 1]}`, heroes: out, items: deep(...items), width: 2900, boss: null, tip: null, wind: opts.wind || 0, goal: null, advent: d };
   }
   for (let d = 1; d <= 24; d++) L.push(genDay(d));
+  // slot 48: the custom level being edited, tested or played from a share link
+  const CUSTOM = L.length;
+  L.push({ world: 0, name: 'My Level', heroes: ['santa', 'elf', 'reindeer'], items: [], width: 2900, boss: null, tip: null, wind: 0, goal: null, custom: true });
 
-  return { list: L, worlds: W, ADVENT0: 24 };
+  return { list: L, worlds: W, ADVENT0: 24, CUSTOM };
 })();

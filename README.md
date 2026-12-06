@@ -51,6 +51,10 @@ Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. T
 
 👑 **4 big boss fights.** The Abominable Yeti, the Toy King, the Frost Giant and **Krampus** himself.
 
+🎄 **A real Advent calendar.** A new level opens every day from December 1 to Christmas Eve, and each first clear unwraps a present: new shot trails, slingshot finishes and launch bursts.
+
+🛠️ **Build your own forts.** The level editor lets you stack blocks, place baddies, sleighs and bumpers, add wind, then send the level to a friend as a link.
+
 </td>
 <td width="50%" valign="top">
 
@@ -60,7 +64,9 @@ Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. T
 
 🌌 **A world that's alive.** Hand-painted 2.5D backgrounds with real depth: chimneys smoke, windows flicker, elves and townsfolk go about their evening, and blasts shake snow off the trees and send everyone running.
 
-🎬 **Story and cutscenes.** An animated story from the heist all the way to Christmas morning, told by a cast whose faces react to everything.
+🎬 **Story and cutscenes.** An animated story from the heist all the way to Christmas morning, with a voiced cast whose faces react to everything.
+
+🌍 **Global leaderboards and score cards.** Post your best to the world leaderboard on every level, then share a score card picture with one click.
 
 </td>
 </tr>
@@ -144,7 +150,9 @@ Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. T
 | 🌲 | **Frozen Pine Forest** | Into the blizzard: frozen lakes and icy towers | The Frost Giant |
 | 🎄 | **Town Square** | Krampus's last stand: fireworks over the giant tree | **Krampus** |
 
-Earn up to ⭐⭐⭐ on every level. Your progress saves automatically.
+Earn up to ⭐⭐⭐ on every level, plus a 🎁 bonus goal on each one. Your progress saves automatically.
+
+**Plus:** 24 Advent calendar days (Day 24 is a Krampus rematch), 20 trophies to collect, and as many fan-made levels as people build.
 
 ## 🎮 How to play
 
@@ -174,6 +182,7 @@ Earn up to ⭐⭐⭐ on every level. Your progress saves automatically.
 <details><summary><b>Can I play with a friend?</b></summary>Yes. Pick <b>Co-op</b> or <b>Versus</b> on the title screen. Two people can share one keyboard, or plug in two controllers.</details>
 <details><summary><b>Does it work with an Xbox or PlayStation controller?</b></summary>Yes. Any controller your browser recognises works, and you get rumble where it's supported.</details>
 <details><summary><b>Does it work on a phone or tablet?</b></summary>Yes. Drag to aim and tap to use the special move. A landscape screen plays best.</details>
+<details><summary><b>How do I share a level I built?</b></summary>Open <b>Level Editor</b> from the title screen, build your fort, press <b>▶ TEST</b> to make sure it's beatable, then <b>🔗 SHARE</b>. You get a link with the whole level packed inside it, so there's nothing to upload. Anyone who opens the link plays your level straight away and can remix it.</details>
 <details><summary><b>Is my progress saved?</b></summary>Yes. Stars and unlocked levels are saved in your browser (or in the desktop app) automatically.</details>
 
 ## 🛠️ Under the hood
@@ -185,6 +194,8 @@ Merry Sling! is written in **plain JavaScript, with no game engine**.
 - **Physics:** [Rapier](https://rapier.rs) 2D, compiled to **WebAssembly**, with a fixed timestep, continuous collision detection, physical debris and hit-stop.
 - **Animation:** 18 characters with 6 expression poses each, driven by a state machine (aim → yell → fly → dizzy → cheer), and lip-flap in the cutscenes.
 - **Audio:** Web Audio with a music crossfader and pitched combo SFX, plus a synthesized fallback.
+- **Level codes:** levels are packed into a compact array, deflated with the browser's `CompressionStream` and base64url-encoded into the link (`#L=…`), so shared levels need no server.
+- **Leaderboards:** a tiny [Supabase](https://supabase.com) table behind row-level security. Scores can only be written through one validating SQL function (`supabase/schema.sql`), and the game runs fully offline when `js/config.js` is left empty.
 - **Input:** the Gamepad API (with rumble), keyboard, mouse and touch, plus menus you can navigate with a controller.
 - **Desktop:** [Tauri 2](https://tauri.app) wraps the same web game in a native window. GitHub Actions builds the installer whenever a version tag is pushed.
 

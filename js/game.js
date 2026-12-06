@@ -70,7 +70,7 @@ const Game = (() => {
     const m = MATS[it.m] || MATS.ginger, cx = it.x, cy = GROUND - it.y - it.h / 2;
     const b = Bodies.rectangle(cx, cy, it.w, it.h, { density: m.dens, friction: m.fric, frictionStatic: 1.2, restitution: 0.05, angle: it.a || 0, slop: 0.02 });
     const hp = m.hp * Math.max(0.6, Math.sqrt(it.w * it.h / 3000));
-    return makeEnt(b, { type: 'block', mat: it.m, hp, maxHp: hp, w: it.w, h: it.h, seed: Math.random() * 1000 });
+    return makeEnt(b, { type: 'block', mat: it.m, hp, maxHp: hp, w: it.w, h: it.h, seed: (it.x * 7.13 + it.y * 3.7) % 1000 });
   }
   function addTri(it) {
     const m = MATS[it.m], bx = it.x - it.w / 2, by = GROUND - it.y;
@@ -95,7 +95,7 @@ const Game = (() => {
   }
   function addGift(it) {
     const b = Bodies.rectangle(it.x, GROUND - it.y - it.s / 2, it.s, it.s, { density: MATS.gift.dens, friction: 0.6, restitution: 0.1 });
-    return makeEnt(b, { type: 'block', mat: 'gift', w: it.s, h: it.s, hp: MATS.gift.hp, maxHp: MATS.gift.hp, color: ['gift_red', 'gift_green', 'gift_blue'][(Math.random() * 3) | 0] });
+    return makeEnt(b, { type: 'block', mat: 'gift', w: it.s, h: it.s, hp: MATS.gift.hp, maxHp: MATS.gift.hp, color: ['gift_red', 'gift_green', 'gift_blue'][Math.abs(Math.round(it.x / 13 + it.y / 7)) % 3] });
   }
   function addTnt(it) {
     const b = Bodies.rectangle(it.x, GROUND - it.y - 25, 50, 50, { density: MATS.tnt.dens, friction: 0.6, restitution: 0.05 });
@@ -122,7 +122,7 @@ const Game = (() => {
     return makeEnt(b, { type: 'plat', w: it.w, h: it.h, hp: Infinity });
   }
 
-  function load(idx, m) {
+  function load(idx, m, opts = {}) {
     levelIdx = idx; mode = m || mode; level = Levels.list[idx];
     if (engine) Engine.free(engine);
     engine = Engine.create({ velocityIterations: 8 });
@@ -139,7 +139,7 @@ const Game = (() => {
     }
     Events.on(engine, 'collisionStart', onCollide);
     const world = Levels.worlds[level.world];
-    BG.setWorld(world.id, level.width);
+    if (!opts.rebuild || BG.world !== world.id) BG.setWorld(world.id, level.width);
     // players & slingshots
     const coop = mode === 'coop', vs = mode === 'versus';
     players = [];
@@ -153,6 +153,7 @@ const Game = (() => {
     score = 0; combo = { n: 0, t: 0 }; comboShow = { n: 0, t: 0, bump: 0 }; time = 0; levelTime = 0; acc = 0; hitStop = 0; slowmo = 0; endTimer = 0; outcome = null; cheerCrowd = 0;
     lastTrail[0] = []; lastTrail[1] = [];
     for (const p of players) p.loadT = 0.6;
+    if (opts.edit) { if (!opts.rebuild) fitCamera(true); { let x0 = 1e9, x1 = -1e9; for (const e of ents) if (e.body && !e.ice) { x0 = Math.min(x0, e.body.bounds.min.x); x1 = Math.max(x1, e.body.bounds.max.x); } if (x1 > x0) Scenery.setClear(x0 - 60, x1 + 60); } state = 'edit'; UI.hud(false); return; }
     fitCamera(true);
     { let x0 = 1e9, x1 = -1e9; for (const e of ents) if (e.type !== 'hero' && e.body) { x0 = Math.min(x0, e.body.bounds.min.x); x1 = Math.max(x1, e.body.bounds.max.x); } Scenery.setClear(x0 - 60, x1 + 60); fortX0 = x0; fortX1 = x1; camIntro = 1.3; punch = null; watchT = 9; cam.ty = null; }
     state = 'play';
@@ -181,6 +182,7 @@ const Game = (() => {
   // ---------- bonus goals ----------
   function goalFor(idx, L, gifts) {
     if (L.goal) return { ...L.goal };
+    if (L.custom) return null;
     const n = L.heroes.length, w = L.world;
     if (L.boss) return { k: 'heroes', n: Math.max(2, n - 2) };
     switch (idx % 4) {
@@ -474,6 +476,7 @@ const Game = (() => {
 
   // ---------- update ----------
   function update(dt) {
+    if (state === 'edit') { time += dt; BG.update(dt); FX.update(dt); for (const e of ents) if (e.type === 'enemy') { e.blinkT -= dt; if (e.blinkT < 0) { e.blink = 1; e.blinkT = rnd(2, 5); } e.blink = Math.max(0, e.blink - dt * 8); e.bob += dt * 3; } return; }
     if (state !== 'play') { BG.update(dt); FX.update(dt); return; }
     time += dt; levelTime += dt;
     if ((goalHudT = (typeof goalHudT === 'number' ? goalHudT : 0) - dt) <= 0) { goalHudT = 0.2; updateGoalHud(); }
@@ -1098,7 +1101,8 @@ const Game = (() => {
   function pause(v) { if (v) { if (state === 'play') state = 'paused'; } else if (state === 'paused') state = 'play'; }
 
   return {
-    init, load, update, render, restart, stop, pause, resize, settings, GROUND, HEROES, ENEMIES, toScreen,
+    init, load, update, render, restart, stop, pause, resize, settings, GROUND, HEROES, ENEMIES, MATS, toScreen, toWorld,
+    get cam() { return cam; }, get canvas() { return cv; }, get size() { return { W, H }; },
     set onEnd(f) { onEnd = f; },
     get state() { return state; }, set state(s) { state = s; },
     get score() { return score; }, get mode() { return mode; }, get goal() { return goal && { text: goalText(goal) }; }, get levelIdx() { return levelIdx; }, get level() { return level; },

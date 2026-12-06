@@ -8,7 +8,9 @@ const Input = (() => {
   let padPrev = [{}, {}, {}, {}];
   let lastDevice = 'mouse';
 
+  const typing = e => { const t = e.target; return t && ((t.tagName === 'INPUT' && /^(text|search|url)$/.test(t.type)) || t.tagName === 'TEXTAREA'); };
   addEventListener('keydown', e => {
+    if (typing(e)) return;
     if (!keys[e.code]) pressed[e.code] = true;
     keys[e.code] = true; lastDevice = 'keys';
     if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();

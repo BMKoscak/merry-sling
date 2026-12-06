@@ -92,7 +92,7 @@ const UI = (() => {
   function updateHud(bump) {
     const G = Game; if (!G.level) return;
     const L = G.level, idx = G.levelIdx;
-    $('lvl-name').textContent = L.advent ? '🎄 ' + L.name : (L.world + 1) + '-' + (idx % 6 + 1) + '  ' + L.name;
+    $('lvl-name').textContent = L.custom ? '🛠 ' + L.name : L.advent ? '🎄 ' + L.name : (L.world + 1) + '-' + (idx % 6 + 1) + '  ' + L.name;
     if (G.mode === 'versus') {
       const [a, b] = G.vsScores; $('score-label').textContent = 'P1 vs P2';
       $('score').innerHTML = `<span style="color:#ff6a7a">${a.toLocaleString()}</span> <small style="font-size:.5em">vs</small> <span style="color:#6ab4ff">${b.toLocaleString()}</span>`;
@@ -120,7 +120,8 @@ const UI = (() => {
     let title, sub = '', target;
     const rg = $('res-goal'); rg.style.display = 'none'; rg.className = 'res-goal';
     $('btn-present').style.display = 'none'; $('btn-present').classList.remove('pop');
-    const adv = !!Levels.list[idx].advent; $('btn-next').textContent = 'NEXT ▶'; $('btn-quit').textContent = adv ? 'CALENDAR' : 'MAP';
+    const adv = !!Levels.list[idx].advent, cust = !!Levels.list[idx].custom; $('btn-next').textContent = 'NEXT ▶'; $('btn-quit').textContent = adv ? 'CALENDAR' : cust ? (Editor.testing ? 'EDITOR' : 'MENU') : 'MAP';
+    lastCtx = { best: false, rank: null, levelLink: null, r }; $('res-lb').className = 'res-lb'; $('res-lb').innerHTML = '';
     if (mode === 'versus') Meta.ev('versus');
     if (mode === 'versus') {
       const [a, b] = r.vsScores; title = a === b ? "IT'S A TIE!" : a > b ? 'PLAYER 1 WINS!' : 'PLAYER 2 WINS!';
@@ -131,8 +132,9 @@ const UI = (() => {
       title = Levels.list[idx].boss ? 'BOSS DEFEATED!' : 'LEVEL CLEAR!';
       sub = r.spare ? `+${(r.spare * 10000).toLocaleString()} for ${r.spare} spare hero${r.spare > 1 ? 'es' : ''}!` : '';
       target = r.score; $('res-stars').style.display = '';
-      const isBest = r.score > (save.best[idx] || 0);
-      save.stars[idx] = Math.max(save.stars[idx] || 0, r.stars); save.best[idx] = Math.max(save.best[idx] || 0, r.score);
+      const isBest = !cust && r.score > (save.best[idx] || 0); lastCtx.best = isBest;
+      if (!cust) { save.stars[idx] = Math.max(save.stars[idx] || 0, r.stars); save.best[idx] = Math.max(save.best[idx] || 0, r.score); }
+      leaderboard(idx, mode, r);
       if ((mode === 'story' || mode === 'coop') && idx < 24) save.unlocked = Math.max(save.unlocked, Math.min(24, idx + 2));
       if (Levels.list[idx].advent) { const rw = Meta.adventResult(Levels.list[idx].advent, r); if (rw) setTimeout(() => { const b = $('btn-present'); b.style.display = ''; b.classList.add('pop'); }, 900 + r.stars * 520); }
       Meta.ev('win', { stars: r.stars, mode });
@@ -148,11 +150,43 @@ const UI = (() => {
     }
     if (idx === 23 && mode !== 'versus') $('btn-next').style.display = r.win ? '' : 'none';
     if (Levels.list[idx].advent) $('btn-next').style.display = 'none';
+    if (cust) { $('btn-next').style.display = Editor.testing ? 'none' : ''; $('btn-next').textContent = 'REMIX ✏️'; }
     $('res-title').textContent = title; $('res-sub').textContent = sub;
     // count-up
     const el = $('res-score'), t0 = performance.now(), dur = 1100;
     (function tick() { const k = Math.min(1, (performance.now() - t0) / dur); el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))).toLocaleString(); if (k < 1) requestAnimationFrame(tick); })();
     modal('results');
+  }
+
+  // ---------- global leaderboard ----------
+  let lastCtx = null, lbSeq = 0;
+  const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  function leaderboard(idx, mode, r) {
+    const key = Online.on && Online.key(idx, Levels.list[idx], mode), box = $('res-lb'), seq = ++lbSeq;
+    if (!key) return;
+    box.className = 'res-lb show';
+    const list = (rows, myScore) => {
+      const me = Online.getName(); let marked = false;
+      return rows.length ? '<ol>' + rows.map((x, i) => { const isMe = !marked && x.name === me && x.score === myScore; if (isMe) marked = true; return `<li class="${isMe ? 'me' : ''}"><i>#${i + 1}</i><span>${esc(x.name)}</span><span>${x.score.toLocaleString()}</span><span>${'★'.repeat(x.stars)}</span></li>`; }).join('') + '</ol>' : '<div class="muted">No scores yet: you could be first!</div>';
+    };
+    const head = rank => `<h4><span>🌍 WORLD LEADERBOARD</span><span>${rank ? 'You: #' + rank : ''}</span></h4>`;
+    const go = async () => {
+      box.innerHTML = head() + '<div class="muted">Sending your score to the North Pole…</div>';
+      try {
+        const rank = await Online.submit(key, r.score, r.stars);
+        const rows = await Online.top(key, 10);
+        if (seq !== lbSeq) return;
+        lastCtx.rank = rank; box.innerHTML = head(rank) + list(rows, Math.max(r.score, (rows.find(x => x.name === Online.getName()) || {}).score || 0));
+        if (rank === 1) toast('🏆 #1 IN THE WORLD!', 2600);
+      } catch (e) { if (seq === lbSeq) box.innerHTML = head() + '<div class="muted">Leaderboard is snowed in right now. Try again later.</div>'; console.warn(e); }
+    };
+    if (Online.getName()) go();
+    else {
+      box.innerHTML = head() + '<div class="nm"><input id="lb-name" type="text" maxlength="16" placeholder="Your name" spellcheck="false"><button class="btn small green" id="lb-go">POST SCORE</button></div><div class="muted">Letters, numbers, spaces. Shown publicly.</div>';
+      const inp = $('lb-name'), btn = $('lb-go');
+      const submit = () => { if (!Online.setName(inp.value)) { inp.focus(); return; } go(); };
+      btn.onclick = submit; inp.onkeydown = e => { if (e.key === 'Enter') submit(); };
+    }
   }
 
   // ---------- settings ----------
@@ -178,6 +212,7 @@ const UI = (() => {
   function padStatus() { const n = Input.connectedCount(); $('pad-status').textContent = n ? `🎮 ${n} controller${n > 1 ? 's' : ''} connected` : '🎮 Plug in controllers for Wii-style couch play'; }
 
   return {
+    get lastCtx() { return lastCtx; },
     act, show, modal, closeModal, hideAll, nav, buildMap, hud, updateHud, boss, toast, results, loadSettings, applySettings, heroesList, pause, padStatus, persist,
     get save() { return save; }, get top() { return top(); }, get mapMode() { return mapMode; },
     set onAction(f) { onAction = f; },

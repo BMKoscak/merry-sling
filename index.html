@@ -53,6 +53,7 @@
 <div id="press" class="screen">
   <div class="logo big"><span class="l1">MERRY</span><span class="l2">SLING!</span></div>
   <div class="press-start pulse">Click, tap or press <b>A</b> to start</div>
+  <div class="press-sub" id="press-sub"></div>
 </div>
 
 <!-- Title -->
@@ -62,7 +63,7 @@
     <button class="btn green big" data-act="play">PLAY</button>
     <button class="btn advent-btn" data-act="advent">🎄 ADVENT CALENDAR <small id="advent-badge"></small></button>
     <div class="menu-row"><button class="btn" data-act="coop">CO-OP <small>2P</small></button><button class="btn" data-act="versus">VERSUS <small>2P</small></button></div>
-    <div class="menu-row"><button class="btn small" data-act="wardrobe">🎁 WARDROBE</button><button class="btn small" data-act="trophies">🏆 TROPHIES</button></div>
+    <div class="menu-row"><button class="btn small" data-act="editor">🛠 LEVEL EDITOR</button><button class="btn small" data-act="wardrobe">🎁 WARDROBE</button><button class="btn small" data-act="trophies">🏆 TROPHIES</button></div>
     <div class="menu-row"><button class="btn small" data-act="howto">HOW TO PLAY</button><button class="btn small" data-act="settings">SETTINGS</button><button class="btn small" data-act="credits">CREDITS</button></div>
   </div>
   <div class="pads" id="pad-status"></div>
@@ -100,6 +101,54 @@
   <div class="panel wide"><h2>🏆 TROPHIES <small id="trophy-count"></small></h2><div class="trophy-list" id="trophy-list"></div><button class="btn green" data-act="close">DONE</button></div>
 </div>
 <div id="trophy-toast" class="trophy-toast"></div>
+
+<!-- Level editor -->
+<div id="editor" class="screen editor">
+  <canvas id="ed-ov"></canvas>
+  <div class="ed-top">
+    <button class="btn small" data-act="ed-back">◀</button>
+    <input id="ed-name" type="text" maxlength="28" spellcheck="false" aria-label="Level name">
+    <label class="ed-f">World <select id="ed-world"></select></label>
+    <label class="ed-f">Goal <select id="ed-goal"><option value="none">None</option><option value="gifts">Pop every present</option><option value="heroes">Few heroes</option><option value="combo">×8 combo</option><option value="time">Under 30s</option></select></label>
+    <label class="ed-f">Wind <input id="ed-wind" type="range" min="-40" max="40" step="5" value="0"><em id="ed-wind-v">calm</em></label>
+    <span class="ed-sp"></span>
+    <button class="btn small" data-act="ed-undo" title="Undo (Ctrl+Z)">↶</button>
+    <button class="btn small" data-act="ed-clear" title="Remove every piece">🗑</button>
+    <button class="btn small" data-act="ed-import" title="Load a level code">📥 IMPORT</button>
+    <button class="btn small gold" data-act="ed-share">🔗 SHARE</button>
+    <button class="btn small green" data-act="ed-test">▶ TEST</button>
+  </div>
+  <div class="ed-pal" id="ed-pal"></div>
+  <div class="ed-bottom">
+    <div class="ed-hl">HEROES <small>click to remove</small></div><div class="ed-heroes" id="ed-heroes"></div>
+    <div class="ed-hl">ADD</div><div class="ed-heroes add" id="ed-heroes-add"></div>
+  </div>
+  <div class="ed-insp" id="ed-insp"></div>
+  <div class="ed-help">Pick a piece, click to place (it stacks on what's below) · drag to move · <b>R</b> rotate · <b>Del</b>/right-click remove · wheel zoom · Space+drag pan</div>
+</div>
+
+<!-- Import level code -->
+<div id="ed-importer" class="screen modal">
+  <div class="panel wide"><h2>IMPORT LEVEL</h2><p class="wsub">Paste a level link or code from a friend.</p>
+    <textarea id="ed-code" rows="4" spellcheck="false" placeholder="https://thebenn.me/merry-sling/#L=…"></textarea>
+    <div class="row"><button class="btn" data-act="close">CANCEL</button><button class="btn green" data-act="ed-load">LOAD</button></div></div>
+</div>
+
+<!-- Share -->
+<div id="share" class="screen modal">
+  <div class="panel wide share-panel">
+    <h2 id="share-title">SHARE</h2>
+    <img id="share-img" alt="Score card preview">
+    <div class="share-link" id="share-link-row"><input id="share-link" type="text" readonly><button class="btn small" data-act="share-copylink">COPY LINK</button></div>
+    <div class="row">
+      <button class="btn small" data-act="share-copyimg" id="share-copyimg">📋 COPY IMAGE</button>
+      <button class="btn small" data-act="share-save">⬇ SAVE</button>
+      <button class="btn small" data-act="share-native" id="share-native">📤 SHARE…</button>
+      <button class="btn small x" data-act="share-post">𝕏 POST</button>
+    </div>
+    <button class="btn green" data-act="close">DONE</button>
+  </div>
+</div>
 
 <!-- World map -->
 <div id="map" class="screen">
@@ -147,11 +196,13 @@
     <div class="res-score" id="res-score">0</div>
     <div class="res-sub" id="res-sub"></div>
     <div class="res-goal" id="res-goal"></div>
+    <div class="res-lb" id="res-lb"></div>
     <div class="row">
       <button class="btn" data-act="quit" id="btn-quit">MAP</button>
       <button class="btn" data-act="restart">RETRY</button>
       <button class="btn green" data-act="next" id="btn-next">NEXT ▶</button>
     </div>
+    <button class="btn small share-btn" data-act="share-score" id="btn-share">📸 SHARE SCORE CARD</button>
     <button class="btn gold big" data-act="present" id="btn-present" style="display:none">🎁 OPEN YOUR PRESENT</button>
   </div>
 </div>
@@ -180,6 +231,7 @@
       <div><h3>🖱 Mouse / touch</h3><p>Drag back from the slingshot and let go to launch. Click again mid-air for the hero's special move.</p></div>
       <div><h3>⌨ Keyboard</h3><p><b>P1:</b> Arrows aim, Space launches and triggers specials.<br><b>P2:</b> A/D/W/S aim, F launches.</p></div>
       <div><h3>🎮 Gamepad</h3><p>Left stick pulls the sling, <b>A</b> launches, <b>A</b> or <b>X</b> fires the special. Pad 1 is Player 1, pad 2 is Player 2.</p></div>
+      <div><h3>🛠 Level editor</h3><p>Pick a piece and click to place it; it stacks on whatever is below. Drag to move, <b>R</b> rotates, right-click or <b>Del</b> removes, <b>Ctrl+Z</b> undoes. <b>TEST</b> it, then <b>SHARE</b> the link.</p></div>
       <div><h3>🎥 Camera</h3><p>The camera follows the action. Zoom with the <b>mouse wheel</b>, <b>pinch</b>, <b>- / =</b> or the <b>right stick</b>. Hold <b>Tab</b> to see the whole level.</p></div>
       <div><h3>🎁 Goal</h3><p>Knock out every Krampus minion. Chain hits for combos, pop presents for bonus points and save heroes for extra score.</p></div>
     </div>
@@ -218,6 +270,10 @@
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/meta.js"></script>
+<script src="js/config.js"></script>
+<script src="js/online.js"></script>
+<script src="js/share.js"></script>
+<script src="js/editor.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
