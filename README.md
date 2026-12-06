@@ -24,10 +24,19 @@ A WebGL post-processing layer (`js/post.js`) sits over the Canvas2D renderer. It
 ## Heroes
 Santa (Ho-Ho-Slam) · Elf (splits into three) · Reindeer (turbo dash) · Gingerbread (cookie shrapnel) · Nutcracker (chomps through gingerbread and ice) · Ornament (explodes) · Snowman (freezes the fort so it shatters) · Penguin (belly-slide) · Candy Cane (hooks back the other way)
 
+Every character is animated. Heroes have six poses (idle, blink, yell, fly, dizzy, cheer) and villains have six too (idle, blink, laugh, hurt, scared, defeated). They switch between them as the action unfolds, and they lip-flap through the cutscenes.
+
+## Play it
+- **Browser:** https://bmkoscak.github.io/merry-sling/
+- **Windows desktop:** download the installer from [Releases](https://github.com/BMKoscak/merry-sling/releases/latest).
+
+## Desktop build (Tauri)
+The desktop app wraps the same web game in [Tauri](https://tauri.app) 2, which uses the system WebView2 instead of bundling a browser. The installer is only a few MB.
+- **Automatic:** push a tag like `v1.0.1` (keep the version in `src-tauri/tauri.conf.json` in step) and the `Desktop build` GitHub Action builds the `.exe` and `.msi` and attaches them to a release.
+- **Local:** install [Rust](https://rustup.rs) and the Visual Studio C++ build tools, then run `npm install`, `npm run web` and `npm run tauri build`.
+
 ## Host on GitHub Pages
-1. Create a repo (for example `BMKoscak/merry-sling`) and push this folder's contents to `main`.
-2. In the repo, open Settings → Pages, choose "Deploy from a branch", then `main` / `root`.
-3. Play at `https://<user>.github.io/merry-sling/`.
+The repo is served from `main` / root (Settings → Pages → Deploy from a branch).
 
 To run it locally, serve the folder (for example `python -m http.server`) and open `http://localhost:8000`. Opening `index.html` directly won't work, because browsers block loading the audio files from `file://`.
 

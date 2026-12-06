@@ -1,0 +1,43 @@
+name: Desktop build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install Tauri CLI and stage web files
+        run: |
+          npm install
+          npm run web
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'Merry Sling! v__VERSION__'
+          releaseBody: |
+            Windows desktop build of Merry Sling!
+            Download the `-setup.exe` (recommended) or the `.msi` below.
+            Prefer the browser? Play at https://bmkoscak.github.io/merry-sling/
+          releaseDraft: false
+          prerelease: false

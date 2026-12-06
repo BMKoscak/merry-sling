@@ -1,0 +1,13 @@
+{
+  "name": "merry-sling",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Merry Sling! - Christmas slingshot party game (web + Tauri desktop)",
+  "scripts": {
+    "web": "node scripts/stage-web.mjs",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
