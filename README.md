@@ -17,6 +17,9 @@
 <img src="https://img.shields.io/badge/players-1%E2%80%932-d4a017?style=flat-square" alt="1 to 2 players">
 <img src="https://img.shields.io/badge/platform-web%20%7C%20windows-2b6cb0?style=flat-square" alt="Web and Windows">
 <img src="https://img.shields.io/badge/gamepad-supported-6b46c1?style=flat-square" alt="Gamepad supported">
+<img src="https://img.shields.io/badge/levels-48%20%2B%20your%20own-c8102e?style=flat-square" alt="48 levels plus a level editor">
+<img src="https://img.shields.io/badge/leaderboards-global-1b5e20?style=flat-square" alt="Global leaderboards">
+<img src="https://img.shields.io/github/license/BMKoscak/merry-sling?style=flat-square&color=2b6cb0" alt="MIT license">
 <img src="https://img.shields.io/github/stars/BMKoscak/merry-sling?style=flat-square&color=ffd34d&label=%E2%AD%90%20stars" alt="GitHub stars">
 
 <img src="media/lights.svg" alt="" width="100%">
@@ -25,13 +28,28 @@
 
 **Merry Sling!** is a free **Christmas slingshot game** you can play right in your browser, with nothing to install.
 Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. Topple towers, set off chain reactions and save every present,
-**alone or with a friend on the same couch**. The physics are real, the explosions glow and the world never stops moving.
+**alone or with a friend on the same couch**. Then open a new **Advent calendar** level every day until Christmas, **build your own forts**
+and send them to friends as a link, and chase the top spot on the **world leaderboard**.
 
 <br>
 
 <a href="media/merry-sling-trailer.mp4"><img src="media/trailer.webp" alt="Merry Sling! gameplay trailer: slingshot launches, explosions, combos, the Krampus boss fight and couch co-op" width="88%"></a>
 
 <sub>🎬 <a href="media/merry-sling-trailer.mp4"><b>Watch the full 48-second trailer with sound</b></a></sub>
+
+<br><br>
+
+<table>
+<tr><td>
+
+**🆕 New in v1.2: the Christmas update**
+
+🎄 **Advent calendar**: 24 new daily levels with presents to unwrap &nbsp;·&nbsp; 🛠️ **Level editor** with share links<br>
+🌍 **World leaderboards** &nbsp;·&nbsp; 📸 **Score cards** to share &nbsp;·&nbsp; 🏆 **20 trophies** &nbsp;·&nbsp; 🗣️ **Voiced heroes and villains**<br>
+🎥 **Cinematic camera** &nbsp;·&nbsp; 🛷 **Moving sleighs, peppermint bumpers, wind and ice** &nbsp;·&nbsp; 🎁 **A bonus goal on every level**
+
+</td></tr>
+</table>
 
 <img src="media/ornaments.svg" alt="" width="100%">
 
@@ -77,6 +95,14 @@ Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. T
 ## 📸 Screenshots
 
 <table>
+<tr>
+<td><img src="media/shots/advent.jpg" alt="The Merry Sling Advent calendar with 24 doors, one new level opening every day of December"></td>
+<td><img src="media/shots/editor.jpg" alt="The Merry Sling level editor: build a fort from ice, gingerbread and candy blocks, then add baddies, sleighs and bumpers"></td>
+</tr>
+<tr>
+<td><img src="media/shots/mechanics.jpg" alt="The Ornament flying past peppermint bumpers in the Market Stalls level"></td>
+<td><img src="media/shots/leaderboard.jpg" alt="Level clear screen with three stars, the bonus goal and the world leaderboard"></td>
+</tr>
 <tr>
 <td><img src="media/shots/title.jpg" alt="Merry Sling title screen with the candy-cane slingshot and the North Pole"></td>
 <td><img src="media/shots/cutscene.jpg" alt="Story cutscene: Krampus steals every present from the North Pole"></td>
@@ -152,7 +178,54 @@ Fling Santa, the elves and the reindeer at Krampus's wobbly gingerbread forts. T
 
 Earn up to ⭐⭐⭐ on every level, plus a 🎁 bonus goal on each one. Your progress saves automatically.
 
-**Plus:** 24 Advent calendar days (Day 24 is a Krampus rematch), 20 trophies to collect, and as many fan-made levels as people build.
+### 🧩 Things in the forts
+
+| | | |
+|:-:|---|---|
+| 🧊🍪🍬 | **Ice, gingerbread and candy** | Ice shatters easily, gingerbread holds, candy takes a real beating |
+| 🧨 | **TNT** | Chain reactions. Lots of them |
+| 🎁 | **Presents** | Pop them for big points (and some bonus goals) |
+| 🛷 | **Moving sleighs** | Platforms that glide back and forth, carrying towers and baddies |
+| 🍭 | **Peppermint bumpers** | Bounce off them for extra speed and bonus points |
+| 💨 | **Wind** | Gusts push your heroes mid-air; the aim guide accounts for it |
+| ⛸️ | **Ice patches** | Slippery ground where anything that lands keeps sliding |
+
+## 🎄 The Advent calendar
+
+<img src="media/shots/wardrobe.jpg" align="right" width="46%" alt="The Wardrobe: shot trails, slingshot finishes and launch bursts unwrapped from the Advent calendar">
+
+A new door opens **every day from December 1 to Christmas Eve**, each one a fresh level built from the new fort pieces. **Day 24 is a Krampus rematch.**
+
+Clear a day for the first time and you get a **present to unwrap**: one of **24 cosmetics** for the 🎁 **Wardrobe**:
+
+- ✨ **Shot trails:** gold sparkle, rainbow, yule fire, aurora, golden comet…
+- 🪀 **Slingshot finishes:** solid gold, frost crystal, neon night, rainbow cane…
+- 🎆 **Launch bursts:** confetti, fireworks, jingle bells, snow puff…
+
+Missed a day? Earlier doors stay open, and the whole calendar stays open into January.
+
+<br clear="right">
+
+## 🛠️ Build and share your own levels
+
+Open **🛠 LEVEL EDITOR** from the title screen and build the fort of your dreams (or nightmares):
+
+1. **Pick a piece and click.** Blocks stack on whatever is under them, so towers practically build themselves.
+2. **Add baddies, presents, TNT, sleighs, bumpers and ice**, choose your heroes, set the wind and pick a bonus goal.
+3. **▶ TEST** it to make sure it can be beaten.
+4. **🔗 SHARE** it. The whole level is packed into the link itself, so there's nothing to upload and no account to make.
+
+Anyone who opens your link plays the level straight away, gets **its own leaderboard**, and can hit **REMIX ✏️** to make their own version.
+
+<sub>Editor keys: drag to move · <b>R</b> rotate · <b>Del</b> or right-click to remove · <b>Ctrl+Z</b> undo · mouse wheel to zoom · <b>Space</b>+drag to pan</sub>
+
+## 🌍 Leaderboards and score cards
+
+Every story level, every Advent day and every shared level has a **world leaderboard**. Win a level, type a name once, and your best score is posted automatically.
+
+Hit **📸 SHARE SCORE CARD** on the results screen to turn the moment into a picture you can copy, save, share from your phone or post on X:
+
+<div align="center"><img src="media/score-card.jpg" alt="A Merry Sling score card: Market Stalls, three stars, 131,620 points, new best, bonus goal and rank #4 worldwide" width="80%"></div>
 
 ## 🎮 How to play
 
@@ -163,9 +236,11 @@ Earn up to ⭐⭐⭐ on every level, plus a 🎁 bonus goal on each one. Your pr
 | ⌨️ **Keyboard P2** | **W A S D** aim, **F** launches | **F** in flight |
 | 🎮 **Gamepad** (1 = P1, 2 = P2) | Left stick pulls the sling, **A** launches | **A** or **X** in flight |
 
+| 🎥 **Camera** | Mouse wheel, pinch, **−/=** or the right stick zoom · hold **Tab** for an overview | |
+
 **Esc / P / Start** pauses and **R** restarts the level.
 
-**Modes:** 📖 **Story** (24 levels and cutscenes) · 🤝 **Co-op** (two slingshots, one fort, shared score) · ⚔️ **Versus** (take turns, highest score wins)
+**Modes:** 📖 **Story** (24 levels and cutscenes) · 🎄 **Advent** (a new level every day in December) · 🤝 **Co-op** (two slingshots, one fort, shared score) · ⚔️ **Versus** (take turns, highest score wins) · 🛠️ **Editor** (build, test and share)
 
 <div align="center"><img src="media/ornaments.svg" alt="" width="100%"></div>
 
@@ -183,7 +258,9 @@ Earn up to ⭐⭐⭐ on every level, plus a 🎁 bonus goal on each one. Your pr
 <details><summary><b>Does it work with an Xbox or PlayStation controller?</b></summary>Yes. Any controller your browser recognises works, and you get rumble where it's supported.</details>
 <details><summary><b>Does it work on a phone or tablet?</b></summary>Yes. Drag to aim and tap to use the special move. A landscape screen plays best.</details>
 <details><summary><b>How do I share a level I built?</b></summary>Open <b>Level Editor</b> from the title screen, build your fort, press <b>▶ TEST</b> to make sure it's beatable, then <b>🔗 SHARE</b>. You get a link with the whole level packed inside it, so there's nothing to upload. Anyone who opens the link plays your level straight away and can remix it.</details>
-<details><summary><b>Is my progress saved?</b></summary>Yes. Stars and unlocked levels are saved in your browser (or in the desktop app) automatically.</details>
+<details><summary><b>Why are the Advent doors locked?</b></summary>Each door opens on its date in December (your device's clock), and everything stays open through January. The rest of the year, the story, the editor and shared levels are all still there.</details>
+<details><summary><b>What does the leaderboard store?</b></summary>Only the name you type, your best score and stars per level. There are no accounts, no email and no tracking. Scores are only posted after a solo story win (versus, co-op and your own editor tests don't count).</details>
+<details><summary><b>Is my progress saved?</b></summary>Yes. Stars, unlocked levels, Advent presents, trophies and your editor draft are saved in your browser (or in the desktop app) automatically.</details>
 
 ## 🛠️ Under the hood
 
@@ -193,7 +270,9 @@ Merry Sling! is written in **plain JavaScript, with no game engine**.
 - **Rendering:** Canvas 2D plus a custom **WebGL post-processing** pass with HDR bloom, real-time 2D point lights, shockwave distortion, chromatic aberration, per-world colour grading and film grain. Set it to High, Medium or Off under Settings.
 - **Physics:** [Rapier](https://rapier.rs) 2D, compiled to **WebAssembly**, with a fixed timestep, continuous collision detection, physical debris and hit-stop.
 - **Animation:** 18 characters with 6 expression poses each, driven by a state machine (aim → yell → fly → dizzy → cheer), and lip-flap in the cutscenes.
-- **Audio:** Web Audio with a music crossfader and pitched combo SFX, plus a synthesized fallback.
+- **Camera:** a cinematic state machine (intro sweep → aim framing → flight follow → impact punch-in → collapse watch) with player zoom on top.
+- **Audio:** Web Audio with a music crossfader, pitched combo SFX and a prioritised voice channel that ducks the music, plus a synthesized fallback.
+- **Advent levels:** generated from a seeded random number generator, then checked by a bot that has to beat every day before it ships.
 - **Level codes:** levels are packed into a compact array, deflated with the browser's `CompressionStream` and base64url-encoded into the link (`#L=…`), so shared levels need no server.
 - **Leaderboards:** a tiny [Supabase](https://supabase.com) table behind row-level security. Scores can only be written through one validating SQL function (`supabase/schema.sql`), and the game runs fully offline when `js/config.js` is left empty.
 - **Input:** the Gamepad API (with rumble), keyboard, mouse and touch, plus menus you can navigate with a controller.
@@ -210,6 +289,11 @@ npm run tauri build  # outputs an .exe and .msi in src-tauri/target/release/bund
 
 To release, bump the version in `src-tauri/tauri.conf.json` and push a tag like `v1.0.1`. The **Desktop build** workflow then publishes the installers.
 </details>
+
+## 📜 License
+
+The code is released under the **[MIT License](LICENSE)**: use it, learn from it and remix it freely, just keep the copyright notice.
+The bundled fonts (SIL OFL) and Rapier (Apache-2.0) keep their own licenses.
 
 <div align="center">
 
@@ -229,7 +313,7 @@ To release, bump the version in `src-tauri/tauri.conf.json` and push a tag like 
 
 **Made by [The Benn](https://thebenn.me) · Blind Dragon Studios**
 
-Art: Nano Banana (Google Flow) · Music & SFX: ElevenLabs · Physics: [Rapier](https://rapier.rs) (Apache-2.0) · Fonts: Lilita One & Nunito (SIL OFL) · Desktop: [Tauri](https://tauri.app)
+Art: Nano Banana (Google Flow) · Music, SFX & voices: ElevenLabs · Physics: [Rapier](https://rapier.rs) (Apache-2.0) · Fonts: Lilita One & Nunito (SIL OFL) · Desktop: [Tauri](https://tauri.app)
 
 <sub>Every asset is optional at runtime. If an image or sound is missing, the game falls back to built-in vector art and synthesized audio.</sub>
 

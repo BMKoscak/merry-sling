@@ -176,7 +176,7 @@ const UI = (() => {
         const rank = await Online.submit(key, r.score, r.stars);
         const rows = await Online.top(key, 10);
         if (seq !== lbSeq) return;
-        lastCtx.rank = rank; box.innerHTML = head(rank) + list(rows, Math.max(r.score, (rows.find(x => x.name === Online.getName()) || {}).score || 0));
+        lastCtx.rank = rank; box.innerHTML = head(rank) + list(rows, Math.max(r.score, (rows.find(x => x.name === Online.getName()) || {}).score || 0)); const mine = box.querySelector('li.me'); if (mine) mine.scrollIntoView({ block: 'nearest' });
         if (rank === 1) toast('🏆 #1 IN THE WORLD!', 2600);
       } catch (e) { if (seq === lbSeq) box.innerHTML = head() + '<div class="muted">Leaderboard is snowed in right now. Try again later.</div>'; console.warn(e); }
     };
