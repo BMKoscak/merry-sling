@@ -56,7 +56,7 @@ const Game = (() => {
     resize(); addEventListener('resize', resize);
   }
   function resize() {
-    dpr = Math.min(2, devicePixelRatio || 1);
+    dpr = Math.min(Post.enabled ? 1.5 : 2, devicePixelRatio || 1);
     W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
     if (level) fitCamera(true);
   }
@@ -596,10 +596,40 @@ const Game = (() => {
     BG.drawWorldFront(c, cam, level.width);
     c.restore();
     BG.drawOverlay(c, W, H);
+    emitPostFx();
     drawPlayerTags();
     FX.drawScreen(c, W, H);
   }
 
+  // Feed the GPU compositor: dynamic lights and shockwaves in screen space
+  function emitPostFx() {
+    if (!Post.enabled) return;
+    const z = cam.zoom, t = time;
+    for (const l of FX.lightList) {
+      const s = toScreen(l.x, l.y), k = 1 - l.t / l.dur;
+      const m = l.color.match(/rgba\((\d+),(\d+),(\d+)/);
+      const col = m ? [m[1] / 255, m[2] / 255, m[3] / 255] : [1, 0.85, 0.6];
+      Post.light(s.x, s.y, l.r * z * 1.1, col, 1.6 * k);
+    }
+    for (const r of FX.ringList) {
+      if (r.r < 140) continue;
+      const s = toScreen(r.x, r.y), k = r.t / r.dur;
+      Post.shock(s.x, s.y, r.r * z * (1 - Math.pow(1 - k, 3)), (1 - k) * 0.9);
+    }
+    for (const e of ents) {
+      const p = e.body.position, s = toScreen(p.x, p.y);
+      if (e.type === 'enemy' && e.k === 'coal') Post.light(s.x, s.y - e.r * z * 0.6, 150 * z, [1, 0.45, 0.1], 0.9 + Math.sin(t * 17 + e.body.id) * 0.25);
+      else if (e.type === 'enemy' && e.def.boss && e.talk > 0) Post.light(s.x, s.y, e.r * 2.6 * z, [1, 0.2, 0.15], 0.7 * Math.min(1, e.talk));
+      else if (e.type === 'enemy' && e.frozen > 0) Post.light(s.x, s.y, e.r * 2.2 * z, [0.5, 0.85, 1], 0.5);
+      else if (e.mat === 'tnt') Post.light(s.x, s.y - 30 * z, 90 * z, [1, 0.8, 0.3], 0.55 + Math.random() * 0.35);
+      else if (e.mat === 'gift') Post.light(s.x, s.y, 70 * z, [1, 0.95, 0.7], 0.25 + Math.sin(t * 3 + e.body.id) * 0.12);
+      else if (e.type === 'hero' && !e.done && e.k !== 'crumb') {
+        const col = { ornament: [0.3, 0.95, 1], reindeer: [1, 0.8, 0.4], santa: [1, 0.4, 0.35], snowman: [0.6, 0.9, 1], nutcracker: [1, 0.85, 0.3] }[e.k] || [1, 0.95, 0.85];
+        const boost = (e.dash > 0 || e.chomp > 0 || e.slam) ? 1.3 : 0.45;
+        Post.light(s.x, s.y, e.r * 4 * z, col, boost);
+      }
+    }
+  }
   function drawTrails() {
     for (let i = 0; i < 2; i++) for (const [j, p] of lastTrail[i].entries()) { c.fillStyle = i ? 'rgba(140,200,255,.55)' : 'rgba(255,255,255,.6)'; c.beginPath(); c.arc(p.x, p.y, j % 3 === 0 ? 5 : 3, 0, TAU); c.fill(); }
   }
@@ -808,7 +838,7 @@ const Game = (() => {
     set onEnd(f) { onEnd = f; },
     get state() { return state; }, set state(s) { state = s; },
     get score() { return score; }, get mode() { return mode; }, get levelIdx() { return levelIdx; }, get level() { return level; },
-    get players() { return players; }, get vsScores() { return vsScores; }, get turn() { return turn; },
+    get players() { return players; }, get dpr() { return dpr; }, get vsScores() { return vsScores; }, get turn() { return turn; },
     debug: { get ents() { return ents; }, kill, enemiesLeft, ability, launch, get engine() { return engine; } },
   };
 })();

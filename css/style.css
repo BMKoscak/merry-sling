@@ -54,6 +54,7 @@ canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
 .panel .row .btn{min-width:150px}
 .slider,.check{display:flex;align-items:center;gap:14px;font-weight:900;font-size:20px;width:100%;justify-content:space-between}
 .slider input{width:220px;accent-color:var(--gold)}
+.slider select{font:900 15px Nunito,sans-serif;padding:7px 10px;border-radius:10px;border:2px solid #fff;background:#0f2148;color:#fff;max-width:260px}
 .check input{width:24px;height:24px;accent-color:var(--green)}
 .credits{text-align:center;font-size:18px;line-height:1.6}
 

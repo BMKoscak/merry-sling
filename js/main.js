@@ -2,6 +2,7 @@
 (() => {
   const cv = document.getElementById('game');
   const c = cv.getContext('2d');
+  Post.init(cv);
   Game.init(cv);
   let phase = 'loading', last = performance.now(), titleT = 0;
   const $ = id => document.getElementById(id);
@@ -68,7 +69,7 @@
     Input.pollPads();
     if (window.__BOT) { requestAnimationFrame(frame); return; }
     if (phase === 'press' && (Input.keyPressed('Space') || Input.keyPressed('Enter') || [0, 1, 2, 3].some(i => Input.padPressed(i, 'A') || Input.padPressed(i, 'START')))) pressStart();
-    const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    const W = innerWidth, H = innerHeight, dpr = Game.dpr;
     if (phase === 'cutscene' && Cutscene.active) {
       Cutscene.update(dt);
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
@@ -98,6 +99,8 @@
       if (phase === 'menu') UI.nav(dt);
       if (phase === 'menu' && Math.random() < dt * 0.3) UI.padStatus();
     }
+    Post.setGrade(phase === 'game' && Game.level ? Levels.worlds[Game.level.world].id : phase === 'cutscene' ? BG.world : 'menu');
+    Post.render(dt);
     Input.endFrame();
     requestAnimationFrame(frame);
   }

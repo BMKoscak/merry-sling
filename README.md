@@ -18,6 +18,9 @@ Krampus and his imps have stolen every present from the North Pole. Load Santa's
 
 **Esc / P / Start** pauses the game and **R** restarts the level.
 
+## Graphics
+A WebGL post-processing layer (`js/post.js`) sits over the Canvas2D renderer. It adds two-level HDR bloom, real-time 2D point lights (explosions, burning coal, the workshop fireplace, the town tree, fireworks), shockwave distortion, chromatic-aberration hit kicks, per-world colour grading, vignette and film grain. You can set it to High, Medium or Off under Settings → Effects. Without WebGL, the game falls back to the plain canvas.
+
 ## Heroes
 Santa (Ho-Ho-Slam) · Elf (splits into three) · Reindeer (turbo dash) · Gingerbread (cookie shrapnel) · Nutcracker (chomps through gingerbread and ice) · Ornament (explodes) · Snowman (freezes the fort so it shatters) · Penguin (belly-slide) · Candy Cane (hooks back the other way)
 

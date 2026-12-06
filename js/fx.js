@@ -131,7 +131,7 @@ const FX = (() => {
     burst(x, y, 'confetti', 20, { colors: PALETTE.confetti, max: 14, up: 4, lmax: 2 });
     ring(x, y, r, '#fff3c0', 26, 0.45); ring(x, y, r * 0.7, '#ff9a3c', 16, 0.6);
     light(x, y, r * 2, 'rgba(255,190,90,A)', 0.5);
-    addShake(22); doFlash(0.35, '#fff3d0');
+    addShake(22); doFlash(0.35, '#fff3d0'); Post.kick(0.55);
   }
-  return { burst, ring, popup, banner, addShake, doFlash, light, update, drawWorld, drawScreen, shakeOffset, clear, breakFx, explode, PALETTE };
+  return { get lightList() { return lights; }, get ringList() { return rings; }, burst, ring, popup, banner, addShake, doFlash, light, update, drawWorld, drawScreen, shakeOffset, clear, breakFx, explode, PALETTE };
 })();

@@ -1,0 +1,180 @@
+// WebGL post-processing compositor. The game keeps drawing with Canvas2D into #game; each frame
+// that canvas is uploaded as a texture and composited on the GPU with:
+//   two-level HDR bloom, up to 24 dynamic 2D point lights, shockwave distortion,
+//   chromatic aberration kicks, per-world colour grading, vignette and film grain.
+// If WebGL is unavailable (or the player turns effects off) the plain canvas is shown instead.
+const Post = (() => {
+  const MAX_L = 24, MAX_S = 6;
+  let gl = null, glc = null, src = null, enabled = false, quality = 'high';
+  let prog = {}, tex = {}, fbo = {}, quad = null, W = 0, H = 0, bw = 0, bh = 0;
+  let lights = [], shocks = [], ca = 0, time = 0;
+  let grade = { lift: [0, 0, 0], gain: [1, 1, 1], sat: 1.05, bloom: 0.9, thresh: 0.62 };
+  let target = grade;
+
+  const VS = `attribute vec2 p; varying vec2 uv; void main(){ uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`;
+  const BRIGHT = `precision mediump float; varying vec2 uv; uniform sampler2D t; uniform float th; uniform vec2 px;
+    void main(){
+      vec3 c = texture2D(t, uv + vec2(-px.x, -px.y)).rgb + texture2D(t, uv + vec2(px.x, -px.y)).rgb
+             + texture2D(t, uv + vec2(-px.x, px.y)).rgb + texture2D(t, uv + vec2(px.x, px.y)).rgb;
+      c *= 0.25;
+      float l = max(c.r, max(c.g, c.b));
+      float k = smoothstep(th, th + 0.25, l);
+      float sat = (l - min(c.r, min(c.g, c.b))) / max(l, 1e-3);
+      k *= mix(0.22, 1.0, smoothstep(0.08, 0.45, sat)); // white snow glows a little, coloured lights glow a lot
+      gl_FragColor = vec4(c * k, 1.0);
+    }`;
+  const BLUR = `precision mediump float; varying vec2 uv; uniform sampler2D t; uniform vec2 d;
+    void main(){
+      vec3 s = texture2D(t, uv).rgb * 0.227027;
+      s += (texture2D(t, uv + d * 1.3846).rgb + texture2D(t, uv - d * 1.3846).rgb) * 0.3162162;
+      s += (texture2D(t, uv + d * 3.2308).rgb + texture2D(t, uv - d * 3.2308).rgb) * 0.0702703;
+      gl_FragColor = vec4(s, 1.0);
+    }`;
+  const COMP = `precision mediump float; varying vec2 uv;
+    uniform sampler2D scene, b1, b2; uniform vec2 res; uniform float bloomK, ca, time, grain, vig, sat;
+    uniform vec3 lift, gain;
+    uniform vec4 sh[${MAX_S}]; uniform int nS;
+    uniform vec4 lp[${MAX_L}]; uniform vec3 lc[${MAX_L}]; uniform int nL;
+    void main(){
+      float asp = res.x / res.y; vec2 st = uv;
+      for (int i = 0; i < ${MAX_S}; i++) {
+        if (i >= nS) break;
+        vec2 d = st - sh[i].xy; d.x *= asp; float dist = length(d);
+        float band = 0.05 + sh[i].z * 0.15;
+        float k = sh[i].w * smoothstep(band, 0.0, abs(dist - sh[i].z));
+        vec2 n = d / max(dist, 1e-4); n.x /= asp;
+        st -= n * k * 0.03;
+      }
+      vec3 c;
+      if (ca > 0.002) { vec2 o = (st - 0.5) * ca * 0.018; c = vec3(texture2D(scene, st + o).r, texture2D(scene, st).g, texture2D(scene, st - o).b); }
+      else c = texture2D(scene, st).rgb;
+      vec3 L = vec3(0.0);
+      for (int i = 0; i < ${MAX_L}; i++) {
+        if (i >= nL) break;
+        vec2 d = st - lp[i].xy; d.x *= asp;
+        float f = 1.0 - smoothstep(0.0, lp[i].z, length(d)); f *= f;
+        L += lc[i] * f * lp[i].w;
+      }
+      c += c * L * 1.15 + L * 0.22;
+      vec3 bl = texture2D(b1, st).rgb * 0.85 + texture2D(b2, st).rgb * 1.15;
+      c += bl * bloomK;
+      c = c * gain + lift * (1.0 - c);
+      float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, sat);
+      c = c / (1.0 + max(c - 0.85, 0.0) * 0.6);
+      vec2 q = uv - 0.5; c *= 1.0 - dot(q, q) * vig;
+      float n = fract(sin(dot(floor(uv * res) + fract(time) * 91.7, vec2(12.9898, 78.233))) * 43758.5453);
+      c += (n - 0.5) * grain;
+      gl_FragColor = vec4(c, 1.0);
+    }`;
+
+  function compile(fs) {
+    const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+    const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); const nm = a.name.replace(/\[0\]$/, ''); u[nm] = gl.getUniformLocation(p, a.name); }
+    return { p, u };
+  }
+  function mkTex(w, h) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    return t;
+  }
+  function mkFbo(w, h) { const t = mkTex(w, h), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { f, t, w, h }; }
+
+  function init(sourceCanvas) {
+    src = sourceCanvas;
+    glc = document.createElement('canvas'); glc.id = 'fx';
+    glc.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1';
+    src.after(glc);
+    try {
+      gl = glc.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+      if (!gl) throw new Error('no webgl');
+      prog.bright = compile(BRIGHT); prog.blur = compile(BLUR); prog.comp = compile(COMP);
+      quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      tex.scene = mkTex();
+      glc.addEventListener('webglcontextlost', e => { e.preventDefault(); setEnabled(false); });
+      setEnabled(true);
+    } catch (e) { console.warn('Post FX disabled:', e.message); gl = null; setEnabled(false); }
+  }
+  function setEnabled(v) {
+    enabled = !!(v && gl);
+    if (glc) glc.style.display = enabled ? 'block' : 'none';
+    src.style.opacity = enabled ? '0' : '1';
+  }
+  function setQuality(q) { quality = q; setEnabled(q !== 'off'); W = 0; }
+  function resize() {
+    const s = quality === 'high' ? Math.min(1.5, devicePixelRatio || 1) : 1;
+    const w = Math.round(innerWidth * s), h = Math.round(innerHeight * s);
+    if (w === W && h === H) return;
+    W = w; H = h; glc.width = w; glc.height = h;
+    const div = quality === 'high' ? 4 : 6;
+    bw = Math.max(32, Math.round(innerWidth / div)); bh = Math.max(32, Math.round(innerHeight / div));
+    for (const k in fbo) { gl.deleteFramebuffer(fbo[k].f); gl.deleteTexture(fbo[k].t); }
+    fbo.q1 = mkFbo(bw, bh); fbo.q2 = mkFbo(bw, bh);
+    fbo.e1 = mkFbo(bw >> 1, bh >> 1); fbo.e2 = mkFbo(bw >> 1, bh >> 1);
+  }
+  function pass(pr, out, setup) {
+    gl.useProgram(pr.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.f : null);
+    gl.viewport(0, 0, out ? out.w : W, out ? out.h : H);
+    setup(pr.u);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  const bind = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); };
+  function blur(a, b, scale) {
+    pass(prog.blur, b, u => { bind(0, a.t, u.t); gl.uniform2f(u.d, scale / a.w, 0); });
+    pass(prog.blur, a, u => { bind(0, b.t, u.t); gl.uniform2f(u.d, 0, scale / b.h); });
+  }
+
+  // ---- API used by the game ----
+  // screen-space (CSS px) light: radius in px, colour [r,g,b] 0..1, intensity ~0..2
+  function light(x, y, r, col, k = 1) { if (lights.length < MAX_L) lights.push([x / innerWidth, 1 - y / innerHeight, r / innerHeight, k, col]); }
+  function lightUV(u, v, r, col, k = 1) { if (lights.length < MAX_L) lights.push([u, 1 - v, r, k, col]); }
+  function shock(x, y, rPx, k = 1) { if (shocks.length < MAX_S) shocks.push([x / innerWidth, 1 - y / innerHeight, rPx / innerHeight, k]); }
+  function kick(v) { ca = Math.min(0.9, ca + v); }
+  const GRADES = {
+    village: { lift: [0.0, 0.0, 0.01], gain: [0.96, 0.99, 1.03], sat: 1.1, bloom: 0.55, thresh: 0.82 },
+    workshop: { lift: [0.015, 0.006, 0.0], gain: [1.03, 0.99, 0.93], sat: 1.06, bloom: 0.8, thresh: 0.7 },
+    forest: { lift: [0.0, 0.008, 0.015], gain: [0.94, 1.0, 1.03], sat: 1.06, bloom: 0.6, thresh: 0.8 },
+    square: { lift: [0.012, 0.0, 0.018], gain: [1.03, 0.99, 1.01], sat: 1.1, bloom: 0.8, thresh: 0.7 },
+    menu: { lift: [0.005, 0.005, 0.015], gain: [1.0, 1.0, 1.02], sat: 1.06, bloom: 0.8, thresh: 0.72 },
+  };
+  function setGrade(name) { target = GRADES[name] || GRADES.menu; }
+
+  function render(dt) {
+    if (!enabled) { lights.length = 0; shocks.length = 0; return; }
+    time += dt;
+    // ease the grade so world changes cross-fade
+    const e = 1 - Math.pow(0.02, dt);
+    const lerp = (a, b) => a + (b - a) * e;
+    grade = { lift: grade.lift.map((v, i) => lerp(v, target.lift[i])), gain: grade.gain.map((v, i) => lerp(v, target.gain[i])), sat: lerp(grade.sat, target.sat), bloom: lerp(grade.bloom, target.bloom), thresh: lerp(grade.thresh, target.thresh) };
+    ca *= Math.pow(0.06, dt);
+    resize();
+    gl.bindTexture(gl.TEXTURE_2D, tex.scene);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    pass(prog.bright, fbo.q1, u => { bind(0, tex.scene, u.t); gl.uniform1f(u.th, grade.thresh); gl.uniform2f(u.px, 0.5 / bw, 0.5 / bh); });
+    blur(fbo.q1, fbo.q2, 1); blur(fbo.q1, fbo.q2, 2);
+    pass(prog.blur, fbo.e1, u => { bind(0, fbo.q1.t, u.t); gl.uniform2f(u.d, 1 / fbo.q1.w, 0); });
+    blur(fbo.e1, fbo.e2, 1.5); if (quality === 'high') blur(fbo.e1, fbo.e2, 3);
+    const lp = new Float32Array(MAX_L * 4), lc = new Float32Array(MAX_L * 3);
+    lights.forEach((l, i) => { lp.set([l[0], l[1], l[2], l[3]], i * 4); lc.set(l[4], i * 3); });
+    const sp = new Float32Array(MAX_S * 4); shocks.forEach((s, i) => sp.set(s, i * 4));
+    pass(prog.comp, null, u => {
+      bind(0, tex.scene, u.scene); bind(1, fbo.q1.t, u.b1); bind(2, fbo.e1.t, u.b2);
+      gl.uniform2f(u.res, W, H); gl.uniform1f(u.bloomK, grade.bloom); gl.uniform1f(u.ca, ca); gl.uniform1f(u.time, time);
+      gl.uniform1f(u.grain, quality === 'high' ? 0.035 : 0.02); gl.uniform1f(u.vig, 0.55); gl.uniform1f(u.sat, grade.sat);
+      gl.uniform3fv(u.lift, grade.lift); gl.uniform3fv(u.gain, grade.gain);
+      gl.uniform4fv(u.sh, sp); gl.uniform1i(u.nS, shocks.length);
+      gl.uniform4fv(u.lp, lp); gl.uniform3fv(u.lc, lc); gl.uniform1i(u.nL, lights.length);
+    });
+    lights.length = 0; shocks.length = 0;
+  }
+  return { init, render, light, lightUV, shock, kick, setGrade, setQuality, get enabled() { return enabled; }, get supported() { return !!gl; } };
+})();

@@ -97,6 +97,12 @@ const BG = (() => {
       c.globalAlpha = 1;
     }
     if (cfg.aurora) drawAurora(c, Wd, H, im ? 0.35 : 0.6);
+    if (typeof Post !== 'undefined' && Post.enabled) {
+      if (W === 'workshop') { const f = 0.75 + Math.sin(t * 9) * 0.08 + Math.sin(t * 23) * 0.05; Post.lightUV(0.67, 0.58, 0.18, [1, 0.55, 0.2], f * 0.28); Post.lightUV(0.5, 0.15, 0.55, [1, 0.75, 0.4], 0.15); }
+      if (W === 'square') { const hue = (t * 0.4) % 1, col = [0.6 + 0.4 * Math.sin(hue * 6.28), 0.6 + 0.4 * Math.sin(hue * 6.28 + 2.1), 0.6 + 0.4 * Math.sin(hue * 6.28 + 4.2)]; Post.lightUV(0.5, 0.42, 0.26, col, 0.4 + Math.sin(t * 2.5) * 0.12); }
+      if (W === 'forest') Post.lightUV(0.5, 0.12, 0.45, [0.35, 1, 0.7], 0.1 + Math.sin(t * 0.7) * 0.05);
+      for (const f of fw) if (f.burst && f.bt < 1.2) Post.lightUV(f.x, f.ty, 0.35, [parseInt(f.c.slice(1, 3), 16) / 255, parseInt(f.c.slice(3, 5), 16) / 255, parseInt(f.c.slice(5, 7), 16) / 255], (1.2 - f.bt) * 0.8);
+    }
     for (const e of events) {
       if (e.type === 'shoot') {
         const k = e.t / e.dur, x = (e.x + k * 0.25) * Wd, y = (e.y + k * 0.25 * e.a) * H;

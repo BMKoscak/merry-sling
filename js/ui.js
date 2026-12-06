@@ -2,7 +2,7 @@
 const UI = (() => {
   const $ = id => document.getElementById(id);
   const SAVE_KEY = 'merrysling_save_v1';
-  let save = { stars: [], best: [], unlocked: 1, seen: {}, settings: { music: 50, sfx: 85, shake: true, aim: false } };
+  let save = { stars: [], best: [], unlocked: 1, seen: {}, settings: { music: 50, sfx: 85, shake: true, aim: false, fx: 'high' } };
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = { ...save, ...s, settings: { ...save.settings, ...(s.settings || {}) } }; } catch (e) { }
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
 
@@ -150,14 +150,16 @@ const UI = (() => {
   // ---------- settings ----------
   function applySettings() {
     const s = save.settings;
-    s.music = +$('set-music').value; s.sfx = +$('set-sfx').value; s.shake = $('set-shake').checked; s.aim = $('set-aim').checked;
+    s.music = +$('set-music').value; s.sfx = +$('set-sfx').value; s.shake = $('set-shake').checked; s.aim = $('set-aim').checked; s.fx = $('set-fx').value;
+    if (Post.supported) { Post.setQuality(s.fx); Game.resize(); }
     Game.settings.shake = s.shake; Game.settings.aim = s.aim;
     Snd.setVolumes(s.music / 100, s.sfx / 100); persist();
   }
   function loadSettings() {
     const s = save.settings;
-    $('set-music').value = s.music; $('set-sfx').value = s.sfx; $('set-shake').checked = s.shake; $('set-aim').checked = s.aim;
-    ['set-music', 'set-sfx', 'set-shake', 'set-aim'].forEach(id => $(id).addEventListener('input', applySettings));
+    $('set-music').value = s.music; $('set-sfx').value = s.sfx; $('set-shake').checked = s.shake; $('set-aim').checked = s.aim; $('set-fx').value = s.fx || 'high';
+    if (!Post.supported) { $('set-fx').value = 'off'; $('set-fx').disabled = true; }
+    ['set-music', 'set-sfx', 'set-shake', 'set-aim', 'set-fx'].forEach(id => $(id).addEventListener('input', applySettings));
     applySettings();
   }
   function heroesList() {
