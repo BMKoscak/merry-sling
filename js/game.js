@@ -134,7 +134,7 @@ const Game = (() => {
     lastTrail[0] = []; lastTrail[1] = [];
     for (const p of players) p.loadT = 0.6;
     fitCamera(true);
-    { let x0 = 1e9, x1 = -1e9; for (const e of ents) if (e.type !== 'hero' && e.body) { x0 = Math.min(x0, e.body.bounds.min.x); x1 = Math.max(x1, e.body.bounds.max.x); } Scenery.setClear(x0 - 60, x1 + 60); }
+    { let x0 = 1e9, x1 = -1e9; for (const e of ents) if (e.type !== 'hero' && e.body) { x0 = Math.min(x0, e.body.bounds.min.x); x1 = Math.max(x1, e.body.bounds.max.x); } Scenery.setClear(x0 - 60, x1 + 60); fortX0 = x0; fortX1 = x1; camIntro = 1.3; punch = null; watchT = 9; cam.ty = null; }
     state = 'play';
     Snd.music(level.boss ? 'boss' : BG.WORLDS[world.id].music);
     if (level.boss) { later(0.7, () => { if (state === 'play' && bossEnt) { Snd.play('roar', { vol: 1 }); FX.addShake(18); FX.banner(level.boss.name, { size: 80, color: '#ff6a6a', dur: 2.2, sub: 'BOSS BATTLE' }); bossEnt.talk = 1.5; } }); }
@@ -171,7 +171,7 @@ const Game = (() => {
         const pan = clamp((pt.x - cam.x) * cam.zoom / (W / 2), -1, 1);
         if (A.type === 'hero' || B.type === 'hero') {
           const hero = A.type === 'hero' ? A : B;
-          if (!hero.firstHit) { hero.firstHit = true; }
+          if (!hero.firstHit) { hero.firstHit = true; camImpact(hero.body.position.x, hero.body.position.y); }
           Snd.play('thud', { vol: Math.min(1, rv / 18), pan, minGap: 0.06 });
           FX.burst(pt.x, pt.y, 'snow', Math.min(14, rv | 0), { max: rv * 0.4, color: '#fff' });
           if (rv > 12) { FX.addShake(rv * 0.35); Input.rumble(hero.owner ?? 0, Math.min(1, rv / 25), 100); }
@@ -547,6 +547,7 @@ const Game = (() => {
   // ---------- input ----------
   function handleInput(dt) {
     const ptr = Input.pointer;
+    if (ptr.cancel && pointerOwner) { pointerOwner.pull = null; pointerOwner.aiming = false; pointerOwner = null; }
     const wp = toWorld(ptr.x, ptr.y);
     // pointer: grab nearest loaded sling
     if (ptr.pressed) {
@@ -603,16 +604,81 @@ const Game = (() => {
   }
 
   // ---------- camera ----------
+  // Cinematic camera. States: intro overview -> aim framing (sling + where the shot is heading) ->
+  // flight follow -> impact punch-in -> watch the collapse -> back to aim. The last enemy gets a
+  // slow-mo close-up. The player can zoom (wheel / pinch / - = / right stick) or hold Tab for overview.
+  let fortX0 = 1200, fortX1 = 2400, camIntro = 0, punch = null, watchT = 0, userZoom = 1, lastImpact = null;
+  const ZMAX = () => Math.min(1.35, cam.baseZoom * 2.6);
+  function shotLanding(p) {
+    const a = anchor(p); let v = p.pull ? Vector.mult(p.pull, -VMAX / MAXPULL) : null;
+    if (!v) return null;
+    let x = a.x, y = a.y, vx = v.x, vy = v.y, top = y;
+    for (let i = 0; i < 400; i++) { x += vx; y += vy; vy += GSTEP; top = Math.min(top, y); if (y > GROUND || x > fortX1 + 300 || x < -300) break; }
+    return { x, top };
+  }
+  function frameBox(x0, x1, top, zmin, zmax) {
+    const w = Math.max(400, x1 - x0), h = Math.max(300, GROUND - top + 160);
+    const z = clamp(Math.min(W / (w * 1.12), (H * 0.86) / h), zmin, zmax);
+    return { x: (x0 + x1) / 2, z, top };
+  }
   function updateCamera(dt) {
     const k = 1 - Math.pow(0.04, dt);
-    let tx = (cam.levelW) / 2, tz = cam.baseZoom;
-    const flying = ents.filter(e => e.type === 'hero' && !e.firstHit && !e.child && !e.done);
-    if (flying.length === 1) { tz = cam.baseZoom * 1.1; tx = clamp(flying[0].body.position.x, W / (2 * tz), cam.levelW - W / (2 * tz)); }
-    if (cam.focusT > 0) { cam.focusT -= dt; tz = cam.baseZoom * 1.5; tx = cam.focus.x; }
-    cam.zoom += (tz - cam.zoom) * k * 0.6; cam.x += (tx - cam.x) * k * 0.8;
-    cam.y = GROUND - (H * 0.42) / cam.zoom;
-    if (cam.focusT > 0) cam.y += (cam.focus.y - (GROUND - 200)) * 0.3;
+    const base = cam.baseZoom, zmax = ZMAX();
+    // manual zoom input
+    if (Input.keys['Equal'] || Input.keys['NumpadAdd']) userZoom *= 1 + dt * 1.2;
+    if (Input.keys['Minus'] || Input.keys['NumpadSubtract']) userZoom /= 1 + dt * 1.2;
+    for (let i = 0; i < 4; i++) { const pd = Input.pads[i]; if (pd && pd.connected && pd.ry) userZoom *= 1 - pd.ry * dt * 1.2; }
+    if (Input.wheel) { userZoom *= Math.pow(1.0015, -Input.wheel); Input.wheel = 0; }
+    if (Input.pinch) { userZoom *= Input.pinch; Input.pinch = 1; }
+    userZoom = clamp(userZoom, 0.55, 1.6);
+    const overview = Input.keys['Tab'];
+    let tx, tz, ty = null, rate = 0.55;
+    const flying = ents.filter(e => e.type === 'hero' && !e.firstHit && !e.done && e.body);
+    const moving = ents.filter(e => (e.type === 'block' || e.type === 'enemy') && e.body && !e.body.isStatic && Math.hypot(e.body.velocity.x, e.body.velocity.y) > 1.2);
+    if (camIntro > 0) { camIntro -= dt; tx = cam.levelW / 2; tz = base; rate = 0.9; }
+    else if (cam.focusT > 0) { cam.focusT -= dt; tz = Math.min(zmax * 1.05, base * 2.4); tx = cam.focus.x; ty = cam.focus.y; rate = 0.9; }
+    else if (punch && punch.t > 0) { punch.t -= dt; tz = Math.min(zmax, base * 2.1); tx = punch.x; ty = punch.y; rate = 1.4; }
+    else if (flying.length) {
+      // follow the hero(es) with a lead in the direction of travel
+      let x0 = 1e9, x1 = -1e9, top = GROUND;
+      for (const h of flying) { const p = h.body.position, v = h.body.velocity; x0 = Math.min(x0, p.x + Math.min(0, v.x * 12) - 220); x1 = Math.max(x1, p.x + Math.max(0, v.x * 22) + 260); top = Math.min(top, p.y - 120); }
+      const f = frameBox(x0, x1, top, base, Math.min(zmax, base * 1.9)); tx = f.x; tz = f.z; rate = 0.75;
+      watchT = 0;
+    } else if (moving.length && watchT < 2.6) {
+      // watch the collapse: frame everything still tumbling
+      watchT += dt;
+      let x0 = 1e9, x1 = -1e9, top = GROUND;
+      for (const e of moving) { const b = e.body.bounds; x0 = Math.min(x0, b.min.x - 160); x1 = Math.max(x1, b.max.x + 160); top = Math.min(top, b.min.y - 80); }
+      const f = frameBox(x0, x1, top, base, Math.min(zmax, base * 1.7)); tx = f.x; tz = f.z; rate = 0.5;
+    } else {
+      // aim framing: sling plus where the shot (or the fort) is
+      let x0 = 1e9, x1 = -1e9, top = GROUND - 420;
+      const shooters = players.filter(p => p.loaded || p.loadT > 0);
+      for (const p of (shooters.length ? shooters : players)) {
+        x0 = Math.min(x0, p.sling.x - 230); top = Math.min(top, p.sling.y - 260);
+        const land = shotLanding(p);
+        x1 = Math.max(x1, land ? Math.max(land.x + 220, p.sling.x + 700) : Math.min(fortX0 + 380, p.sling.x + 1500));
+        if (land) top = Math.min(top, land.top - 80);
+      }
+      const f = frameBox(x0, x1, top, base, Math.min(zmax, base * 2)); tx = f.x; tz = f.z; rate = 0.45;
+      if (pointerOwner) { tx = cam.x; tz = cam.zoom; } // hold still while dragging so the sling doesn't jitter
+    }
+    if (overview) { tx = cam.levelW / 2; tz = base; ty = null; rate = 1.2; }
+    else tz *= userZoom;
+    tz = clamp(tz, base * 0.75, 1.6);
+    cam.zoom += (tz - cam.zoom) * Math.min(1, k * rate);
+    const halfW = W / (2 * cam.zoom);
+    tx = clamp(tx, halfW - 300, Math.max(halfW - 300, level.width + 300 - halfW));
+    cam.x += (tx - cam.x) * Math.min(1, k * rate * 1.3);
+    // vertical: keep the ground low on screen, rise to keep high flyers / focus points in view
+    const groundCam = GROUND - (H * 0.4) / cam.zoom;
+    let want = groundCam;
+    for (const h of flying) want = Math.min(want, h.body.position.y + (H * 0.28) / cam.zoom);
+    if (ty != null) want = Math.min(want, ty + (H * 0.12) / cam.zoom);
+    cam.ty = cam.ty == null ? want : cam.ty + (want - cam.ty) * Math.min(1, k * 1.1);
+    cam.y = cam.ty;
   }
+  function camImpact(x, y) { if (!punch || punch.t <= 0) punch = { x, y, t: 0.4 }; }
 
   // ---------- render ----------
   function render() {

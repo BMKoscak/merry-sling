@@ -1,7 +1,9 @@
 // Unified input: pointer, keyboard (P1 arrows+Space, P2 WASD+F) and up to 4 gamepads.
 const Input = (() => {
   const keys = {}, pressed = {};
-  const pointer = { x: 0, y: 0, down: false, pressed: false, released: false, id: null };
+  const pointer = { x: 0, y: 0, down: false, pressed: false, released: false, id: null, cancel: false };
+  const touches = new Map(); let pinchD = 0;
+  const api = { wheel: 0, pinch: 1 };
   const pads = [{}, {}, {}, {}];
   let padPrev = [{}, {}, {}, {}];
   let lastDevice = 'mouse';
@@ -9,15 +11,24 @@ const Input = (() => {
   addEventListener('keydown', e => {
     if (!keys[e.code]) pressed[e.code] = true;
     keys[e.code] = true; lastDevice = 'keys';
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
   const cv = () => document.getElementById('game');
   function setPos(e) { pointer.x = e.clientX; pointer.y = e.clientY; }
-  addEventListener('pointerdown', e => { if (e.target !== cv()) return; setPos(e); pointer.down = true; pointer.pressed = true; pointer.id = e.pointerId; lastDevice = 'mouse'; Snd.resume(); });
-  addEventListener('pointermove', e => setPos(e));
-  addEventListener('pointerup', e => { setPos(e); if (pointer.down) { pointer.down = false; pointer.released = true; } });
-  addEventListener('pointercancel', () => { pointer.down = false; });
+  const tdist = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  addEventListener('pointerdown', e => {
+    if (e.target !== cv()) return;
+    if (e.pointerType === 'touch') { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touches.size === 2) { pinchD = tdist(); pointer.down = false; pointer.cancel = true; return; } if (touches.size > 2) return; }
+    setPos(e); pointer.down = true; pointer.pressed = true; pointer.id = e.pointerId; lastDevice = 'mouse'; Snd.resume();
+  });
+  addEventListener('pointermove', e => {
+    if (touches.has(e.pointerId)) { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touches.size === 2) { const d = tdist(); if (pinchD > 0) api.pinch *= d / pinchD; pinchD = d; return; } }
+    if (e.pointerId === pointer.id || !pointer.down) setPos(e);
+  });
+  addEventListener('pointerup', e => { const wasPinch = touches.size >= 2; touches.delete(e.pointerId); if (wasPinch) return; if (e.pointerId !== pointer.id) return; setPos(e); if (pointer.down) { pointer.down = false; pointer.released = true; } });
+  addEventListener('pointercancel', e => { touches.delete(e.pointerId); pointer.down = false; });
+  addEventListener('wheel', e => { if (e.target === cv()) { api.wheel += e.deltaY; e.preventDefault(); } }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault());
 
   const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
@@ -30,7 +41,7 @@ const Input = (() => {
       const btn = {};
       g.buttons.forEach((b, j) => btn[j] = b.pressed || b.value > 0.5);
       const dz = v => Math.abs(v) < 0.15 ? 0 : v;
-      pads[i] = { connected: true, btn, lx: dz(g.axes[0] || 0), ly: dz(g.axes[1] || 0), raw: g };
+      pads[i] = { connected: true, btn, lx: dz(g.axes[0] || 0), ly: dz(g.axes[1] || 0), rx: dz(g.axes[2] || 0), ry: dz(g.axes[3] || 0), raw: g };
       if (Object.values(btn).some(Boolean) || Math.abs(pads[i].lx) > 0.3 || Math.abs(pads[i].ly) > 0.3) lastDevice = 'pad';
     }
   }
@@ -42,7 +53,7 @@ const Input = (() => {
     if (va && va.playEffect) va.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 }).catch(() => { });
   }
   function rumbleAll(s, ms) { for (let i = 0; i < 4; i++) if (pads[i].connected) rumble(i, s, ms); }
-  function endFrame() { for (const k in pressed) delete pressed[k]; pointer.pressed = false; pointer.released = false; }
+  function endFrame() { for (const k in pressed) delete pressed[k]; pointer.pressed = false; pointer.released = false; pointer.cancel = false; }
   function connectedCount() { return pads.filter(p => p.connected).length; }
 
   // menu-level helpers (any device)
@@ -68,5 +79,7 @@ const Input = (() => {
     }
     return { dx, dy, ok, back, start };
   }
-  return { keys, pointer, pads, pollPads, padDown, padPressed, keyPressed, rumble, rumbleAll, endFrame, connectedCount, menuNav, get lastDevice() { return lastDevice; } };
+  Object.assign(api, { keys, pointer, pads, pollPads, padDown, padPressed, keyPressed, rumble, rumbleAll, endFrame, connectedCount, menuNav });
+  Object.defineProperty(api, 'lastDevice', { get: () => lastDevice });
+  return api;
 })();
