@@ -177,7 +177,7 @@ const Cutscene = (() => {
   }
   function drawCredits(c, W, H, t) {
     c.save(); c.textAlign = 'center';
-    const lines = ['MERRY SLING!', '', 'A Blind Dragon Studios game', 'Game design & direction — The Benn', 'Art — Nano Banana (Google Flow)', 'Music & SFX — ElevenLabs', 'Physics — Rapier', '', 'THANK YOU FOR PLAYING!', 'Merry Christmas ★'];
+    const lines = ['MERRY SLING!', '', 'A Blind Dragon Studios game', 'Game design & direction — The Benn', 'Art — Nano Banana 3 (Google DeepMind)', 'Music & SFX — ElevenLabs', 'Physics — Rapier', '', 'THANK YOU FOR PLAYING!', 'Merry Christmas ★'];
     lines.forEach((l, i) => {
       const y = H * 0.85 - t * 70 + i * 54;
       c.font = i === 0 || i === 8 ? `${Math.round(H * 0.07)}px "Lilita One", Impact` : `900 ${Math.round(H * 0.032)}px Nunito`;

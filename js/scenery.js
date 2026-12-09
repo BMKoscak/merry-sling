@@ -1,9 +1,8 @@
-// 2.5D living scenery. Each world is built from painted layers placed at real depths behind the
-// gameplay plane. A layer at depth d is drawn at scale zoom/d and slides with the camera by 1/d, so
-// distant houses are small and slow, near trees are big and fast — proportions come out right on
-// their own. On top: fog by depth, soft depth of field, swaying trees, chimney smoke, flickering
-// windows, twinkling lights, townsfolk and animals going about their evening, and a world that
-// reacts to the game (blasts shake trees loose of snow, villagers flee or cheer, lights stutter).
+// 2.5D living scenery (Nano Banana 3 overhaul). Each world is built from painted layers placed at real
+// depths behind the gameplay plane. A layer at depth d is drawn at scale zoom/d and slides with the
+// camera by 1/d, over painted Nano Banana 3 perspective midground terrain strips (no flat vector bands),
+// atmospheric mist ribbons, grounded contact shadows & lantern floor pools, swaying trees, chimney smoke,
+// flickering windows, townsfolk and animals, and dynamic reactions to gameplay explosions.
 const Scenery = (() => {
   const TAU = Math.PI * 2;
   let man = null;                 // manifest: sprite meta per key
@@ -20,47 +19,51 @@ const Scenery = (() => {
   // ---------- world definitions (heights in world units; Santa is ~60) ----------
   const WORLDS = {
     village: {
-      sky: 'village_sky', far: 'village_far', farD: 14, farShow: 0.4, hor: 0.6, ground: ['#f3f8ff', '#b9cbe6'], fog: [120, 150, 205], fogK: 0.32,
+      sky: 'village_sky', far: 'village_far', farD: 13, farShow: 0.45, mid: 'mid_village', stage: 'stage_village',
+      hor: 0.58, ground: ['#e4eefc', '#9eb6db'], fog: [118, 152, 210], fogK: 0.28, shadow: [14, 28, 68], mist: [195, 222, 255, 0.14],
       layers: [
-        { d: 5, cell: 210, fill: 0.95, items: [['village_house', 520, 6, 2], ['village_prop', 520, [0, 1, 2, 3]]] },
-        { d: 3, cell: 300, fill: 0.85, items: [['village_house', 540, 6, 3], ['village_prop', 600, [0, 1, 2, 3], 2], ['village_prop', 520, [4]], ['village_prop', 230, [5]]] },
-        { d: 2, cell: 360, fill: 0.6, items: [['village_prop', 680, [0, 1, 2, 3], 3], ['village_prop', 250, [5]], ['village_prop', 110, [6, 7, 8]]] },
-        { d: 1.35, cell: 520, fill: 0.6, items: [['village_prop', 820, [0, 1, 2, 3, 4], 2], ['village_prop', 150, [6, 8]], ['village_prop', 280, [5]], ['village_prop', 120, [7]]], dim: 0.88 },
+        { d: 5.2, cell: 230, fill: 0.92, items: [['village_house', 530, 6, 2], ['village_prop', 520, [0, 1, 2, 3]]] },
+        { d: 3.1, cell: 320, fill: 0.82, items: [['village_house', 550, 6, 2.6], ['village_prop', 610, [0, 1, 2, 3], 2], ['village_prop', 530, [4]], ['village_prop', 240, [5]]] },
+        { d: 2.05, cell: 390, fill: 0.56, items: [['village_prop', 670, [0, 1, 2, 3], 2.5], ['village_prop', 255, [5]], ['village_prop', 120, [6, 7, 8]]] },
+        { d: 1.38, cell: 580, fill: 0.48, items: [['village_prop', 800, [0, 1, 2, 3, 4], 1.6], ['village_prop', 155, [6, 8]], ['village_prop', 275, [5]], ['village_prop', 125, [7]]], dim: 0.92 },
       ],
-      walkers: { layers: [3, 2, 1.35, 1.35], n: 14, kinds: [['village_npc', [0, 1], 80], ['village_npc', [2], 72], ['village_npc', [3, 4], 125], ['village_npc', [5], 130], ['village_npc', [6], 90], ['village_npc', [7], 52], ['village_npc', [8], 105, 'static']] },
-      fly: ['extra_fly', [0, 1, 2, 3, 4]], aurora: true, stars: true,
+      walkers: { layers: [3.1, 2.05, 1.38, 1.38], n: 14, kinds: [['village_npc', [0, 1], 80], ['village_npc', [2], 72], ['village_npc', [3, 4], 125], ['village_npc', [5], 130], ['village_npc', [6], 90], ['village_npc', [7], 52], ['village_npc', [8], 105, 'static']] },
+      fly: ['extra_fly', [0, 1, 2, 3, 4]], aurora: true, stars: true, fgPine: true,
     },
     workshop: {
-      sky: 'workshop_wall', indoor: true, wallD: 4.2, wallH: 2900, hor: 0.6, ground: ['#a8642e', '#4a2410'], fog: [120, 60, 25], fogK: 0.2,
+      sky: 'workshop_wall', indoor: true, wallD: 3.8, wallH: 2550, mid: 'mid_workshop', stage: 'stage_workshop',
+      hor: 0.58, ground: ['#9c5b28', '#46210d'], fog: [110, 56, 22], fogK: 0.16, shadow: [28, 11, 3], mist: [255, 195, 115, 0.11],
       layers: [
-        { d: 3.2, cell: 300, fill: 0.95, items: [['workshop_prop', 640, [0], 3], ['workshop_prop', 520, [1]], ['workshop_prop', 520, [2], 2], ['workshop_prop', 300, [5]]] },
-        { d: 2.1, cell: 330, fill: 0.7, items: [['workshop_prop', 240, [3], 2], ['workshop_prop', 220, [6]], ['workshop_prop', 200, [7]], ['workshop_prop', 200, [4, 8], 2], ['workshop_prop', 220, [9]]] },
-        { d: 1.4, cell: 650, fill: 0.4, items: [['workshop_prop', 200, [7, 8]]], dim: 0.85 },
+        { d: 3.35, cell: 380, fill: 0.85, items: [['workshop_prop', 620, [0], 2.4], ['workshop_prop', 760, [1], 0, 'center'], ['workshop_prop', 510, [2], 1.4], ['workshop_prop', 340, [5]]] },
+        { d: 2.25, cell: 420, fill: 0.62, items: [['workshop_prop', 235, [3], 1.3], ['workshop_prop', 215, [6]], ['workshop_prop', 200, [7]], ['workshop_prop', 210, [4, 8], 1.8], ['workshop_prop', 230, [9]]] },
+        { d: 1.45, cell: 760, fill: 0.34, items: [['workshop_prop', 195, [7, 6]]], dim: 0.9 },
       ],
-      walkers: { layers: [2.1, 1.4, 1.4], n: 11, kinds: [['workshop_npc', [0, 1, 4, 5], 80, 'work'], ['workshop_npc', [2, 3], 80], ['workshop_npc', [6], 70], ['workshop_npc', [7], 50, 'static'], ['workshop_npc', [8], 55]] },
-      motes: true,
+      walkers: { layers: [2.25, 1.45, 1.45], n: 11, kinds: [['workshop_npc', [0, 1, 4, 5], 80, 'work'], ['workshop_npc', [2, 3], 80], ['workshop_npc', [6], 70], ['workshop_npc', [7], 50, 'static'], ['workshop_npc', [8], 55]] },
+      motes: true, rays: [255, 196, 110, 0.085],
     },
     forest: {
-      sky: 'forest_sky', far: 'forest_far', farD: 14, farShow: 0.5, hor: 0.6, ground: ['#eef6ff', '#a9c3e3'], fog: [70, 120, 170], fogK: 0.36,
+      sky: 'forest_sky', far: 'forest_far', farD: 13, farShow: 0.78, mid: 'mid_forest', stage: 'stage_forest',
+      hor: 0.58, ground: ['#d4ebfa', '#84aed4'], fog: [54, 112, 162], fogK: 0.30, shadow: [8, 30, 58], mist: [130, 240, 220, 0.14],
       layers: [
-        { d: 5, cell: 130, fill: 1, items: [['forest_prop', 560, [0, 1, 2, 3, 4, 6]]] },
-        { d: 3, cell: 190, fill: 0.95, items: [['forest_prop', 660, [0, 1, 2, 3, 4, 6], 4], ['forest_prop', 150, [5, 7]]] },
-        { d: 2, cell: 320, fill: 0.7, items: [['forest_prop', 760, [0, 1, 2, 3, 4, 6], 3], ['forest_prop', 130, [5, 7, 9]], ['forest_prop', 200, [8]]] },
-        { d: 1.35, cell: 560, fill: 0.6, items: [['forest_prop', 900, [0, 1, 2, 3, 4, 6], 2], ['forest_prop', 150, [5, 7, 9]], ['forest_prop', 230, [8]]], dim: 0.86 },
+        { d: 5.2, cell: 165, fill: 0.92, items: [['forest_prop', 570, [0, 1, 2, 3, 4, 6]]] },
+        { d: 3.15, cell: 235, fill: 0.85, items: [['forest_prop', 670, [0, 1, 2, 3, 4, 6], 4], ['forest_prop', 155, [5, 7]]] },
+        { d: 2.05, cell: 370, fill: 0.62, items: [['forest_prop', 770, [0, 1, 2, 3, 4, 6], 3], ['forest_prop', 140, [5, 7, 9], 1.5], ['forest_prop', 210, [8], 0.35]] },
+        { d: 1.38, cell: 620, fill: 0.50, items: [['forest_prop', 890, [0, 1, 2, 3, 4, 6], 1.8], ['forest_prop', 155, [5, 7, 9]]], dim: 0.9 },
       ],
-      walkers: { layers: [3, 2, 1.35], n: 10, kinds: [['forest_npc', [0], 130], ['forest_npc', [1], 66], ['forest_npc', [2], 80, 'static'], ['forest_npc', [3], 42], ['forest_npc', [4], 76], ['forest_npc', [5], 140], ['forest_npc', [6], 88], ['forest_npc', [7], 165], ['forest_npc', [8], 38]] },
-      fly: ['extra_fly', [1, 2, 3]], aurora: true, stars: true,
+      walkers: { layers: [3.15, 2.05, 1.38], n: 10, kinds: [['forest_npc', [0], 130], ['forest_npc', [1], 66], ['forest_npc', [2], 80, 'static'], ['forest_npc', [3], 42], ['forest_npc', [4], 76], ['forest_npc', [5], 140], ['forest_npc', [6], 88], ['forest_npc', [7], 165], ['forest_npc', [8], 38]] },
+      fly: ['extra_fly', [1, 2, 3]], aurora: true, stars: true, fgPine: true, rays: [110, 255, 205, 0.06],
     },
     square: {
-      sky: 'square_sky', skyDim: 0.22, far: 'square_far', farD: 14, farShow: 0.55, hor: 0.6, ground: ['#eef2fb', '#8a86a3'], fog: [150, 110, 170], fogK: 0.3,
+      sky: 'square_sky', skyDim: 0.16, far: 'square_far', farD: 13, farShow: 0.76, mid: 'mid_square', stage: 'stage_square',
+      hor: 0.58, ground: ['#e3dff2', '#7e7699'], fog: [138, 102, 162], fogK: 0.26, shadow: [24, 16, 46], mist: [245, 195, 220, 0.12],
       layers: [
-        { d: 5, cell: 250, fill: 1, items: [['square_house', 640, 6]] },
-        { d: 3, cell: 320, fill: 0.95, items: [['square_house', 680, 6, 3], ['square_tree', 1300, [0], 0, 'center'], ['square_prop', 240, [0]], ['square_prop', 260, [1, 6]]] },
-        { d: 2, cell: 360, fill: 0.65, items: [['square_prop', 260, [0], 2], ['square_prop', 230, [1, 6]], ['square_prop', 90, [2, 3, 8]], ['square_prop', 240, [4]], ['square_prop', 120, [5, 7]]] },
-        { d: 1.35, cell: 480, fill: 0.6, items: [['square_prop', 300, [0], 2], ['square_prop', 120, [2, 3, 8]], ['square_prop', 280, [1, 6]]], dim: 0.9 },
+        { d: 5.1, cell: 260, fill: 0.96, items: [['square_house', 640, 6]] },
+        { d: 3.1, cell: 330, fill: 0.92, items: [['square_house', 680, 6, 3], ['square_tree', 1320, [0], 0, 'center'], ['square_prop', 245, [0]], ['square_prop', 265, [1, 6]]] },
+        { d: 2.05, cell: 380, fill: 0.62, items: [['square_prop', 260, [0], 1.8], ['square_prop', 235, [1, 6]], ['square_prop', 95, [2, 3, 8]], ['square_prop', 240, [4]], ['square_prop', 125, [5, 7]]] },
+        { d: 1.38, cell: 530, fill: 0.52, items: [['square_prop', 295, [0], 1.6], ['square_prop', 120, [2, 3, 8]], ['square_prop', 275, [1, 6]]], dim: 0.92 },
       ],
-      walkers: { layers: [3, 2, 1.35, 1.35], n: 18, kinds: [['square_npc', [0], 110, 'static'], ['square_npc', [1, 4, 7], 70], ['square_npc', [2], 112], ['square_npc', [3], 112, 'static'], ['square_npc', [5], 100], ['square_npc', [6], 110, 'static'], ['square_npc', [8], 32]] },
-      fly: ['extra_fly', [0, 4, 5, 6]], fireworks: true, stars: true,
+      walkers: { layers: [3.1, 2.05, 1.38, 1.38], n: 18, kinds: [['square_npc', [0], 110, 'static'], ['square_npc', [1, 4, 7], 70], ['square_npc', [2], 112], ['square_npc', [3], 112, 'static'], ['square_npc', [5], 100], ['square_npc', [6], 110, 'static'], ['square_npc', [8], 32]] },
+      fly: ['extra_fly', [0, 4, 5, 6]], fireworks: true, stars: true, fgPine: true, rays: [255, 195, 130, 0.065],
     },
   };
 
@@ -69,7 +72,7 @@ const Scenery = (() => {
     try { const r = await fetch('assets/img/scn/manifest.json'); if (r.ok) man = await r.json(); } catch (e) { }
     return man;
   }
-  function imgList() { // asset table for the loader
+  function imgList() {
     const out = {};
     if (!man) return out;
     for (const k of Object.keys(man.sprites)) out['scn_' + k] = 'scn/' + k + '.webp';
@@ -83,10 +86,10 @@ const Scenery = (() => {
   function variant(key, d, px, dim = 1) {
     const im = spr(key); if (!im) return null;
     const bucket = Math.max(24, Math.min(im.height, Math.ceil(px / 24) * 24));
-    const ck = key + '|' + d + '|' + bucket + '|' + dim;
+    const ck = world + '|' + key + '|' + d + '|' + bucket + '|' + dim;
     let v = cache.get(ck); if (v) return v;
     const s = bucket / im.height, w = Math.max(2, Math.round(im.width * s)), h = bucket;
-    const blur = d >= 5 ? 1.2 : d <= 1.6 ? 0.9 : 0;
+    const blur = d >= 5 ? 1.0 : d <= 1.5 ? 0.55 : 0;
     const pad = Math.ceil(blur * 3);
     const cv = document.createElement('canvas'); cv.width = w + pad * 2; cv.height = h + pad * 2;
     const x = cv.getContext('2d');
@@ -95,12 +98,12 @@ const Scenery = (() => {
     const f = fogAmt(d);
     x.globalCompositeOperation = 'source-atop';
     if (f > 0) { x.fillStyle = `rgba(${cfg.fog[0]},${cfg.fog[1]},${cfg.fog[2]},${f})`; x.fillRect(0, 0, cv.width, cv.height); }
-    if (dim < 1) { x.fillStyle = `rgba(0,0,10,${1 - dim})`; x.fillRect(0, 0, cv.width, cv.height); }
+    if (dim < 1) { x.fillStyle = `rgba(6,10,24,${1 - dim})`; x.fillRect(0, 0, cv.width, cv.height); }
     v = { cv, pad, w, h }; cache.set(ck, v);
-    if (cache.size > 600) cache.delete(cache.keys().next().value);
+    if (cache.size > 650) cache.delete(cache.keys().next().value);
     return v;
   }
-  const fogAmt = d => Math.min(0.75, Math.max(0, (1 - Math.exp(-(d - 1) * 0.22)) * (cfg.fogK / 0.3) * 0.62));
+  const fogAmt = d => Math.min(0.68, Math.max(0, (1 - Math.exp(-(d - 1) * 0.2)) * (cfg.fogK / 0.3) * 0.56));
 
   // window / light glow masks, computed once per sprite from its warm bright pixels
   function glow(key) {
@@ -113,8 +116,11 @@ const Scenery = (() => {
       const d = x.getImageData(0, 0, w, h), p = d.data; let n = 0;
       for (let i = 0; i < p.length; i += 4) {
         const r = p[i], gg = p[i + 1], b = p[i + 2], a = p[i + 3];
-        const warm = a > 200 && r > 205 && gg > 150 && b < 150 && r - b > 90;
-        if (warm) { n++; p[i] = 255; p[i + 1] = Math.min(255, gg + 30); p[i + 2] = 120; p[i + 3] = 255; } else p[i + 3] = 0;
+        const warm = a > 190 && r > 205 && gg > 145 && b < 155 && r - b > 80;
+        const cyan = a > 190 && b > 205 && gg > 175 && r < 145;
+        if (warm) { n++; p[i] = 255; p[i + 1] = Math.min(255, gg + 30); p[i + 2] = 115; p[i + 3] = 255; }
+        else if (cyan) { n++; p[i] = 110; p[i + 1] = 235; p[i + 2] = 255; p[i + 3] = 255; }
+        else p[i + 3] = 0;
       }
       if (n > 8) {
         x.putImageData(d, 0, 0);
@@ -135,9 +141,10 @@ const Scenery = (() => {
   // camera model: the gameplay ground (d=1) sits where the game puts it; the horizon sits above it.
   function frame(Wd, H, cam) {
     const zoom = cam.zoom, base = cam.baseZoom || zoom;
-    const gY = (Game.GROUND - cam.y) * zoom + H / 2;
-    const E = H * (1 - cfg.hor) * 0.95 * (zoom / base);
-    const drift = Math.sin(t * 0.11) * 46 + Math.sin(t * 0.27 + 1) * 18; // slow handheld orbit around the action
+    const rawGy = (Game.GROUND - cam.y) * zoom + H / 2;
+    const gY = (typeof Game !== 'undefined' && !Game.level) ? Math.max(H * 0.91, rawGy) : rawGy;
+    const E = H * (1 - cfg.hor) * 0.96 * (zoom / base);
+    const drift = Math.sin(t * 0.11) * 38 + Math.sin(t * 0.27 + 1) * 14;
     return { Wd, H, zoom, gY, E, hY: gY - E, cx: cam.x, drift };
   }
   const groundY = (v, d) => v.hY + v.E / d;
@@ -149,9 +156,7 @@ const Scenery = (() => {
     if (!cfg) return;
     t += dt; flick = Math.max(0, flick - dt * 1.6);
     const v = view;
-    // spring-damped sway impulses
     for (const L of layers) for (const [k, s] of L.sway) { s.v += (-s.a * 40 - s.v * 4.5) * dt; s.a += s.v * dt; if (Math.abs(s.a) < 1e-4 && Math.abs(s.v) < 1e-4) L.sway.delete(k); }
-    // walkers
     if (v && cfg.walkers) {
       const want = lite ? Math.ceil(cfg.walkers.n / 2) : cfg.walkers.n;
       while (walkers.length < want) spawnWalker(v, walkers.length < want * 0.6);
@@ -168,7 +173,6 @@ const Scenery = (() => {
       const half = v.Wd / 2;
       walkers = walkers.filter(w => { const s = sx(v, w.x, w.d); return s > -half * 0.6 && s < v.Wd + half * 0.6; });
     }
-    // flyers across the sky
     if (cfg.fly && (nextFly -= dt) < 0 && v) {
       const [sheet, idx] = cfg.fly, i = pick(idx, Math.random()), dir = Math.random() < 0.5 ? 1 : -1;
       flyers.push({ k: sheet + '_' + i, dir, x: dir > 0 ? -0.15 : 1.15, y: 0.08 + Math.random() * 0.22, sp: 0.03 + Math.random() * 0.04, h: i === 0 ? 0.06 : i === 4 ? 0.1 : i === 5 ? 0.045 : 0.05, ph: Math.random() * TAU, rise: i === 5 || i === 4 });
@@ -176,7 +180,6 @@ const Scenery = (() => {
     }
     for (const f of flyers) { f.x += f.dir * f.sp * dt; f.ph += dt; if (f.rise) f.y -= dt * 0.006; }
     flyers = flyers.filter(f => f.x > -0.3 && f.x < 1.3);
-    // particles (snow clumps, roof puffs)
     for (const p of parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     parts = parts.filter(p => p.t < p.life);
     for (const s of smoke) { s.t += dt; s.y -= dt * (18 + s.t * 6); s.x += dt * (10 + Math.sin(t * 0.3) * 8) * s.wind; }
@@ -185,7 +188,7 @@ const Scenery = (() => {
 
   function spawnWalker(v, anywhere) {
     const W = cfg.walkers, d = pick(W.layers, Math.random()), kind = pick(W.kinds, Math.random());
-    const [sheet, idx, h0, mode = 'walk'] = kind, i = pick(idx, Math.random()), h = h0 * 1.25;
+    const [sheet, idx, h0, mode = 'walk'] = kind, i = pick(idx, Math.random()), h = h0 * 1.22;
     const halfW = v.Wd / 2 * d / v.zoom, cx = v.cx - v.drift * (d - 1);
     const dir = Math.random() < 0.5 ? 1 : -1;
     const x = anywhere || mode !== 'walk' ? cx + (Math.random() * 2 - 1) * halfW * 0.95 : cx - dir * halfW * 1.15;
@@ -195,11 +198,11 @@ const Scenery = (() => {
   // ---------- reactions from gameplay ----------
   function react(wx, wy, power = 1) {
     if (!cfg || !view) return;
-    const v = view, ex = (wx - v.cx) * v.zoom + v.Wd / 2, R = v.Wd * 0.28 * Math.min(2, power);
+    const v = view, ex = (wx - v.cx) * v.zoom + v.Wd / 2, R = v.Wd * 0.3 * Math.min(2, power);
     flick = Math.min(1, flick + 0.5 * power);
     for (const L of layers) {
       const strength = power * 1.6 / L.d;
-      eachItem(v, L, (it, x, gy, s) => {
+      eachItem(v, L, (it, x) => {
         const dist = Math.abs(x - ex); if (dist > R) return;
         const k = (1 - dist / R) * strength;
         let sw = L.sway.get(it.key); if (!sw) { sw = { a: 0, v: 0 }; L.sway.set(it.key, sw); }
@@ -218,33 +221,50 @@ const Scenery = (() => {
 
   // ---------- layer items (infinite, hashed) ----------
   function eachItem(v, L, fn) {
-    const halfW = v.Wd / 2 * L.d / v.zoom, c0 = v.cx - v.drift * (L.d - 1) * 0 - halfW * 1.25, c1 = v.cx + halfW * 1.25;
+    const halfW = v.Wd / 2 * L.d / v.zoom, c0 = v.cx - halfW * 1.28, c1 = v.cx + halfW * 1.28;
     const i0 = Math.floor(c0 / L.cell), i1 = Math.ceil(c1 / L.cell);
     const gy = groundY(v, L.d), s = scale(v, L.d);
     for (let i = i0; i <= i1; i++) {
       const r0 = hash(i, L.id * 31 + 7); if (r0 > L.fill) continue;
-      // choose an item type (weighted by the 4th element)
-      let tot = 0; for (const it of L.items) tot += it[3] ?? 1;
+      let tot = 0; for (const it of L.items) tot += (it[4] === 'center' ? 0 : (it[3] ?? 1));
+      if (tot <= 0) continue;
       let r1 = hash(i, L.id * 31 + 11) * tot, choice = L.items[0];
-      for (const it of L.items) { r1 -= it[3] ?? 1; if (r1 <= 0) { choice = it; break; } }
+      for (const it of L.items) { if (it[4] === 'center') continue; r1 -= it[3] ?? 1; if (r1 <= 0) { choice = it; break; } }
       const [sheet, hh, idx, , flag] = choice;
       if (flag === 'center') continue;
       const list = typeof idx === 'number' ? [...Array(idx).keys()] : idx;
       const k = sheet + '_' + pick(list, hash(i, L.id * 31 + 13));
       const m = meta(k); if (!m) continue;
-      const hmul = 0.85 + hash(i, L.id * 31 + 17) * 0.3;
-      const wx = (i + 0.2 + hash(i, L.id * 31 + 19) * 0.6) * L.cell;
+      const isTree = (/^village_prop_[0-4]$/.test(k) || /^forest_prop_[0-46]$/.test(k));
+      const hmul = isTree ? (0.74 + hash(i, L.id * 31 + 17) * 0.52) : (0.86 + hash(i, L.id * 31 + 17) * 0.28);
+      const wx = (i + 0.14 + hash(i, L.id * 31 + 19) * 0.72) * L.cell;
+      // Leave breathing room around the central focal monument (giant Christmas tree or grand workshop hearth)
+      const centerW = (lastCam ? lastCam.levelW || 3000 : 3000) * 0.54;
+      if (L.items.some(x => x[4] === 'center') && Math.abs(wx - centerW) < 230) continue;
       const h = hh * hmul, w = h * m.w / m.h;
-      // keep tall scenery on the near layers out from behind the forts so the action stays readable
-      if (clear && L.d <= 2.1 && h > 260) { const a = sx(v, wx - w / 2, L.d), b = sx(v, wx + w / 2, L.d); if (b > sx(v, clear[0], 1) && a < sx(v, clear[1], 1)) continue; }
-      fn({ key: L.id + ':' + i, k, wx, h, w, m, flip: hash(i, L.id * 31 + 23) < 0.5 && !m.noflip, tree: (/^village_prop_[0-4]$/.test(k) || /^forest_prop_[0-46]$/.test(k)), house: /house/.test(k), lamp: m.lamp }, sx(v, wx, L.d), gy, s);
+      // Keep tall scenery on near layers out from behind the forts so gameplay silhouettes stay razor-clear
+      if (clear && L.d <= 2.15 && h > 250) { const a = sx(v, wx - w / 2, L.d), b = sx(v, wx + w / 2, L.d); if (b > sx(v, clear[0], 1) && a < sx(v, clear[1], 1)) continue; }
+      const jitterY = isTree ? (hash(i, L.id * 31 + 29) - 0.5) * 14 * s : 0;
+      fn({ key: L.id + ':' + i, k, wx, h, w, m, flip: hash(i, L.id * 31 + 23) < 0.5 && !m.noflip, tree: isTree, house: /house/.test(k), lamp: m.lamp, stall: /square_prop_[16]/.test(k) }, sx(v, wx, L.d), gy + jitterY, s);
     }
-    // centrepiece (town tree): fixed at the level centre
+    // centrepiece (town giant Christmas tree or grand workshop stone hearth)
     for (const it of L.items) if (it[4] === 'center') {
       const k = it[0] + '_' + it[2][0], m = meta(k); if (!m) continue;
-      const wx = (lastCam ? lastCam.levelW || 3000 : 3000) * 0.55, h = it[1], w = h * m.w / m.h;
-      fn({ key: L.id + ':c', k, wx, h, w, m, flip: false, tree: false, centre: true }, sx(v, wx, L.d), gy, s);
+      const wx = (lastCam ? lastCam.levelW || 3000 : 3000) * 0.54, h = it[1], w = h * m.w / m.h;
+      fn({ key: L.id + ':c', k, wx, h, w, m, flip: false, tree: false, centre: true, hearth: k === 'workshop_prop_1' }, sx(v, wx, L.d), gy, s);
     }
+  }
+
+  // ---------- seamless horizontal strip tiler ----------
+  function tileStrip(c, im, xOrigin, yTop, tileW, tileH, Wd, alpha = 1) {
+    if (!im || tileW < 4) return;
+    let startX = ((xOrigin % tileW) + tileW) % tileW - tileW;
+    c.save();
+    if (alpha < 1) c.globalAlpha *= alpha;
+    for (let x = startX; x < Wd + 2; x += tileW) {
+      c.drawImage(im, x, yTop, tileW + 1.2, tileH);
+    }
+    c.restore();
   }
 
   // ---------- drawing ----------
@@ -252,69 +272,153 @@ const Scenery = (() => {
     if (w && w !== world) setWorld(w);
     if (!cfg) return;
     lastCam = cam; const v = view = frame(Wd, H, cam);
-    // sky / back wall
     const sky = spr(cfg.sky);
     if (sky && cfg.indoor) {
-      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120804'); g.addColorStop(0.5, '#2a140a'); g.addColorStop(1, '#3a1d0c');
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120703'); g.addColorStop(0.55, '#2b1409'); g.addColorStop(1, '#43200e');
       c.fillStyle = g; c.fillRect(0, 0, Wd, H);
-      const d = cfg.wallD, h = cfg.wallH * scale(v, d), w = h * sky.width / sky.height, base = groundY(v, d) + 2;
-      const x0 = sx(v, (cam.levelW || 3000) / 2, d) - w / 2;
-      for (let k = -3; k <= 3; k++) {
-        const x = x0 + k * w; if (x > Wd || x + w < 0) continue;
-        c.save(); if (k % 2) { c.translate(x + w / 2, 0); c.scale(-1, 1); c.translate(-(x + w / 2), 0); }
-        c.drawImage(sky, x, base - h, w, h); c.restore();
-      }
-      // rafters fading into the dark above the wall
-      const rg = c.createLinearGradient(0, base - h - 40, 0, base - h + h * 0.25); rg.addColorStop(0, 'rgba(18,8,4,1)'); rg.addColorStop(1, 'rgba(18,8,4,0)');
-      c.fillStyle = rg; c.fillRect(0, 0, Wd, base - h + h * 0.25);
-      c.fillStyle = '#1a0c05'; c.fillRect(0, 0, Wd, Math.max(0, base - h - 38));
-      for (let i = -2; i < 12; i++) { const bx = sx(v, i * 520, 1.6); c.fillStyle = 'rgba(46,22,10,.95)'; c.fillRect(bx - 18 * v.zoom * 2, 0, 36 * v.zoom * 2, base - h + 10); }
-      if (base < H) { c.fillStyle = cfg.ground[1]; c.fillRect(0, base, Wd, H - base); }
+      const d = cfg.wallD, h = cfg.wallH * scale(v, d), tileW = h * sky.width / sky.height;
+      const base = groundY(v, cfg.layers[0].d) + h * 0.09;
+      const x0 = sx(v, (cam.levelW || 3000) / 2, d) - tileW / 2;
+      // Seamless Nano Banana 3 workshop wall tiling (zero mirror seams!)
+      tileStrip(c, sky, x0, base - h, tileW, h, Wd, 1);
+      // Warm rafters vignette above wall
+      const rg = c.createLinearGradient(0, Math.max(0, base - h - 30), 0, base - h + h * 0.22);
+      rg.addColorStop(0, 'rgba(16,7,3,0.96)'); rg.addColorStop(1, 'rgba(16,7,3,0)');
+      c.fillStyle = rg; c.fillRect(0, 0, Wd, Math.max(0, base - h + h * 0.22));
+      if (base - h > 0) { c.fillStyle = '#140803'; c.fillRect(0, 0, Wd, base - h + 2); }
+      if (base < H) { c.fillStyle = cfg.ground[1]; c.fillRect(0, base - 2, Wd, H - base + 4); }
     } else if (sky) {
-      const bottom = cfg.indoor ? groundY(v, cfg.layers[0].d) + 4 : v.hY + H * 0.12;
-      const s = Math.max(Wd * 1.12 / sky.width, bottom / sky.height), w = sky.width * s, h = sky.height * s;
-      const px = -(v.cx - (cam.levelW || 3000) / 2) * v.zoom * (cfg.indoor ? 0.08 : 0.02) + v.drift * v.zoom * (cfg.indoor ? 0.6 : 0.1);
-      c.drawImage(sky, (Wd - w) / 2 + px, bottom - h, w, h);
-      if (cfg.skyDim) { c.fillStyle = `rgba(30,10,50,${cfg.skyDim})`; c.fillRect(0, 0, Wd, bottom); }
-      if (bottom < H) { c.fillStyle = cfg.ground[1]; c.fillRect(0, bottom, Wd, H - bottom); }
+      const bottom = v.hY + H * 0.16;
+      const s = Math.max(Wd * 1.12 / sky.width, bottom / sky.height), sw = sky.width * s, sh = sky.height * s;
+      const px = -(v.cx - (cam.levelW || 3000) / 2) * v.zoom * 0.02 + v.drift * v.zoom * 0.1;
+      c.drawImage(sky, (Wd - sw) / 2 + px, bottom - sh, sw, sh);
+      if (cfg.skyDim) { c.fillStyle = `rgba(28,10,48,${cfg.skyDim})`; c.fillRect(0, 0, Wd, bottom); }
+      if (bottom < H) {
+        const bg = c.createLinearGradient(0, v.hY - 10, 0, H);
+        bg.addColorStop(0, `rgb(${cfg.fog[0]},${cfg.fog[1]},${cfg.fog[2]})`);
+        bg.addColorStop(0.28, cfg.ground[0]);
+        bg.addColorStop(1, cfg.ground[1]);
+        c.fillStyle = bg; c.fillRect(0, v.hY - 4, Wd, H - v.hY + 6);
+      }
     }
     return v;
+  }
+
+  function drawAtmosphereRays(c, v) {
+    if (!cfg.rays) return;
+    const [r, g, b, a0] = cfg.rays;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 4; i++) {
+      const phase = t * 0.18 + i * 1.7;
+      const xTop = v.Wd * (0.16 + i * 0.24) + Math.sin(phase) * 45;
+      const wTop = v.Wd * 0.07, wBot = v.Wd * 0.19;
+      const alpha = a0 * (0.65 + 0.35 * Math.sin(t * 0.55 + i * 2.1));
+      const gr = c.createLinearGradient(xTop, 0, xTop + v.Wd * 0.12, v.gY);
+      gr.addColorStop(0, `rgba(${r},${g},${b},0)`);
+      gr.addColorStop(0.25, `rgba(${r},${g},${b},${alpha.toFixed(4)})`);
+      gr.addColorStop(0.85, `rgba(${r},${g},${b},${(alpha * 0.45).toFixed(4)})`);
+      gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      c.fillStyle = gr;
+      c.beginPath();
+      c.moveTo(xTop - wTop / 2, 0);
+      c.lineTo(xTop + wTop / 2, 0);
+      c.lineTo(xTop + v.Wd * 0.14 + wBot / 2, v.gY);
+      c.lineTo(xTop + v.Wd * 0.14 - wBot / 2, v.gY);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+  }
+
+  function drawMistRibbon(c, v, yCenter, bandH, alphaMul = 1, speed = 1) {
+    if (!cfg.mist) return;
+    const [r, g, b, a0] = cfg.mist;
+    const a = a0 * alphaMul;
+    if (a <= 0.004) return;
+    c.save();
+    const gr = c.createLinearGradient(0, yCenter - bandH * 0.55, 0, yCenter + bandH * 0.55);
+    gr.addColorStop(0, `rgba(${r},${g},${b},0)`);
+    gr.addColorStop(0.5, `rgba(${r},${g},${b},${a.toFixed(3)})`);
+    gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    c.fillStyle = gr;
+    c.beginPath();
+    c.moveTo(0, yCenter + bandH * 0.55);
+    for (let x = 0; x <= v.Wd + 40; x += 40) {
+      const wave = Math.sin(x * 0.0045 + t * 0.28 * speed) * bandH * 0.14 + Math.cos(x * 0.009 - t * 0.19 * speed) * bandH * 0.08;
+      c.lineTo(x, yCenter - bandH * 0.42 + wave);
+    }
+    c.lineTo(v.Wd, yCenter + bandH * 0.55);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  function drawMidTerrain(c, v, d, yTop, yBot, fogK) {
+    const midIm = cfg.mid && spr(cfg.mid);
+    const bandH = Math.max(36, yBot - yTop);
+    if (midIm) {
+      const aspect = midIm.width / midIm.height;
+      const tileH = bandH * 1.12;
+      const tileW = Math.max(260, tileH * aspect);
+      const x0 = sx(v, 0, d);
+      tileStrip(c, midIm, x0, yTop, tileW, tileH, v.Wd, 1);
+      if (fogK > 0.02) {
+        const fg = c.createLinearGradient(0, yTop, 0, yTop + tileH * 0.75);
+        fg.addColorStop(0, `rgba(${cfg.fog[0]},${cfg.fog[1]},${cfg.fog[2]},${(fogK * 0.75).toFixed(3)})`);
+        fg.addColorStop(1, `rgba(${cfg.fog[0]},${cfg.fog[1]},${cfg.fog[2]},${(fogK * 0.12).toFixed(3)})`);
+        c.fillStyle = fg; c.fillRect(0, yTop, v.Wd, tileH);
+      }
+    } else {
+      const g = c.createLinearGradient(0, yTop, 0, yBot);
+      g.addColorStop(0, cfg.ground[0]); g.addColorStop(1, cfg.ground[1]);
+      c.fillStyle = g; c.fillRect(0, yTop, v.Wd, bandH);
+    }
   }
 
   function drawFarAndLayers(c) {
     const v = view; if (!v) return;
     const { Wd, H } = v;
-    // far strip (mountains / skyline), mirrored copies if the camera pans past it
+    // 1. Far horizon panorama (mountains / cliffs / European town skyline), seamlessly tiled!
     if (cfg.far && spr(cfg.far)) {
-      const im = spr(cfg.far), m = meta(cfg.far), d = cfg.farD;
-      const w = Wd * 1.35, h = w * im.height / im.width, base = groundY(v, cfg.layers[0].d) + 2;
-      const top = base - h * (cfg.farShow || 0.5) + (v.E / d) * 0.3;
-      const x0 = sx(v, (lastCam.levelW || 3000) / 2, d) - w / 2;
-      for (let k = -1; k <= 1; k++) {
-        const x = x0 + k * w; if (x > Wd || x + w < 0) continue;
-        c.save(); if (k !== 0) { c.translate(x + w / 2, 0); c.scale(-1, 1); c.translate(-(x + w / 2), 0); }
-        c.drawImage(im, x, top, w, h); c.restore();
-      }
+      const im = spr(cfg.far), d = cfg.farD;
+      const tileW = Wd * 1.28, tileH = tileW * im.height / im.width;
+      const base = groundY(v, cfg.layers[0].d) + tileH * 0.12;
+      const top = base - tileH * (cfg.farShow || 0.75);
+      const x0 = sx(v, (lastCam.levelW || 3000) / 2, d) - tileW / 2;
+      tileStrip(c, im, x0, top, tileW, tileH, Wd, 1);
     }
+
+    // 2. Painted Nano Banana 3 perspective midground terrain covering the full plane from horizon to stage!
+    const gyFar = groundY(v, cfg.layers[0].d) - 10;
+    const gyMid = groundY(v, 2.05) - 14;
+    const gyEnd = Math.min(H + 40, v.gY + H * 0.16);
+    if (cfg.indoor) {
+      // Single continuous perspective oak floorboard plane from back wall straight to the stage runner rug!
+      drawMidTerrain(c, v, 2.2, gyFar + 4, v.gY + 18, fogAmt(2.8) * 0.6);
+    } else {
+      drawMidTerrain(c, v, 3.3, gyFar, gyMid + (gyEnd - gyMid) * 0.45, fogAmt(3.6));
+      drawMistRibbon(c, v, gyFar + 14, Math.max(36, v.E * 0.24), 0.95, 0.7);
+      drawMidTerrain(c, v, 1.55, gyMid - 12, gyEnd, fogAmt(1.5) * 0.5);
+    }
+
+    // 3. Depth layers with grounded props, walkers, chimney smoke & snow bursts
     for (let li = 0; li < layers.length; li++) {
       if (lite && li === 0 && layers.length > 3) continue;
-      const L = layers[li], gy = groundY(v, L.d), s = scale(v, L.d), f = fogAmt(L.d);
-      // ground band for this depth: snowfield / floorboards, fogged
-      const g = c.createLinearGradient(0, gy - 6, 0, gy + v.E * 0.6);
-      const mix = (hex, k) => { const n = parseInt(hex.slice(1), 16), r = n >> 16, gg = (n >> 8) & 255, b = n & 255; return `rgb(${lerp(r, cfg.fog[0], k) | 0},${lerp(gg, cfg.fog[1], k) | 0},${lerp(b, cfg.fog[2], k) | 0})`; };
-      g.addColorStop(0, mix(cfg.ground[0], f * (L.dim ? 1.2 : 1))); g.addColorStop(1, mix(cfg.ground[1], f));
-      c.fillStyle = g; c.beginPath(); c.moveTo(0, H);
-      for (let x = 0; x <= Wd + 30; x += 30) { const wx = (x - Wd / 2 - v.drift * v.zoom * (1 - 1 / L.d)) / s + v.cx; c.lineTo(x, gy - (cfg.indoor ? 0 : (Math.sin(wx * 0.006 + L.id) * 6 + Math.sin(wx * 0.021) * 3) * s * 3)); }
-      c.lineTo(Wd, H); c.fill();
-      if (cfg.indoor) { c.fillStyle = `rgba(30,12,4,${0.35 - f * 0.2})`; c.fillRect(0, gy - 2, Wd, 3); }
-      // items, back to front within the layer
+      const L = layers[li];
       eachItem(v, L, (it, x, gyy, ss) => drawItem(c, v, L, it, x, gyy, ss));
-      // walkers on this layer
       for (const w of walkers) if (w.d === L.d) drawWalker(c, v, L, w);
-      // particles on this layer
       for (const p of parts) if (p.d === L.d) drawPart(c, v, p);
+      if (li === 1) drawMistRibbon(c, v, groundY(v, L.d) + 8, Math.max(34, v.E * 0.22), 0.75, 1.1);
     }
     for (const sm of smoke) drawSmoke(c, v, sm);
+    drawAtmosphereRays(c, v);
+
+    // Subtle depth shadow dip right behind the gameplay stage crest so the foreground stage pops cleanly!
+    const lip = c.createLinearGradient(0, v.gY - 34 * (v.zoom / (lastCam.baseZoom || v.zoom)), 0, v.gY + 8);
+    lip.addColorStop(0, 'rgba(0,0,0,0)');
+    lip.addColorStop(1, cfg.indoor ? 'rgba(20,8,2,0.28)' : 'rgba(8,18,46,0.22)');
+    c.fillStyle = lip;
+    c.fillRect(0, v.gY - 40, Wd, 52);
   }
 
   function drawItem(c, v, L, it, x, gy, s) {
@@ -323,17 +427,45 @@ const Scenery = (() => {
     const sw = L.sway.get(it.key), base = it.tree ? Math.sin(t * 1.1 + x * 0.01) * 0.012 : 0;
     const ang = base + (sw ? sw.a * 0.08 : 0);
     const w = it.w * s, h = px, pad = vr.pad * h / vr.h;
-    c.save(); c.translate(x, gy + h * (it.m.foot || 0)); if (ang) c.rotate(ang); if (it.flip) c.scale(-1, 1);
+    const footY = gy + h * (it.m.foot || 0);
+    const fg = fogAmt(L.d);
+
+    // Grounded contact shadow under EVERY prop, tree, cottage & stall so nothing floats!
+    const shCol = cfg.shadow || [10, 20, 45];
+    c.save();
+    c.fillStyle = `rgba(${shCol[0]},${shCol[1]},${shCol[2]},${((it.house ? 0.26 : 0.22) * (1 - fg * 0.75)).toFixed(3)})`;
+    c.beginPath();
+    c.ellipse(x, footY - h * 0.018, w * (it.lamp ? 0.28 : 0.44), Math.max(2.5, h * (it.house ? 0.045 : 0.055)), 0, 0, TAU);
+    c.fill();
+
+    // Warm golden (or forest-cyan) light pool cast onto the snow/floor beneath lamps, hearths, houses & market stalls!
+    if ((it.lamp || it.hearth || it.stall || it.house) && px > 28) {
+      c.globalCompositeOperation = 'lighter';
+      const isCyan = it.k.includes('forest_prop_8');
+      const poolR = it.hearth ? w * 1.1 : it.house ? w * 0.65 : it.stall ? w * 0.75 : w * 1.15;
+      const pulse = 0.85 + 0.15 * Math.sin(t * (it.hearth ? 8 : 2.3) + x * 0.03);
+      const pAlpha = (it.hearth ? 0.28 : it.house ? 0.12 : 0.18) * (1 - fg * 0.6) * pulse * (1 - flick * 0.6);
+      const pg = c.createRadialGradient(x, footY, 1, x, footY, poolR);
+      pg.addColorStop(0, isCyan ? `rgba(90,230,255,${pAlpha.toFixed(3)})` : `rgba(255,195,95,${pAlpha.toFixed(3)})`);
+      pg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = pg;
+      c.save(); c.translate(x, footY); c.scale(1, 0.28);
+      c.beginPath(); c.arc(0, 0, poolR, 0, TAU); c.fill();
+      c.restore();
+    }
+    c.restore();
+
+    c.save(); c.translate(x, footY); if (ang) c.rotate(ang); if (it.flip) c.scale(-1, 1);
     c.drawImage(vr.cv, -w / 2 - pad, -h - pad, w + pad * 2, h + pad * 2);
     // warm windows / lamp glow, flickering per half
     const gl = px > 34 ? glow(it.k) : null;
     if (gl && px < 90) {
       c.globalCompositeOperation = 'lighter';
-      c.globalAlpha = Math.max(0, (1 - fogAmt(L.d) * 0.6) * (it.tree ? 0.35 : 1) * (0.62 + 0.1 * Math.sin(t * 1.4 + x * 0.01)) * (1 - flick * 0.7));
+      c.globalAlpha = Math.max(0, (1 - fg * 0.6) * (it.tree ? 0.35 : 1) * (0.62 + 0.1 * Math.sin(t * 1.4 + x * 0.01)) * (1 - flick * 0.7));
       c.drawImage(gl, -w / 2, -h, w, h); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     } else if (gl) {
       c.globalCompositeOperation = 'lighter';
-      const fo = (1 - fogAmt(L.d) * 0.6) * (it.tree ? 0.35 : 1) * (L.d < 1.6 ? 0.7 : 1);
+      const fo = (1 - fg * 0.6) * (it.tree ? 0.35 : 1) * (L.d < 1.6 ? 0.7 : 1);
       for (let half = 0; half < 2; half++) {
         const ph = hash(it.key.length * 13 + half, (x * 0.1) | 0) * TAU;
         const a = fo * (0.55 + 0.25 * Math.sin(t * (1.3 + half) + ph) + 0.12 * Math.sin(t * 7.3 + ph * 3)) * (1 - flick * (0.6 + 0.4 * Math.sin(t * 40 + ph)));
@@ -349,18 +481,19 @@ const Scenery = (() => {
       it.m.spark.forEach(([u, vv, col], i) => {
         const a = 0.3 + 0.7 * Math.max(0, Math.sin(t * (2 + (i % 3)) + i * 1.9 + x * 0.01));
         const r = Math.max(1.2, px * 0.012) * (1 + a);
-        c.globalAlpha = a * (1 - fogAmt(L.d) * 0.5); c.fillStyle = col;
+        c.globalAlpha = a * (1 - fg * 0.5); c.fillStyle = col;
         c.beginPath(); c.arc((u - 0.5) * w, -h + vv * h, r, 0, TAU); c.fill();
       });
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
     c.restore();
     // chimney smoke
-    if (it.m.smoke && Math.random() < 0.06 * (60 * (1 / 60))) for (const [u, vv] of it.m.smoke) if (Math.random() < 0.5) smoke.push({ d: L.d, x: it.wx + (u - 0.5) * it.w * (it.flip ? -1 : 1), y: -it.h * (1 - vv), t: 0, life: 4 + Math.random() * 2, r: it.h * 0.05, wind: 0.8 + Math.random() * 0.4 });
+    if (it.m.smoke && Math.random() < 0.06) for (const [u, vv] of it.m.smoke) if (Math.random() < 0.5) smoke.push({ d: L.d, x: it.wx + (u - 0.5) * it.w * (it.flip ? -1 : 1), y: -it.h * (1 - vv), t: 0, life: 4 + Math.random() * 2, r: it.h * 0.05, wind: 0.8 + Math.random() * 0.4 });
     // lamp light into the post-processing pass (nearest few only)
     if (it.m.lamp && typeof Post !== 'undefined' && Post.enabled && L.d < 4) {
       const [u, vv] = it.m.lamp, lx = x + (u - 0.5) * w * (it.flip ? -1 : 1), ly = gy - h + vv * h;
-      if (lx > -50 && lx < v.Wd + 50) Post.light(lx, ly, Math.max(30, h * 0.5), [1, 0.78, 0.45], (0.35 + 0.08 * Math.sin(t * 9 + x)) * (1 - flick * 0.7) / Math.sqrt(L.d));
+      const isCyan = it.k.includes('forest_prop_8');
+      if (lx > -50 && lx < v.Wd + 50) Post.light(lx, ly, Math.max(30, h * 0.52), isCyan ? [0.35, 0.9, 1] : [1, 0.78, 0.45], (0.34 + 0.08 * Math.sin(t * 9 + x)) * (1 - flick * 0.7) / Math.sqrt(L.d));
     }
   }
 
@@ -376,9 +509,10 @@ const Scenery = (() => {
     else if (w.mode === 'work') { tilt = Math.sin(w.ph) * 0.09; sq = 1 + Math.abs(Math.sin(w.ph)) * 0.04; }
     else { sq = 1 + Math.sin(w.ph * 0.4) * 0.018; }
     const wd = h * m.w / m.h, pad = vr.pad * h / vr.h;
+    const shCol = cfg.shadow || [10, 16, 40];
     c.save(); c.translate(x, gy - hop); c.rotate(tilt); c.scale(w.dir * (1 / sq), sq);
-    // contact shadow
-    c.globalAlpha = 0.18 * (1 - fogAmt(L.d)); c.fillStyle = '#0a1028'; c.beginPath(); c.ellipse(0, hop / sq, wd * 0.35, h * 0.05, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+    c.globalAlpha = 0.24 * (1 - fogAmt(L.d)); c.fillStyle = `rgb(${shCol[0]},${shCol[1]},${shCol[2]})`;
+    c.beginPath(); c.ellipse(0, hop / sq, wd * 0.36, h * 0.055, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
     c.drawImage(vr.cv, -wd / 2 - pad, -h - pad, wd + pad * 2, h + pad * 2);
     c.restore();
   }
@@ -410,12 +544,20 @@ const Scenery = (() => {
   function lightsForPost() {
     const v = view; if (!v || typeof Post === 'undefined' || !Post.enabled) return;
     if (world === 'workshop') {
-      // fireplaces glow
-      for (const L of layers) eachItem(v, L, (it, x, gy, s) => { if (it.k.endsWith('prop_1') && x > -100 && x < v.Wd + 100) { const f = 0.75 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.06; Post.light(x, gy - it.h * s * 0.3, it.h * s * 0.9, [1, 0.55, 0.2], f * 0.5 * (1 - flick * 0.5)); } });
+      for (const L of layers) eachItem(v, L, (it, x, gy, s) => {
+        if (it.k.endsWith('prop_1') && x > -150 && x < v.Wd + 150) {
+          const f = 0.8 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.06;
+          Post.light(x, gy - it.h * s * 0.32, it.h * s * 1.15, [1, 0.56, 0.22], f * 0.62 * (1 - flick * 0.5));
+        }
+      });
+    }
+    if (world === 'square') {
+      const cx = sx(v, (lastCam ? lastCam.levelW || 3000 : 3000) * 0.54, 3.1), cy = groundY(v, 3.1) - 640 * scale(v, 3.1);
+      if (cx > -200 && cx < v.Wd + 200) Post.light(cx, cy, v.H * 0.34, [1, 0.82, 0.48], 0.32 + 0.08 * Math.sin(t * 2.4));
     }
   }
 
   function setLite(v) { lite = !!v; }
   function setClear(a, b) { clear = a < b ? [a, b] : null; }
-  return { WORLDS, init, setClear, setLite, imgList, ready, setWorld, update, drawBack, drawFarAndLayers, drawFlyers, lightsForPost, react, cheer, get view() { return view; } };
+  return { WORLDS, init, setClear, setLite, imgList, spr, meta, ready, setWorld, update, drawBack, drawFarAndLayers, drawFlyers, lightsForPost, react, cheer, get view() { return view; } };
 })();

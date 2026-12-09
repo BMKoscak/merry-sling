@@ -1,28 +1,34 @@
-// Living, layered backgrounds. A Nano Banana painting (when loaded) sits at the back with slow
-// parallax and breathing; on top run animated layers: aurora, twinkling stars, snowfall in 3 depths,
-// a passing sleigh, shooting stars, fireworks, toy train, villagers, swaying trees, string lights.
+// Living, layered backgrounds (Nano Banana 3 multiplane edition).
+// Combines 2.5D Scenery layers with painted Nano Banana 3 gameplay stage cutaways, foreground
+// snow/floor nestling tufts, 1.28x parallax foreground pine boughs, aurora, twinkling stars,
+// 3-depth snowfall, passing sleighs, shooting stars, fireworks, warm motes, and string lights.
 const BG = (() => {
   const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
   const WORLDS = {
-    village: { img: 'bg_village', sky: ['#0b1640', '#26407a', '#7b6fb0'], aurora: true, snow: 1, sleigh: true, outdoors: true, ground: 'snow', music: 'village' },
-    workshop: { img: 'bg_workshop', sky: ['#2a120a', '#5a2a14', '#a5602a'], indoors: true, motes: true, train: true, ground: 'wood', music: 'workshop' },
-    forest: { img: 'bg_forest', sky: ['#020a1e', '#0b2a4a', '#1d5a6a'], aurora: true, snow: 1.6, outdoors: true, wolves: true, ground: 'snow', music: 'forest' },
-    square: { img: 'bg_square', sky: ['#0c0f2e', '#2a1f5a', '#a0507a'], snow: 0.8, fireworks: true, sleigh: true, outdoors: true, lights: true, ground: 'cobble', music: 'square' },
+    village: { img: 'bg_village', sky: ['#0b1640', '#26407a', '#7b6fb0'], aurora: true, snow: 1, sleigh: true, outdoors: true, ground: 'snow', music: 'village', subFill: ['#0f2547', '#061022'] },
+    workshop: { img: 'bg_workshop', sky: ['#2a120a', '#5a2a14', '#a5602a'], indoors: true, motes: true, train: true, ground: 'wood', music: 'workshop', subFill: ['#261106', '#0e0502'] },
+    forest: { img: 'bg_forest', sky: ['#020a1e', '#0b2a4a', '#1d5a6a'], aurora: true, snow: 1.6, outdoors: true, wolves: true, ground: 'snow', music: 'forest', subFill: ['#09253d', '#030e1a'] },
+    square: { img: 'bg_square', sky: ['#0c0f2e', '#2a1f5a', '#a0507a'], snow: 0.8, fireworks: true, sleigh: true, outdoors: true, lights: true, ground: 'cobble', music: 'square', subFill: ['#231d33', '#0e0b18'] },
   };
   let W = 'village', t = 0;
-  let stars = [], snow = [], events = [], trees = [], walkers = [], fw = [], motes = [];
+  let stars = [], snow = [], events = [], trees = [], walkers = [], fw = [], motes = [], tufts = [];
   let nextSleigh = 6, nextShoot = 3, nextFw = 2, nextWalker = 1;
+  let lastCam = { x: 1500, y: 600, zoom: 0.5, levelW: 3000 };
 
   function setWorld(name, levelW) {
     Scenery.setWorld(name);
     W = name; t = 0; events = []; fw = []; walkers = [];
     stars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random() * 0.6, s: rnd(0.6, 2.2), p: rnd(0, TAU), sp: rnd(1, 3) }));
     snow = Array.from({ length: 260 }, () => ({ x: Math.random(), y: Math.random(), d: Math.random() < 0.6 ? 0 : Math.random() < 0.7 ? 1 : 2, p: rnd(0, TAU), sp: rnd(0.6, 1.4) }));
-    motes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), p: rnd(0, TAU), s: rnd(1, 3) }));
+    motes = Array.from({ length: 85 }, () => ({ x: Math.random(), y: Math.random(), p: rnd(0, TAU), s: rnd(1.2, 3.2) }));
     trees = [];
+    tufts = [];
     const lw = levelW || 3000;
-    // foreground trees at world edges and behind the structures
     for (let x = -400; x < lw + 600; x += rnd(260, 520)) trees.push({ x, s: rnd(0.7, 1.3), p: rnd(0, TAU), back: Math.random() < 0.5 });
+    // Foreground organic snow cushions / workshop wood-curl accents along the gameplay stage line
+    for (let x = -600; x < lw + 800; x += rnd(150, 290)) {
+      tufts.push({ x, w: rnd(44, 105), h: rnd(10, 22), ph: rnd(0, TAU) });
+    }
     nextSleigh = rnd(4, 9); nextShoot = rnd(2, 5); nextFw = 1.5; nextWalker = 0.5;
   }
 
@@ -60,22 +66,21 @@ const BG = (() => {
 
   // Screen-space far background. cam: {x,y,zoom}, levelW for parallax normalisation
   function drawFar(c, Wd, H, cam) {
+    lastCam = cam || lastCam;
     const cfg = WORLDS[W];
     if (Scenery.ready(W)) return drawLayered(c, Wd, H, cam, cfg);
     const im = Assets.img[cfg.img];
     const par = (cam.x - (cam.levelW || 3000) / 2) * 0.04 * cam.zoom;
     if (im) {
-      const breathe = 1.12 + Math.sin(t * 0.15) * 0.012; // slow camera drift so the painting never feels static
+      const breathe = 1.12 + Math.sin(t * 0.15) * 0.012;
       coverImage(c, im, Wd, H, -par + Math.sin(t * 0.07) * 14, Math.cos(t * 0.09) * 8 + (cam.y || 0) * 0.02, breathe);
     } else {
       const g = c.createLinearGradient(0, 0, 0, H);
       cfg.sky.forEach((s, i) => g.addColorStop(i / (cfg.sky.length - 1), s)); c.fillStyle = g; c.fillRect(0, 0, Wd, H);
       if (!cfg.indoors) {
-        // moon
         const mx = Wd * 0.78 - par * 0.3, my = H * 0.17;
         const mg = c.createRadialGradient(mx, my, 10, mx, my, 160); mg.addColorStop(0, 'rgba(255,250,220,.5)'); mg.addColorStop(1, 'rgba(255,250,220,0)');
         c.fillStyle = mg; c.fillRect(mx - 160, my - 160, 320, 320); c.fillStyle = '#fffbe6'; c.beginPath(); c.arc(mx, my, 46, 0, TAU); c.fill();
-        // hills
         for (let L = 0; L < 3; L++) {
           c.fillStyle = ['#2b3f78', '#3a5590', '#b8cdee'][L]; c.globalAlpha = [0.7, 0.8, 1][L];
           c.beginPath(); c.moveTo(0, H);
@@ -83,12 +88,10 @@ const BG = (() => {
           c.lineTo(Wd, H); c.fill(); c.globalAlpha = 1;
         }
       } else {
-        // workshop: shelves & warm windows
         c.fillStyle = 'rgba(40,18,8,.6)'; for (let i = 0; i < 4; i++) c.fillRect(0, H * (0.2 + i * 0.17), Wd, 14);
         for (let i = 0; i < 5; i++) { const x = (i * 0.22 + 0.06) * Wd - par * 0.5; c.fillStyle = '#ffcf7a'; c.globalAlpha = 0.25 + Math.sin(t * 3 + i) * 0.05; c.fillRect(x, H * 0.08, 120, 160); c.globalAlpha = 1; }
       }
     }
-    // stars twinkle (only visible over dark skies)
     if (cfg.outdoors) {
       for (const s of stars) {
         const a = 0.35 + 0.65 * Math.abs(Math.sin(t * s.sp + s.p));
@@ -116,15 +119,12 @@ const BG = (() => {
       if (e.type === 'train') drawTrain(c, Wd, H, e);
     }
     for (const f of fw) drawFirework(c, Wd, H, f);
-    if (cfg.fireworks || cfg.lights) {/* lights drawn in drawOverlay */}
-    // mid-ground walkers (tiny silhouettes, villagers going about their night)
     for (const w of walkers) drawWalker(c, Wd, H, w, cfg);
-    // back snow layer
     if (cfg.snow) drawSnow(c, Wd, H, 0, cfg.snow);
     if (cfg.motes) drawMotes(c, Wd, H);
   }
 
-  // layered 2.5D world (see scenery.js): sky -> stars/aurora/fireworks -> flyers -> far strip and depth layers
+  // layered 2.5D world (see scenery.js): sky -> stars/aurora/fireworks -> flyers -> far strip, midground terrain & depth layers
   function drawLayered(c, Wd, H, cam, cfg) {
     const v = Scenery.drawBack(c, Wd, H, cam, W);
     if (cfg.outdoors) {
@@ -137,7 +137,7 @@ const BG = (() => {
         c.beginPath(); c.arc(x, y, s.s * 0.8, 0, TAU); c.fill();
       }
       c.globalAlpha = 1;
-      if (cfg.aurora) drawAurora(c, Wd, v.hY + H * 0.1, 0.32);
+      if (cfg.aurora) drawAurora(c, Wd, v.hY + H * 0.1, 0.3);
       for (const e of events) if (e.type === 'shoot') {
         const k = e.t / e.dur, x = (e.x + k * 0.25) * Wd, y = (e.y + k * 0.25 * e.a) * v.hY;
         const g = c.createLinearGradient(x, y, x - 160, y - 160 * e.a); g.addColorStop(0, 'rgba(255,255,255,' + (1 - k) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -149,7 +149,8 @@ const BG = (() => {
     Scenery.drawFarAndLayers(c);
     if (typeof Post !== 'undefined' && Post.enabled) {
       Scenery.lightsForPost();
-      if (W === 'forest') Post.lightUV(0.5, 0.12, 0.45, [0.35, 1, 0.7], 0.08 + Math.sin(t * 0.7) * 0.04);
+      if (W === 'forest') Post.lightUV(0.5, 0.14, 0.48, [0.32, 1, 0.72], 0.09 + Math.sin(t * 0.7) * 0.04);
+      if (W === 'village') Post.lightUV(0.45, 0.15, 0.45, [0.42, 0.9, 1], 0.07 + Math.sin(t * 0.5) * 0.03);
       for (const f of fw) if (f.burst && f.bt < 1.2) Post.light(f.x * Wd, f.ty * (v.hY + H * 0.15), H * 0.3, [parseInt(f.c.slice(1, 3), 16) / 255, parseInt(f.c.slice(3, 5), 16) / 255, parseInt(f.c.slice(5, 7), 16) / 255], (1.2 - f.bt) * 0.7);
     }
     if (cfg.snow) drawSnow(c, Wd, H, 0, cfg.snow);
@@ -174,7 +175,7 @@ const BG = (() => {
     const k = e.t / e.dur, x = e.dir > 0 ? -0.15 * Wd + k * 1.3 * Wd : 1.15 * Wd - k * 1.3 * Wd, y = e.y * H + Math.sin(k * 9) * 14;
     c.save(); c.translate(x, y); c.scale(e.dir * 0.9, 0.9);
     c.fillStyle = 'rgba(10,15,40,.85)';
-    for (let i = 0; i < 4; i++) { // reindeer team, galloping
+    for (let i = 0; i < 4; i++) {
       const rx = 40 + i * 46, ry = Math.sin(e.t * 12 + i) * 4;
       c.beginPath(); c.ellipse(rx, ry, 16, 7, 0, 0, TAU); c.fill();
       c.fillRect(rx + 10, ry - 12, 4, 10); c.beginPath(); c.arc(rx + 16, ry - 13, 5, 0, TAU); c.fill();
@@ -185,7 +186,6 @@ const BG = (() => {
     c.beginPath(); c.moveTo(-50, -18); c.lineTo(0, -14); c.lineTo(6, 8); c.lineTo(-56, 10); c.closePath(); c.fill();
     c.strokeStyle = 'rgba(10,15,40,.85)'; c.lineWidth = 3; c.beginPath(); c.moveTo(-60, 16); c.lineTo(8, 16); c.quadraticCurveTo(18, 16, 16, 6); c.stroke();
     c.beginPath(); c.arc(-30, -24, 9, 0, TAU); c.fill(); c.beginPath(); c.ellipse(-44, -24, 12, 9, 0, 0, TAU); c.fill();
-    // sparkle trail
     c.restore();
     c.save(); c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 14; i++) { const tx = x - e.dir * (40 + i * 20), ty = y + 8 + Math.sin(e.t * 8 + i) * 6; c.globalAlpha = (1 - i / 14) * 0.8; c.fillStyle = i % 2 ? '#ffe68a' : '#fff'; c.beginPath(); c.arc(tx, ty, 3 - i * 0.15, 0, TAU); c.fill(); }
@@ -245,15 +245,16 @@ const BG = (() => {
     c.save(); c.globalCompositeOperation = 'lighter';
     for (const m of motes) {
       const x = (m.x * Wd + Math.sin(t * 0.3 + m.p) * 40), y = ((m.y - t * 0.01 * m.s) % 1 + 1) % 1 * H;
-      c.globalAlpha = 0.3 + 0.3 * Math.sin(t * 2 + m.p); c.fillStyle = '#ffd98a'; c.beginPath(); c.arc(x, y, m.s, 0, TAU); c.fill();
+      c.globalAlpha = 0.28 + 0.28 * Math.sin(t * 2 + m.p); c.fillStyle = '#ffd98a'; c.beginPath(); c.arc(x, y, m.s, 0, TAU); c.fill();
     }
     c.restore();
   }
 
-  // World-space: trees and ground (drawn with the camera transform)
+  // World-space: trees behind ground (only used in vector fallback mode)
   function drawWorldBack(c, cam, levelW) {
+    lastCam = cam || lastCam;
     const cfg = WORLDS[W];
-    if (cfg.outdoors && !Assets.img[cfg.img]) for (const tr of trees) if (tr.back) drawTree(c, tr, 0.55);
+    if (cfg.outdoors && !Assets.img[cfg.img] && !Scenery.ready(W)) for (const tr of trees) if (tr.back) drawTree(c, tr, 0.55);
   }
   function drawTree(c, tr, alpha) {
     const sway = Math.sin(t * 1.2 + tr.p) * 0.03;
@@ -264,12 +265,65 @@ const BG = (() => {
       c.fillStyle = i % 2 ? '#1f6b3a' : '#17552e'; c.beginPath(); c.moveTo(-w, y); c.lineTo(0, y - 110); c.lineTo(w, y); c.closePath(); c.fill();
       c.fillStyle = '#f4fbff'; c.beginPath(); c.moveTo(-w * 0.6, y - 40); c.quadraticCurveTo(0, y - 70, w * 0.6, y - 40); c.lineTo(0, y - 108); c.closePath(); c.fill();
     }
-    // twinkling bulbs
     for (let i = 0; i < 10; i++) { const a = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i * 1.7 + tr.p)); c.globalAlpha = alpha * a; c.fillStyle = ['#ff4a5a', '#ffd84a', '#5ad8ff', '#7aff7a'][i % 4]; c.beginPath(); c.arc(Math.sin(i * 2.3) * (90 - i * 7), -60 - i * 22, 6, 0, TAU); c.fill(); }
     c.restore();
   }
+
+  // World-space gameplay stage! Uses Nano Banana 3 painted seamless stage cutaways (snowbank+ice strata,
+  // workshop runner rug+oak beams, arctic glacier crystal shelf, snow-curb cobblestone granite plaza).
   function drawGround(c, cam, levelW) {
-    const cfg = WORLDS[W], G = Game.GROUND, x0 = -2000, x1 = levelW + 2000;
+    const cfg = WORLDS[W], G = Game.GROUND, x0 = -2400, x1 = (levelW || 3000) + 2400;
+    const stgKey = 'stage_' + W;
+    const stgIm = typeof Scenery !== 'undefined' && Scenery.spr && Scenery.spr(stgKey);
+    const stgMeta = typeof Scenery !== 'undefined' && Scenery.meta && Scenery.meta(stgKey);
+
+    if (stgIm) {
+      const ridge = (stgMeta && stgMeta.ridge != null) ? stgMeta.ridge : 0.12;
+      const stgH = 385;
+      const stgW = stgH * stgIm.width / stgIm.height;
+      const yTop = G - stgH * ridge - (cfg.indoors ? 10 : 14);
+      // Deep subterranean continuation below painted cutaway when zoomed far out
+      const sub = c.createLinearGradient(0, yTop + stgH - 40, 0, yTop + stgH + 1100);
+      sub.addColorStop(0, cfg.subFill[0]); sub.addColorStop(1, cfg.subFill[1]);
+      c.fillStyle = sub;
+      c.fillRect(x0, yTop + stgH - 42, x1 - x0, 1200);
+
+      // Seamlessly tile the painted Nano Banana 3 gameplay stage across the whole level!
+      const firstTile = Math.floor(x0 / stgW) * stgW;
+      for (let tx = firstTile; tx < x1; tx += stgW) {
+        c.drawImage(stgIm, tx, yTop, stgW + 1.5, stgH);
+      }
+
+      // Subtle top fade blend where deep cutaway meets subterranean fill
+      const joinG = c.createLinearGradient(0, yTop + stgH - 36, 0, yTop + stgH + 4);
+      joinG.addColorStop(0, 'rgba(0,0,0,0)'); joinG.addColorStop(1, cfg.subFill[0]);
+      c.fillStyle = joinG; c.fillRect(x0, yTop + stgH - 36, x1 - x0, 42);
+
+      if (cfg.indoors) {
+        // Warm flickering firelight sheen dancing across the workshop runner rug & oak stage lip
+        c.save(); c.globalCompositeOperation = 'lighter';
+        const cx = (levelW || 3000) * 0.54, fl = 0.12 + Math.sin(t * 8.5) * 0.025 + Math.sin(t * 19) * 0.015;
+        const hg = c.createRadialGradient(cx, G - 4, 20, cx, G + 10, 950);
+        hg.addColorStop(0, `rgba(255,180,80,${fl.toFixed(3)})`); hg.addColorStop(1, 'rgba(255,150,50,0)');
+        c.fillStyle = hg; c.fillRect(cx - 950, G - 50, 1900, 160);
+        c.restore();
+      } else {
+        // Twinkling ice/snow sparkles along the painted snowbank & frost lip
+        c.save(); c.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 64; i++) {
+          const sx = ((i * 397) % (x1 - x0)) + x0, sy = G - 10 + ((i * 131) % 88);
+          const a = Math.max(0, Math.sin(t * 2.8 + i * 2.1));
+          if (a < 0.25) continue;
+          c.globalAlpha = a * (W === 'square' ? 0.55 : 0.8);
+          c.fillStyle = W === 'forest' && (i % 3 === 0) ? '#b8fff0' : W === 'square' && (i % 2 === 0) ? '#ffe8b8' : '#ffffff';
+          c.fillRect(sx - 3.2 * a, sy, 6.4 * a, 1.6); c.fillRect(sx, sy - 3.2 * a, 1.6, 6.4 * a);
+        }
+        c.restore();
+      }
+      return;
+    }
+
+    // Fallback vector ground if assets are missing
     if (cfg.ground === 'wood') {
       const g = c.createLinearGradient(0, G, 0, G + 500); g.addColorStop(0, '#9a5a2a'); g.addColorStop(1, '#3a1a08');
       c.fillStyle = g; c.fillRect(x0, G, x1 - x0, 1200);
@@ -283,36 +337,77 @@ const BG = (() => {
       c.beginPath(); c.moveTo(x0, G + 1500);
       for (let x = x0; x <= x1; x += 60) c.lineTo(x, G - 8 - Math.sin(x * 0.01) * 7 - Math.sin(x * 0.037) * 4);
       c.lineTo(x1, G + 1500); c.fill();
-      // sparkles in the snow
-      c.save(); c.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 60; i++) { const sx = (i * 397) % (x1 - x0) + x0, sy = G + ((i * 131) % 120); const a = Math.max(0, Math.sin(t * 3 + i * 2.1)); c.globalAlpha = a * 0.8; c.fillStyle = '#fff'; c.fillRect(sx - 3 * a, sy, 6 * a, 1.5); c.fillRect(sx, sy - 3 * a, 1.5, 6 * a); }
+    }
+  }
+
+  // World-space foreground accents right along GROUND so grounded forts & slingshot nestle INTO the snow/floor!
+  function drawWorldFront(c, cam, levelW) {
+    const cfg = WORLDS[W], G = Game.GROUND;
+    if (cfg.outdoors && !Assets.img[cfg.img] && !Scenery.ready(W)) {
+      for (const tr of trees) if (!tr.back && (tr.x < 120 || tr.x > levelW - 200)) drawTree(c, tr, 1);
+    }
+    if (!cfg.indoors) {
+      // Soft foreground snow pillows overlapping the bottom 4-8px of grounded objects
+      c.save();
+      for (const tf of tufts) {
+        const sg = c.createLinearGradient(0, G - tf.h * 0.65, 0, G + tf.h * 0.65);
+        if (W === 'forest') { sg.addColorStop(0, 'rgba(232,248,255,0.88)'); sg.addColorStop(1, 'rgba(130,192,232,0)'); }
+        else if (W === 'square') { sg.addColorStop(0, 'rgba(246,242,252,0.82)'); sg.addColorStop(1, 'rgba(170,158,195,0)'); }
+        else { sg.addColorStop(0, 'rgba(248,252,255,0.9)'); sg.addColorStop(1, 'rgba(165,196,236,0)'); }
+        c.fillStyle = sg;
+        c.beginPath();
+        c.ellipse(tf.x, G + 2, tf.w * 0.5, tf.h * 0.55, 0, Math.PI, TAU);
+        c.ellipse(tf.x + tf.w * 0.24, G + 3, tf.w * 0.32, tf.h * 0.42, 0, Math.PI, TAU);
+        c.fill();
+      }
       c.restore();
     }
   }
-  function drawWorldFront(c, cam, levelW) {
-    const cfg = WORLDS[W];
-    if (cfg.outdoors && !Assets.img[cfg.img]) for (const tr of trees) if (!tr.back && (tr.x < 120 || tr.x > levelW - 200)) drawTree(c, tr, 1);
-  }
-  // screen-space overlay: front snow, string lights, vignette
+
+  // screen-space overlay: front snow, 1.28x parallax foreground framing boughs, string lights, soft vignette
   function drawOverlay(c, Wd, H) {
     const cfg = WORLDS[W];
     if (cfg.snow) { drawSnow(c, Wd, H, 1, cfg.snow); drawSnow(c, Wd, H, 2, cfg.snow); }
+
+    // Multiplane 1.28x parallax foreground pine boughs framing outer corners during gameplay (never blocking HUD, title mascots, or slingshot!)
+    const inMenu = typeof UI !== 'undefined' && ['title', 'press', 'editor', 'advent', 'map'].includes(UI.top);
+    const fgPine = !cfg.indoors && !inMenu && typeof Scenery !== 'undefined' && Scenery.spr && Scenery.spr('fg_pine');
+    if (fgPine && Wd > 560) {
+      const camShift = ((lastCam.x || 1500) - ((lastCam.levelW || 3000) / 2)) * (lastCam.zoom || 0.5) * 0.24;
+      const sz = Math.min(Wd, H) * 0.25;
+      const fw2 = sz, fh2 = sz * fgPine.height / fgPine.width;
+      const sway = Math.sin(t * 0.95) * 0.028;
+      const rx = Wd + 44 - clampShift(camShift, 50), ry = H + 36;
+      c.save();
+      c.translate(rx, ry); c.scale(-1, 1); c.rotate(sway);
+      c.globalAlpha = 0.92;
+      c.drawImage(fgPine, -24, -fh2 + 18, fw2, fh2);
+      c.restore();
+      if (typeof Post !== 'undefined' && Post.enabled) {
+        const pulse = 0.35 + 0.1 * Math.sin(t * 3.1);
+        Post.light(rx - fw2 * 0.48, ry - fh2 * 0.54, fw2 * 0.45, [1, 0.78, 0.4], pulse);
+      }
+    }
+
     if (cfg.lights || cfg.indoors) {
-      c.strokeStyle = '#1d3a1d'; c.lineWidth = 3; c.beginPath();
+      c.strokeStyle = '#183219'; c.lineWidth = 3.2; c.beginPath();
       const sag = 26, seg = Wd / 6;
       for (let i = 0; i < 6; i++) { c.moveTo(i * seg, 0); c.quadraticCurveTo(i * seg + seg / 2, sag * 2, (i + 1) * seg, 0); }
       c.stroke();
       for (let i = 0; i < 6; i++) for (let j = 1; j < 8; j++) {
         const u = j / 8, x = i * seg + u * seg, y = 2 * u * (1 - u) * sag * 2;
-        const on = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.2 + (i * 8 + j) * 0.9));
+        const on = 0.38 + 0.62 * Math.abs(Math.sin(t * 2.2 + (i * 8 + j) * 0.9));
         const col = ['#ff4a5a', '#ffd84a', '#5ad8ff', '#7aff7a'][(i * 8 + j) % 4];
-        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = on * 0.5; const g = c.createRadialGradient(x, y + 10, 0, x, y + 10, 26); g.addColorStop(0, col); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(x - 26, y - 16, 52, 52); c.restore();
-        c.fillStyle = col; c.globalAlpha = 0.5 + on * 0.5; c.beginPath(); c.ellipse(x, y + 10, 5, 8, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = on * 0.52; const g = c.createRadialGradient(x, y + 10, 0, x, y + 10, 28); g.addColorStop(0, col); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(x - 28, y - 18, 56, 56); c.restore();
+        c.fillStyle = '#243c24'; c.fillRect(x - 2.5, y + 1, 5, 4);
+        c.fillStyle = col; c.globalAlpha = 0.55 + on * 0.45; c.beginPath(); c.ellipse(x, y + 10, 5, 8, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
       }
     }
-    const v = c.createRadialGradient(Wd / 2, H / 2, Math.min(Wd, H) * 0.45, Wd / 2, H / 2, Math.max(Wd, H) * 0.8);
-    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, cfg.indoors ? 'rgba(30,10,0,.45)' : 'rgba(0,5,25,.45)');
+    const v = c.createRadialGradient(Wd / 2, H / 2, Math.min(Wd, H) * 0.5, Wd / 2, H / 2, Math.max(Wd, H) * 0.84);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, cfg.indoors ? 'rgba(28,10,0,.38)' : 'rgba(2,8,28,.38)');
     c.fillStyle = v; c.fillRect(0, 0, Wd, H);
   }
+  function clampShift(v, lim) { return Math.max(-lim, Math.min(lim, v)); }
+
   return { WORLDS, setWorld, update, drawFar, drawWorldBack, drawGround, drawWorldFront, drawOverlay, get world() { return W; }, get time() { return t; } };
 })();

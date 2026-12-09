@@ -10,7 +10,7 @@ const Assets = (() => {
     imp: 'enemies/imp.png', golem: 'enemies/golem.png', coal: 'enemies/coal.png', jack: 'enemies/jack.png',
     yeti: 'enemies/yeti.png', yetiboss: 'enemies/yetiboss.png', krampus: 'enemies/krampus.png', toyking: 'enemies/toyking.png', frostgiant: 'enemies/frostgiant.png',
     // textures & props
-    tex_ice: 'tex/ice.png', tex_ginger: 'tex/ginger.png', tex_candy: 'tex/candy.png', 
+    tex_ice: 'tex/ice.png', tex_ginger: 'tex/ginger.png', tex_candy: 'tex/candy.png', tex_stone: 'tex/stone.png', 
     gift_red: 'props/gift_red.png', gift_green: 'props/gift_green.png', gift_blue: 'props/gift_blue.png',
     firework: 'props/firework.png', slingshot: 'props/slingshot.png',
     // backgrounds

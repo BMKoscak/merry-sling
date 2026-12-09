@@ -105,6 +105,52 @@ const Editor = (() => {
     { id: 'bumper', label: 'Bumper', it: { t: 'bumper', r: 42 }, ico: '🍬' },
     { id: 'icepatch', label: 'Ice', it: { t: 'icepatch', w: 500 }, ico: '🧊' },
   ];
+  const TEMPLATES = [
+    { id: 'citadel', ico: '🏰', label: 'Citadel', build: () => ({
+      world: 0, name: 'Candy Citadel', heroes: ['santa', 'ornament', 'nutcracker', 'elf', 'reindeer'], width: 2900, wind: 0, goal: { k: 'gifts' }, custom: true, boss: null, tip: null,
+      items: [
+        { t: 'block', m: 'ginger', x: 1620, y: 0, w: 24, h: 120 }, { t: 'block', m: 'ginger', x: 1760, y: 0, w: 24, h: 120 }, { t: 'block', m: 'candy', x: 1690, y: 120, w: 180, h: 24 },
+        { t: 'enemy', k: 'imp', x: 1690, y: 0 }, { t: 'gift', x: 1690, y: 144, s: 44 },
+        { t: 'tnt', x: 1910, y: 0 },
+        { t: 'block', m: 'candy', x: 2060, y: 0, w: 26, h: 140 }, { t: 'block', m: 'candy', x: 2220, y: 0, w: 26, h: 140 }, { t: 'block', m: 'candy', x: 2140, y: 140, w: 200, h: 24 },
+        { t: 'enemy', k: 'golem', x: 2140, y: 0 },
+        { t: 'block', m: 'ice', x: 2080, y: 164, w: 22, h: 110 }, { t: 'block', m: 'ice', x: 2200, y: 164, w: 22, h: 110 }, { t: 'block', m: 'ginger', x: 2140, y: 274, w: 160, h: 22 },
+        { t: 'enemy', k: 'jack', x: 2140, y: 164 }, { t: 'gift', x: 2140, y: 296, s: 44 },
+      ],
+    }) },
+    { id: 'convoy', ico: '🛷', label: 'Convoy', build: () => ({
+      world: 1, name: 'Workshop Convoy', heroes: ['nutcracker', 'ornament', 'elf', 'reindeer', 'santa'], width: 2900, wind: 0, goal: { k: 'combo', n: 8 }, custom: true, boss: null, tip: null,
+      items: [
+        { t: 'plat', x: 1620, y: 0, w: 220, h: 90 },
+        { t: 'block', m: 'ginger', x: 1550, y: 90, w: 24, h: 110 }, { t: 'block', m: 'ginger', x: 1690, y: 90, w: 24, h: 110 }, { t: 'block', m: 'ginger', x: 1620, y: 200, w: 180, h: 22 },
+        { t: 'enemy', k: 'jack', x: 1620, y: 90 }, { t: 'tnt', x: 1620, y: 222 },
+        { t: 'sleigh', x: 2060, y: 220, w: 210, range: 160, speed: 0.65, axis: 'x' },
+        { t: 'block', m: 'ice', x: 1995, y: 254, w: 22, h: 100 }, { t: 'block', m: 'ice', x: 2125, y: 254, w: 22, h: 100 }, { t: 'block', m: 'candy', x: 2060, y: 354, w: 166, h: 22 },
+        { t: 'enemy', k: 'imp', x: 2060, y: 254 }, { t: 'gift', x: 2060, y: 376, s: 44 },
+        { t: 'block', m: 'ginger', x: 2350, y: 0, w: 100, h: 100 }, { t: 'enemy', k: 'yeti', x: 2350, y: 100 },
+      ],
+    }) },
+    { id: 'glacier', ico: '🧊', label: 'Glacier', build: () => ({
+      world: 2, name: 'Glacier Spire', heroes: ['penguin', 'snowman', 'ornament', 'reindeer', 'santa'], width: 2900, wind: 0.02, goal: { k: 'time', s: 30 }, custom: true, boss: null, tip: null,
+      items: [
+        { t: 'icepatch', x: 1980, w: 960 },
+        { t: 'block', m: 'ice', x: 1620, y: 0, w: 60, h: 60 }, { t: 'block', m: 'ice', x: 1685, y: 0, w: 60, h: 60 }, { t: 'block', m: 'ice', x: 1652, y: 60, w: 60, h: 60 },
+        { t: 'enemy', k: 'coal', x: 1810, y: 0 }, { t: 'enemy', k: 'coal', x: 1900, y: 0 },
+        { t: 'block', m: 'ice', x: 2060, y: 0, w: 24, h: 160 }, { t: 'block', m: 'ice', x: 2240, y: 0, w: 24, h: 160 }, { t: 'block', m: 'candy', x: 2150, y: 160, w: 220, h: 24 },
+        { t: 'enemy', k: 'golem', x: 2150, y: 0 }, { t: 'enemy', k: 'imp', x: 2150, y: 184 }, { t: 'tnt', x: 2360, y: 0 },
+      ],
+    }) },
+    { id: 'pinball', ico: '🍭', label: 'Pinball', build: () => ({
+      world: 3, name: 'Peppermint Pinball', heroes: ['candycane', 'ornament', 'gingerbread', 'elf', 'santa'], width: 2900, wind: 0, goal: { k: 'gifts' }, custom: true, boss: null, tip: null,
+      items: [
+        { t: 'bumper', x: 1620, y: 380, r: 44 }, { t: 'bumper', x: 1960, y: 450, r: 44 }, { t: 'bumper', x: 2280, y: 360, r: 42 },
+        { t: 'block', m: 'ginger', x: 1740, y: 0, w: 24, h: 130 }, { t: 'block', m: 'ginger', x: 1900, y: 0, w: 24, h: 130 }, { t: 'block', m: 'ginger', x: 1820, y: 130, w: 200, h: 22 },
+        { t: 'gift', x: 1790, y: 0, s: 44 }, { t: 'enemy', k: 'coal', x: 1855, y: 0 }, { t: 'enemy', k: 'imp', x: 1820, y: 152 },
+        { t: 'block', m: 'candy', x: 2120, y: 0, w: 24, h: 130 }, { t: 'block', m: 'candy', x: 2280, y: 0, w: 24, h: 130 }, { t: 'block', m: 'candy', x: 2200, y: 130, w: 200, h: 22 },
+        { t: 'enemy', k: 'jack', x: 2200, y: 0 }, { t: 'gift', x: 2200, y: 152, s: 44 },
+      ],
+    }) },
+  ];
   const STATIC = { plat: 1, sleigh: 1, bumper: 1 };
 
   // ---------- geometry ----------
@@ -199,8 +245,15 @@ const Editor = (() => {
     pal.innerHTML = mats +
       `<div class="ed-h">SHAPES</div><div class="ed-grid">${SHAPES.map(s => `<button class="ed-tool" data-tool="${s.id}" title="${s.label}">${shapeIco(s)}<span>${s.label}</span></button>`).join('')}</div>` +
       `<div class="ed-h">BADDIES</div><div class="ed-grid">${BADDIES.map(([k, n]) => `<button class="ed-tool" data-tool="e:${k}" title="${n}"><i class="por" style="background-image:url(${Art.portrait(k, 64)})"></i><span>${n}</span></button>`).join('')}</div>` +
-      `<div class="ed-h">EXTRAS</div><div class="ed-grid">${EXTRAS.map(s => `<button class="ed-tool" data-tool="${s.id}" title="${s.label}"><b>${s.ico}</b><span>${s.label}</span></button>`).join('')}</div>`;
+      `<div class="ed-h">EXTRAS</div><div class="ed-grid">${EXTRAS.map(s => `<button class="ed-tool" data-tool="${s.id}" title="${s.label}"><b>${s.ico}</b><span>${s.label}</span></button>`).join('')}</div>` +
+      `<div class="ed-h">PRESETS</div><div class="ed-grid ed-tpls">${TEMPLATES.map(s => `<button class="ed-tool" data-tpl="${s.id}" title="Load ${s.label} template"><b>${s.ico}</b><span>${s.label}</span></button>`).join('')}</div>`;
     pal.addEventListener('click', e => {
+      const tp = e.target.closest('[data-tpl]');
+      if (tp) {
+        const preset = TEMPLATES.find(x => x.id === tp.dataset.tpl);
+        if (preset) { commit(); Object.assign(L, preset.build()); sel = null; setTool(null); syncForm(); dirty = true; rebuild(); Snd.music(BG.WORLDS[Levels.worlds[L.world].id].music); UI.toast(`Loaded preset: ${L.name}`); }
+        return;
+      }
       const m = e.target.closest('[data-mat]'); if (m) { mat = m.dataset.mat; pal.querySelectorAll('.ed-mat').forEach(b => b.classList.toggle('on', b === m)); if (sel && sel.m) { commit(); sel.m = mat; dirty = true; } Snd.play('click', { vol: 0.5 }); return; }
       const t = e.target.closest('[data-tool]'); if (!t) return;
       setTool(tool && tool.id === t.dataset.tool ? null : t.dataset.tool);

@@ -33,20 +33,21 @@ and send them to friends as a link, and chase the top spot on the **world leader
 
 <br>
 
-<a href="media/merry-sling-trailer.mp4"><img src="media/trailer.webp" alt="Merry Sling! trailer: slingshot launches and combos, the voiced Krampus boss fight, the Advent calendar, the level editor and the world leaderboard" width="88%"></a>
+<a href="media/merry-sling-trailer.mp4"><img src="media/trailer.webp" alt="Merry Sling! v1.3 trailer: Nano Banana 3 multiplane 2.5D worlds, slingshot launches and combos, voiced Krampus boss fight, 2P co-op, Advent calendar, level editor presets and world leaderboard" width="88%"></a>
 
-<sub>🎬 <a href="media/merry-sling-trailer.mp4"><b>Watch the full one-minute trailer with sound</b></a></sub>
+<sub>🎬 <a href="media/merry-sling-trailer.mp4"><b>Watch the full one-minute v1.3 trailer with sound</b></a></sub>
 
 <br><br>
 
 <table>
 <tr><td>
 
-**🆕 New in v1.2: the Christmas update**
+**🆕 New in v1.3: the Nano Banana 3 visual &amp; world overhaul**
 
-🎄 **Advent calendar**: 24 new daily levels with presents to unwrap &nbsp;·&nbsp; 🛠️ **Level editor** with share links<br>
-🌍 **World leaderboards** &nbsp;·&nbsp; 📸 **Score cards** to share &nbsp;·&nbsp; 🏆 **20 trophies** &nbsp;·&nbsp; 🗣️ **Voiced heroes and villains**<br>
-🎥 **Cinematic camera** &nbsp;·&nbsp; 🛷 **Moving sleighs, peppermint bumpers, wind and ice** &nbsp;·&nbsp; 🎁 **A bonus goal on every level**
+🎨 **Seamless 2.5D multiplane worlds**: hand-painted snowhill &amp; ice-crystal stages, perspective oak workshop floors &amp; runner rugs, frozen aurora lake shores, and twilight cobblestone granite plazas that blend right into the action<br>
+🍪 **Grounded forts &amp; dynamic lighting**: new Nano Banana 3 gingerbread, glacier ice, candy-cane &amp; frosted stone textures, world-matched bounce lighting, contact shadows, lantern floor pools, volumetric light rays &amp; foreground pine boughs<br>
+🏹 **Upgraded slingshot, ghost aim &amp; editor presets**: carved timber-base candy-cane slingshot with stitched leather pouch, previous-shot ghost trajectory arc, boss enrage auras, and one-click **Level Editor fort presets**<br>
+🎄 **Plus everything from v1.2**: 24-day **Advent calendar** &amp; **Wardrobe** &nbsp;·&nbsp; 🛠️ **Level editor** with share links &nbsp;·&nbsp; 🌍 **World leaderboards** &amp; **score cards** &nbsp;·&nbsp; 🏆 **20 trophies** &nbsp;·&nbsp; 🗣️ **Voiced heroes &amp; villains**
 
 </td></tr>
 </table>
@@ -80,7 +81,7 @@ and send them to friends as a link, and chase the top spot on the **world leader
 
 🎮 **Plug in and play.** Xbox, PlayStation and Switch Pro controllers work with rumble, as do keyboard, mouse and touch.
 
-🌌 **A world that's alive.** Hand-painted 2.5D backgrounds with real depth: chimneys smoke, windows flicker, elves and townsfolk go about their evening, and blasts shake snow off the trees and send everyone running.
+🌌 **A world that's alive — and truly grounded.** Seamless **Nano Banana 3** multiplane 2.5D worlds with painted midground terrains, sculpted stage cutaways, volumetric light rays, lantern floor pools, contact shadows and foreground pine boughs: chimneys smoke, windows flicker, elves and townsfolk go about their evening, and blasts shake snow off the trees and send everyone running.
 
 🎬 **Story and cutscenes.** An animated story from the heist all the way to Christmas morning, with a voiced cast whose faces react to everything.
 
@@ -210,7 +211,7 @@ Missed a day? Earlier doors stay open, and the whole calendar stays open into Ja
 
 Open **🛠 LEVEL EDITOR** from the title screen and build the fort of your dreams (or nightmares):
 
-1. **Pick a piece and click.** Blocks stack on whatever is under them, so towers practically build themselves.
+1. **Pick a piece and click — or start from a one-click Preset** (*Candy Citadel*, *Workshop Convoy*, *Glacier Spire* or *Peppermint Pinball*). Blocks stack on whatever is under them, so towers practically build themselves.
 2. **Add baddies, presents, TNT, sleighs, bumpers and ice**, choose your heroes, set the wind and pick a bonus goal.
 3. **▶ TEST** it to make sure it can be beaten.
 4. **🔗 SHARE** it. The whole level is packed into the link itself, so there's nothing to upload and no account to make.
@@ -266,7 +267,7 @@ Hit **📸 SHARE SCORE CARD** on the results screen to turn the moment into a pi
 
 Merry Sling! is written in **plain JavaScript, with no game engine**.
 
-- **Scenery:** painted layers placed at true depths behind the action (perspective scale, parallax, fog and depth of field), with procedural placement, NPC behaviours and reactions to explosions.
+- **Scenery & stage blending:** Nano Banana 3 painted multiplane layers placed at true depths behind and in front of the action (perspective scale, seamless midground terrains, sculpted gameplay stage cutaways, parallax foreground boughs, volumetric light shafts, contact shadows, fog and depth of field), with procedural placement, NPC behaviours and reactions to explosions.
 - **Rendering:** Canvas 2D plus a custom **WebGL post-processing** pass with HDR bloom, real-time 2D point lights, shockwave distortion, chromatic aberration, per-world colour grading and film grain. Set it to High, Medium or Off under Settings.
 - **Physics:** [Rapier](https://rapier.rs) 2D, compiled to **WebAssembly**, with a fixed timestep, continuous collision detection, physical debris and hit-stop.
 - **Animation:** 18 characters with 6 expression poses each, driven by a state machine (aim → yell → fly → dizzy → cheer), and lip-flap in the cutscenes.
@@ -313,7 +314,7 @@ The bundled fonts (SIL OFL) and Rapier (Apache-2.0) keep their own licenses.
 
 **Made by [The Benn](https://thebenn.me) · Blind Dragon Studios**
 
-Art: Nano Banana (Google Flow) · Music, SFX & voices: ElevenLabs · Physics: [Rapier](https://rapier.rs) (Apache-2.0) · Fonts: Lilita One & Nunito (SIL OFL) · Desktop: [Tauri](https://tauri.app)
+Art: Nano Banana 3 (Google DeepMind) · Music, SFX & voices: ElevenLabs · Physics: [Rapier](https://rapier.rs) (Apache-2.0) · Fonts: Lilita One & Nunito (SIL OFL) · Desktop: [Tauri](https://tauri.app)
 
 <sub>Every asset is optional at runtime. If an image or sound is missing, the game falls back to built-in vector art and synthesized audio.</sub>
 
