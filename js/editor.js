@@ -224,7 +224,7 @@ const Editor = (() => {
     buildUI(); syncForm(); UI.show('editor');
     Game.load(Levels.CUSTOM, 'story', { edit: true });
     fitView(); built = true;
-    Snd.music(BG.WORLDS[Levels.worlds[L.world].id].music);
+    Snd.music('editor');
     setTimeout(() => active() && UI.toast('Pick a piece, click to place · drag to move · R rotate · right-click removes', 4800), 400);
   }
   function fitView() {
@@ -251,7 +251,7 @@ const Editor = (() => {
       const tp = e.target.closest('[data-tpl]');
       if (tp) {
         const preset = TEMPLATES.find(x => x.id === tp.dataset.tpl);
-        if (preset) { commit(); Object.assign(L, preset.build()); sel = null; setTool(null); syncForm(); dirty = true; rebuild(); Snd.music(BG.WORLDS[Levels.worlds[L.world].id].music); UI.toast(`Loaded preset: ${L.name}`); }
+        if (preset) { commit(); Object.assign(L, preset.build()); sel = null; setTool(null); syncForm(); dirty = true; rebuild(); UI.toast(`Loaded preset: ${L.name}`); }
         return;
       }
       const m = e.target.closest('[data-mat]'); if (m) { mat = m.dataset.mat; pal.querySelectorAll('.ed-mat').forEach(b => b.classList.toggle('on', b === m)); if (sel && sel.m) { commit(); sel.m = mat; dirty = true; } Snd.play('click', { vol: 0.5 }); return; }
@@ -263,7 +263,7 @@ const Editor = (() => {
     $('ed-heroes').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b || L.heroes.length <= 1) return; commit(); L.heroes.splice(+b.dataset.i, 1); renderHeroes(); save(); code = null; });
     $('ed-name').addEventListener('input', () => { L.name = $('ed-name').value.replace(/[<>]/g, '').slice(0, 28); save(); code = null; });
     $('ed-world').innerHTML = Levels.worlds.map((w, i) => `<option value="${i}">${w.name}</option>`).join('');
-    $('ed-world').addEventListener('change', () => { commit(); L.world = +$('ed-world').value; dirty = true; rebuild(); Snd.music(BG.WORLDS[Levels.worlds[L.world].id].music); });
+    $('ed-world').addEventListener('change', () => { commit(); L.world = +$('ed-world').value; dirty = true; rebuild(); });
     $('ed-wind').addEventListener('input', () => { L.wind = +$('ed-wind').value / 1000; $('ed-wind-v').textContent = windLabel(); dirty = true; });
     $('ed-goal').addEventListener('change', () => { const v = $('ed-goal').value; L.goal = v === 'none' ? null : v === 'gifts' ? { k: 'gifts' } : v === 'time' ? { k: 'time', s: 30 } : v === 'combo' ? { k: 'combo', n: 8 } : { k: 'heroes', n: Math.max(1, L.heroes.length - 2) }; save(); code = null; });
     $('ed-insp').addEventListener('click', e => { const b = e.target.closest('[data-ed]'); if (b) inspect(b.dataset.ed); });

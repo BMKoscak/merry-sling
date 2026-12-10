@@ -10,8 +10,9 @@ const Cutscene = (() => {
 
   const SCENES = {
     intro: { music: 'cutscene', world: 'village', shots: [
-      { img: 'cs_intro1', kb: [0, 0, 1.05, -36, -10, 1.14], dur: 5.5, fx: 'cozy_eve', speaker: null,
+      { img: 'cs_intro1', kb: [0, 0, 1.05, -36, -10, 1.14], dur: 6.2, fx: 'cozy_eve', music: 'cutscene', speaker: null,
         text: 'Christmas Eve at the North Pole. Every present wrapped, every bell polished, every cookie still warm…',
+        voice: [[0.10, 'cs_intro1']],
         sfx: [[0.2, 'sleigh'], [2.4, 'jingle']],
         actors: [
           { k: 'elf', x: 0.16, y: 0.82, r: 42, anim: 'walk', to: 0.46, gift: 'gift_red', emote: [0.6, '🎵'] },
@@ -19,20 +20,20 @@ const Cutscene = (() => {
           { k: 'gingerbread', x: 0.82, y: 0.85, r: 34, anim: 'hop' },
           { k: 'penguin', x: 0.92, y: 0.86, r: 32, anim: 'walk', to: 0.72 },
         ] },
-      { img: 'cs_intro2', kb: [24, 0, 1.16, -22, 10, 1.05], dur: 5.4, fx: 'heist', speaker: 'krampus',
+      { img: 'cs_intro2', kb: [24, 0, 1.16, -22, 10, 1.05], dur: 5.4, fx: 'heist', music: 'krampus', speaker: 'krampus',
         text: 'HAH! Every last gift is MINE now. Imps, load the sleigh and open the portal!',
-        voice: [[0.12, 'krampus_intro'], [2.5, 'imp_laugh']],
-        sfx: [[0.15, 'roar'], [0.8, 'boom'], [1.6, 'laugh'], [3.0, 'laugh']], shake: [[0.18, 18], [0.8, 12]],
+        voice: [[0.12, 'cs_intro2']],
+        sfx: [[0.15, 'roar'], [0.8, 'boom'], [4.1, 'laugh']], shake: [[0.18, 18], [0.8, 12]],
         actors: [
           { k: 'krampus', x: 0.70, y: 0.56, r: 92, anim: 'pop', emote: [0.35, '😈'] },
           { k: 'imp', x: 0.02, y: 0.81, r: 38, anim: 'sprint', to: 0.86, gift: 'gift_green', emote: [0.9, '💰'] },
           { k: 'imp', x: -0.22, y: 0.86, r: 33, anim: 'sprint', to: 0.76, gift: 'gift_blue' },
           { k: 'imp', x: 0.24, y: 0.84, r: 31, anim: 'sprint', to: 0.94, gift: 'gift_red' },
         ] },
-      { img: 'cs_intro3', kb: [0, 18, 1.18, 0, -10, 1.06], dur: 5.0, fx: 'rally', speaker: 'santa',
+      { img: 'cs_intro3', kb: [0, 18, 1.18, 0, -10, 1.06], dur: 5.4, fx: 'rally', music: 'village2', speaker: 'santa',
         text: 'No presents, no sleigh… no problem! Team, roll out the Candy-Cane Slingshot!',
-        voice: [[0.15, 'santa']],
-        sfx: [[0.25, 'hoho'], [2.2, 'jingle']],
+        voice: [[0.12, 'cs_intro3']],
+        sfx: [[0.25, 'jingle'], [3.8, 'cheer']],
         actors: [
           { k: 'santa', x: 0.50, y: 0.71, r: 72, anim: 'pop', emote: [0.3, '!'] },
           { k: 'elf', x: 0.31, y: 0.80, r: 44, anim: 'hop', emote: [1.3, '💪'] },
@@ -42,7 +43,7 @@ const Cutscene = (() => {
         ] },
       { img: 'cs_intro3', kb: [-12, -8, 1.05, 28, -14, 1.14], dur: 4.3, fx: 'sling_launch', speaker: 'elf',
         text: "Locked, loaded, and festive! Let's sling some Christmas spirit!",
-        voice: [[0.12, 'elf']],
+        voice: [[0.10, 'cs_intro4']],
         sfx: [[0.45, 'stretch'], [1.85, 'launch'], [1.95, 'cheer'], [2.3, 'jingle']], shake: [[1.85, 14]],
         actors: [
           { k: 'santa', x: 0.16, y: 0.78, r: 58, anim: 'hop', emote: [1.9, '🎯'] },
@@ -51,28 +52,29 @@ const Cutscene = (() => {
         ] },
     ] },
 
-    w2: { music: 'cutscene', world: 'workshop', shots: [
-      { img: 'cs_w2', kb: [0, 0, 1.05, 28, -10, 1.15], dur: 5.0, fx: 'workshop_chaos', speaker: null,
+    w2: { music: 'advent', world: 'workshop', shots: [
+      { img: 'cs_w2', kb: [0, 0, 1.05, 28, -10, 1.15], dur: 5.6, fx: 'workshop_chaos', music: 'advent', speaker: null,
         text: "The raiders' trail leads straight into Santa's Workshop… where the assembly lines have gone rogue!",
-        sfx: [[0.3, 'candy'], [1.4, 'pop'], [2.6, 'laugh']], shake: [[1.4, 7]],
+        voice: [[0.10, 'cs_w2_1']],
+        sfx: [[0.3, 'candy'], [1.4, 'pop']], shake: [[1.4, 7]],
         actors: [
           { k: 'jack', x: 0.24, y: 0.79, r: 42, anim: 'coil', emote: [0.8, '⚡'] },
           { k: 'jack', x: 0.75, y: 0.81, r: 38, anim: 'coil' },
           { k: 'imp', x: 0.50, y: 0.83, r: 34, anim: 'hop', emote: [1.6, '🔧'] },
         ] },
-      { img: 'cs_w2', kb: [28, -10, 1.14, 0, 0, 1.24], dur: 4.7, fx: 'toyking_gears', speaker: 'toyking',
+      { img: 'cs_w2', kb: [28, -10, 1.14, 0, 0, 1.24], dur: 4.7, fx: 'toyking_gears', music: 'workshop2', speaker: 'toyking',
         text: 'Every gear turns for the TOY KING now! Wind them up and block the doors!',
-        voice: [[0.12, 'toyking_intro']],
-        sfx: [[0.2, 'roar'], [1.3, 'laugh']], shake: [[0.2, 12]],
+        voice: [[0.12, 'cs_w2_2']],
+        sfx: [[0.15, 'roar'], [3.0, 'laugh']], shake: [[0.2, 12]],
         actors: [
           { k: 'toyking', x: 0.56, y: 0.59, r: 102, anim: 'pop', emote: [0.3, '👑'] },
           { k: 'jack', x: 0.28, y: 0.80, r: 38, anim: 'coil' },
           { k: 'jack', x: 0.82, y: 0.80, r: 38, anim: 'coil' },
         ] },
-      { img: 'cs_w2', kb: [0, 0, 1.11, -20, 0, 1.05], dur: 4.3, fx: 'nutcracker_clash', speaker: 'nutcracker',
+      { img: 'cs_w2', kb: [0, 0, 1.11, -20, 0, 1.05], dur: 6.6, fx: 'nutcracker_clash', speaker: 'nutcracker',
         text: 'A royal tinpot who forgot his manners? Stand back — allow us to crack this case!',
-        voice: [[0.12, 'nutcracker'], [2.2, 'ornament']],
-        sfx: [[0.4, 'ability'], [1.9, 'jingle']],
+        voice: [[0.10, 'cs_w2_3']],
+        sfx: [[0.4, 'ability'], [3.2, 'jingle']],
         actors: [
           { k: 'nutcracker', x: 0.32, y: 0.72, r: 72, anim: 'pop', emote: [0.35, '⚔️'] },
           { k: 'ornament', x: 0.60, y: 0.74, r: 54, anim: 'float', fuse: true, emote: [1.8, '💥'] },
@@ -80,10 +82,10 @@ const Cutscene = (() => {
         ] },
     ] },
 
-    w3: { music: 'cutscene', world: 'forest', shots: [
-      { img: 'cs_w3', kb: [0, 10, 1.05, -28, -10, 1.15], dur: 5.2, fx: 'ice_quake', speaker: null,
+    w3: { music: 'forest2', world: 'forest', shots: [
+      { img: 'cs_w3', kb: [0, 10, 1.05, -28, -10, 1.15], dur: 5.5, fx: 'ice_quake', music: 'forest2', speaker: null,
         text: 'Deep in the Frozen Pine Forest, ancient ice cracks open as a colossus stirs…',
-        voice: [[1.4, 'frostgiant_intro']],
+        voice: [[0.10, 'cs_w3_1']],
         sfx: [[0.5, 'ice'], [1.45, 'roar'], [1.55, 'freeze']], shake: [[1.45, 16]],
         actors: [
           { k: 'frostgiant', x: 0.68, y: 0.58, r: 98, anim: 'emerge', emote: [1.5, '❄️'] },
@@ -92,37 +94,37 @@ const Cutscene = (() => {
         ] },
       { img: 'cs_w3', kb: [-28, -10, 1.15, 0, 0, 1.07], dur: 4.2, fx: 'frost_aura', speaker: 'snowman',
         text: 'Sub-zero? Blizzards? Buddy, I was literally sculpted for this!',
-        voice: [[0.12, 'snowman']],
-        sfx: [[0.3, 'freeze'], [1.6, 'jingle']],
+        voice: [[0.12, 'cs_w3_2']],
+        sfx: [[0.3, 'freeze'], [2.5, 'jingle']],
         actors: [
           { k: 'snowman', x: 0.34, y: 0.72, r: 72, anim: 'pop', emote: [0.35, '☃️'] },
           { k: 'penguin', x: 0.60, y: 0.80, r: 48, anim: 'hop' },
           { k: 'reindeer', x: 0.15, y: 0.80, r: 46, anim: 'hop' },
         ] },
-      { img: 'cs_w3', kb: [-10, 0, 1.07, 18, 0, 1.13], dur: 3.8, fx: 'penguin_slide', speaker: 'penguin',
+      { img: 'cs_w3', kb: [-10, 0, 1.07, 18, 0, 1.13], dur: 4.0, fx: 'penguin_slide', speaker: 'penguin',
         text: 'WHEEE! Belly-slide express! Last one to the giant is a lump of coal!',
-        voice: [[0.1, 'penguin']],
-        sfx: [[0.2, 'whoosh'], [0.9, 'ice'], [1.8, 'cheer']],
+        voice: [[0.10, 'cs_w3_3']],
+        sfx: [[0.2, 'whoosh'], [0.9, 'ice'], [2.8, 'cheer']],
         actors: [
           { k: 'snowman', x: 0.18, y: 0.78, r: 54, anim: 'hop', emote: [0.8, '💨'] },
           { k: 'penguin', x: -0.12, y: 0.81, r: 56, anim: 'slide', to: 1.15 },
         ] },
     ] },
 
-    w4: { music: 'cutscene', world: 'square', shots: [
-      { img: 'cs_w4', kb: [0, 0, 1.05, 0, -20, 1.18], dur: 5.2, fx: 'dark_vortex', speaker: 'krampus',
+    w4: { music: 'krampus', world: 'square', shots: [
+      { img: 'cs_w4', kb: [0, 0, 1.05, 0, -20, 1.18], dur: 5.2, fx: 'dark_vortex', music: 'krampus', speaker: 'krampus',
         text: "You're too late, Santa! Once I step through my shadow portal, Christmas is CANCELLED forever!",
-        voice: [[0.12, 'krampus_intro']],
-        sfx: [[0.2, 'roar'], [1.5, 'boom'], [2.6, 'laugh']], shake: [[0.2, 20], [1.5, 10]],
+        voice: [[0.12, 'cs_w4_1']],
+        sfx: [[0.2, 'roar'], [1.5, 'boom'], [4.0, 'laugh']], shake: [[0.2, 20], [1.5, 10]],
         actors: [
           { k: 'krampus', x: 0.60, y: 0.54, r: 108, anim: 'pop', emote: [0.35, '🌀'] },
           { k: 'coal', x: 0.24, y: 0.81, r: 36, anim: 'hop' },
           { k: 'yeti', x: 0.84, y: 0.78, r: 54, anim: 'shake' },
         ] },
-      { img: 'cs_w4', kb: [0, -18, 1.17, 0, 0, 1.07], dur: 4.6, fx: 'hero_aura', speaker: 'santa',
+      { img: 'cs_w4', kb: [0, -18, 1.17, 0, 0, 1.07], dur: 4.6, fx: 'hero_aura', music: 'square2', speaker: 'santa',
         text: 'Not while one bell still rings! Everyone together — HO, HO, SLING!',
-        voice: [[0.15, 'santa'], [2.3, 'candycane']],
-        sfx: [[0.45, 'hoho'], [1.6, 'ability'], [2.3, 'cheer']],
+        voice: [[0.12, 'cs_w4_2']],
+        sfx: [[0.45, 'ability'], [3.3, 'cheer']],
         actors: [
           { k: 'santa', x: 0.36, y: 0.71, r: 82, anim: 'pop', emote: [0.35, '⭐'] },
           { k: 'candycane', x: 0.59, y: 0.77, r: 56, anim: 'hop', emote: [1.5, '⚡'] },
@@ -131,10 +133,10 @@ const Cutscene = (() => {
         ] },
     ] },
 
-    end: { music: 'win', world: 'square', fireworks: true, shots: [
-      { img: 'cs_end', kb: [0, 0, 1.05, 0, -10, 1.14], dur: 6.0, fx: 'finale_party', speaker: null,
+    end: { music: 'square2', world: 'square', fireworks: true, shots: [
+      { img: 'cs_end', kb: [0, 0, 1.05, 0, -10, 1.14], dur: 6.3, fx: 'finale_party', music: 'square2', speaker: null,
         text: 'Every stolen gift is back under the tree, Krampus is sent flying, and the whole town is singing again!',
-        voice: [[0.2, 'win']],
+        voice: [[0.12, 'cs_end1']],
         sfx: [[0.2, 'cheer'], [1.5, 'jingle'], [3.0, 'gift']],
         actors: [
           { k: 'elf', x: 0.18, y: 0.82, r: 42, anim: 'hop', emote: [0.5, '🎵'] },
@@ -145,14 +147,14 @@ const Cutscene = (() => {
         ] },
       { img: 'cs_end', kb: [0, -10, 1.14, 0, 0, 1.2], dur: 5.5, fx: 'santa_finale', speaker: 'santa',
         text: 'Merry Christmas to all… and to all a good SLING!',
-        voice: [[0.18, 'santa']],
-        sfx: [[0.3, 'hoho'], [1.8, 'cheer'], [3.0, 'sleigh']],
+        voice: [[0.14, 'cs_end2']],
+        sfx: [[1.8, 'cheer'], [3.2, 'sleigh']],
         actors: [
           { k: 'santa', x: 0.50, y: 0.68, r: 90, anim: 'pop', emote: [0.4, '🎄'] },
           { k: 'elf', x: 0.25, y: 0.80, r: 44, anim: 'hop' },
           { k: 'candycane', x: 0.75, y: 0.80, r: 46, anim: 'hop' },
         ] },
-      { img: null, dur: 7.0, speaker: null, text: 'THANK YOU FOR PLAYING  ★  MERRY SLING!', credits: true, sfx: [[0.1, 'jingle'], [2.4, 'sleigh']] },
+      { img: null, dur: 7.5, speaker: null, text: 'THANK YOU FOR PLAYING  ★  MERRY SLING!', credits: true, sfx: [[0.1, 'jingle'], [2.4, 'sleigh']] },
     ] },
   };
 
@@ -190,6 +192,7 @@ const Cutscene = (() => {
   function finish() {
     const sk = document.getElementById('skip');
     if (sk) sk.classList.remove('show');
+    if (Snd.stopVoice) Snd.stopVoice();
     if (typeof Post !== 'undefined' && Post.setUrgency) Post.setUrgency(0);
     const d = done; active = null; done = null; skipHold = 0; d && d();
   }
@@ -203,10 +206,15 @@ const Cutscene = (() => {
 
   function next() {
     if (!active) return;
+    if (Snd.stopVoice) Snd.stopVoice();
     active.i++; active.t = 0; active.chars = 0; active.fired = new Set(); active.fade = 1;
     resetShotParticles();
     if (active.i >= active.sc.shots.length) finish();
-    else Snd.play('whoosh', { vol: 0.32 });
+    else {
+      const nsh = active.sc.shots[active.i];
+      if (nsh && nsh.music) Snd.music(nsh.music);
+      Snd.play('whoosh', { vol: 0.32 });
+    }
   }
 
   function addPuff(x, y, vx, vy, r, col = '#ffffff') {
@@ -229,7 +237,7 @@ const Cutscene = (() => {
 
     const prev = Math.floor(active.chars);
     active.chars = Math.min(sh.text.length, active.chars + dt * 40);
-    if (Math.floor(active.chars) > prev && sh.text[Math.floor(active.chars) - 1] !== ' ' && Math.floor(active.chars) % 2 === 0) {
+    if (!sh.voice && Math.floor(active.chars) > prev && sh.text[Math.floor(active.chars) - 1] !== ' ' && Math.floor(active.chars) % 2 === 0) {
       Snd.play('click', { vol: 0.10, rate: sh.speaker === 'krampus' || sh.speaker === 'toyking' ? 0.62 : 1.22, minGap: 0.032 });
     }
 
@@ -237,7 +245,7 @@ const Cutscene = (() => {
       if (active.t >= at && !active.fired.has('s' + j)) { active.fired.add('s' + j); Snd.play(s, { vol: 0.88 }); }
     });
     (sh.voice || []).forEach(([at, v], j) => {
-      if (active.t >= at && !active.fired.has('v' + j)) { active.fired.add('v' + j); Snd.voice(v, { prio: 3, minGap: 0.35, vol: 1.0 }); }
+      if (active.t >= at && !active.fired.has('v' + j)) { active.fired.add('v' + j); Snd.voice(v, { prio: 4, minGap: 0.15, vol: 1.05 }); }
     });
     (sh.shake || []).forEach(([at, v], j) => {
       if (active.t >= at && !active.fired.has('k' + j)) {
@@ -280,7 +288,8 @@ const Cutscene = (() => {
       p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.55 * dt;
     }
 
-    if (active.t > sh.dur + Math.max(0, sh.text.length / 40 - sh.dur * 0.72)) { next(); if (!active) return true; }
+    const vRem = Snd.voiceRemaining ? Snd.voiceRemaining() : 0;
+    if (active.t > sh.dur + Math.max(0, sh.text.length / 40 - sh.dur * 0.72) && vRem <= 0.05) { next(); if (!active) return true; }
 
     // Input: hold Esc / B / long-press to skip; tap/Space/Enter to advance
     const P = Input.pointer;
@@ -728,10 +737,11 @@ const Cutscene = (() => {
       const pr = bh * 0.62, px = bx + 30 + pr / 2, py = by + bh / 2 + Math.sin(active.t * 10) * (active.chars < sh.text.length ? 4 : 0);
       c.fillStyle = villainSpk ? '#5a0a18' : '#1d5a2e';
       c.beginPath(); c.arc(px, by + bh / 2, pr * 0.62, 0, TAU); c.fill(); c.strokeStyle = '#ffc93c'; c.lineWidth = 4; c.stroke();
-      const talk = active.chars < sh.text.length ? Math.abs(Math.sin(active.t * 16)) : 0;
+      const speakingNow = Snd.voiceActive || active.chars < sh.text.length;
+      const talk = speakingNow ? Math.abs(Math.sin(active.t * 16)) : 0;
       c.save(); c.beginPath(); c.arc(px, by + bh / 2, pr * 0.6, 0, TAU); c.clip();
       const villain = ['krampus', 'toyking', 'imp', 'yeti', 'yetiboss', 'golem', 'coal', 'jack', 'frostgiant'].includes(sh.speaker);
-      const mouthOpen = active.chars < sh.text.length && Math.sin(active.t * 22) > 0;
+      const mouthOpen = speakingNow && Math.sin(active.t * 20) > -0.15;
       const spose = mouthOpen ? (villain ? 'laugh' : 'yell') : (Math.sin(active.t * 1.3) > 0.985 ? 'blink' : 'idle');
       Art.draw(c, sh.speaker, px, py + pr * 0.06, pr * 0.42, { t: active.t, pose: spose, look: { x: 1, y: 0 }, talk, squash: { x: 1 + talk * 0.04, y: 1 - talk * 0.04 } });
       c.restore();

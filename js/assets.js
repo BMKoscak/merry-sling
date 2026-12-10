@@ -26,6 +26,8 @@ const Assets = (() => {
     m_title: 'music/title.mp3', m_village: 'music/village.mp3', m_workshop: 'music/workshop.mp3',
     m_forest: 'music/forest.mp3', m_square: 'music/square.mp3', m_boss: 'music/boss.mp3',
     m_win: 'music/win.mp3', m_lose: 'music/lose.mp3', m_cutscene: 'music/cutscene.mp3',
+    m_krampus: 'music/krampus.mp3', m_urgency: 'music/urgency.mp3', m_advent: 'music/advent.mp3', m_editor: 'music/editor.mp3',
+    m_village2: 'music/village2.mp3', m_workshop2: 'music/workshop2.mp3', m_forest2: 'music/forest2.mp3', m_square2: 'music/square2.mp3',
     // sfx
     s_stretch: 'sfx/stretch.mp3', s_launch: 'sfx/launch.mp3', s_whoosh: 'sfx/whoosh.mp3',
     s_ice: 'sfx/ice_break.mp3', s_wood: 'sfx/wood_break.mp3', s_candy: 'sfx/candy_hit.mp3',
@@ -34,8 +36,31 @@ const Assets = (() => {
     s_combo: 'sfx/combo.mp3', s_ability: 'sfx/ability.mp3', s_freeze: 'sfx/freeze.mp3',
     s_hoho: 'sfx/hoho.mp3', s_laugh: 'sfx/imp_laugh.mp3', s_roar: 'sfx/boss_roar.mp3',
     s_click: 'sfx/click.mp3', s_cheer: 'sfx/cheer.mp3', s_sleigh: 'sfx/sleigh.mp3',
-    // character voices (ElevenLabs)
+    // character voices
     s_v_candycane: 'voice/v_candycane.mp3', s_v_combo1: 'voice/v_combo1.mp3', s_v_combo2: 'voice/v_combo2.mp3', s_v_elf: 'voice/v_elf.mp3', s_v_frostgiant_intro: 'voice/v_frostgiant_intro.mp3', s_v_gingerbread: 'voice/v_gingerbread.mp3', s_v_imp_hurt: 'voice/v_imp_hurt.mp3', s_v_imp_laugh: 'voice/v_imp_laugh.mp3', s_v_krampus_defeat: 'voice/v_krampus_defeat.mp3', s_v_krampus_hurt: 'voice/v_krampus_hurt.mp3', s_v_krampus_intro: 'voice/v_krampus_intro.mp3', s_v_lose: 'voice/v_lose.mp3', s_v_nutcracker: 'voice/v_nutcracker.mp3', s_v_ornament: 'voice/v_ornament.mp3', s_v_penguin: 'voice/v_penguin.mp3', s_v_reindeer: 'voice/v_reindeer.mp3', s_v_santa: 'voice/v_santa.mp3', s_v_snowman: 'voice/v_snowman.mp3', s_v_stars3: 'voice/v_stars3.mp3', s_v_toyking_intro: 'voice/v_toyking_intro.mp3', s_v_win: 'voice/v_win.mp3', s_v_yetiboss_intro: 'voice/v_yetiboss_intro.mp3',
+    // full spoken theatrical cutscene lines
+    s_v_cs_intro1: 'voice/v_cs_intro1.mp3', s_v_cs_intro2: 'voice/v_cs_intro2.mp3', s_v_cs_intro3: 'voice/v_cs_intro3.mp3', s_v_cs_intro4: 'voice/v_cs_intro4.mp3',
+    s_v_cs_w2_1: 'voice/v_cs_w2_1.mp3', s_v_cs_w2_2: 'voice/v_cs_w2_2.mp3', s_v_cs_w2_3: 'voice/v_cs_w2_3.mp3',
+    s_v_cs_w3_1: 'voice/v_cs_w3_1.mp3', s_v_cs_w3_2: 'voice/v_cs_w3_2.mp3', s_v_cs_w3_3: 'voice/v_cs_w3_3.mp3',
+    s_v_cs_w4_1: 'voice/v_cs_w4_1.mp3', s_v_cs_w4_2: 'voice/v_cs_w4_2.mp3',
+    s_v_cs_end1: 'voice/v_cs_end1.mp3', s_v_cs_end2: 'voice/v_cs_end2.mp3',
+    // hero launch & special ability voice variations
+    s_v_santa_2: 'voice/v_santa_2.mp3', s_v_santa_slam: 'voice/v_santa_slam.mp3',
+    s_v_elf_2: 'voice/v_elf_2.mp3', s_v_elf_split: 'voice/v_elf_split.mp3',
+    s_v_reindeer_2: 'voice/v_reindeer_2.mp3', s_v_reindeer_dash: 'voice/v_reindeer_dash.mp3',
+    s_v_gingerbread_2: 'voice/v_gingerbread_2.mp3', s_v_gingerbread_burst: 'voice/v_gingerbread_burst.mp3',
+    s_v_nutcracker_2: 'voice/v_nutcracker_2.mp3', s_v_nutcracker_chomp: 'voice/v_nutcracker_chomp.mp3',
+    s_v_ornament_2: 'voice/v_ornament_2.mp3',
+    s_v_snowman_2: 'voice/v_snowman_2.mp3', s_v_snowman_freeze: 'voice/v_snowman_freeze.mp3',
+    s_v_penguin_2: 'voice/v_penguin_2.mp3',
+    s_v_candycane_2: 'voice/v_candycane_2.mp3', s_v_candycane_hook: 'voice/v_candycane_hook.mp3',
+    // raiders, boss hurt & portal escape voice lines
+    s_v_krampus_raid: 'voice/v_krampus_raid.mp3', s_v_krampus_winged: 'voice/v_krampus_winged.mp3', s_v_krampus_portal: 'voice/v_krampus_portal.mp3',
+    s_v_imp_raid: 'voice/v_imp_raid.mp3', s_v_imp_foiled: 'voice/v_imp_foiled.mp3', s_v_imp_getaway: 'voice/v_imp_getaway.mp3',
+    s_v_toyking_hurt: 'voice/v_toyking_hurt.mp3', s_v_toyking_portal: 'voice/v_toyking_portal.mp3',
+    s_v_frostgiant_hurt: 'voice/v_frostgiant_hurt.mp3', s_v_frostgiant_portal: 'voice/v_frostgiant_portal.mp3',
+    s_v_yetiboss_hurt: 'voice/v_yetiboss_hurt.mp3', s_v_yetiboss_portal: 'voice/v_yetiboss_portal.mp3',
+    s_v_raid_foiled: 'voice/v_raid_foiled.mp3', s_v_boss_escaped: 'voice/v_boss_escaped.mp3',
   };
   const img = {}, audioBuf = {};
   let total = 0, done = 0;

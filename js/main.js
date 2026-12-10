@@ -21,7 +21,7 @@
   });
   addEventListener('hashchange', () => Editor.fromHash().then(sh => { if (sh && phase !== 'press' && phase !== 'loading') playShared(); }));
   function playShared() { if (Editor.playShared()) { UI.toast(`🛠 Shared level: ${Editor.shared.level.name}`, 3200); startLevel(Levels.CUSTOM, 'story'); return true; } return false; }
-  function toEditor(level) { Game.stop(); phase = 'editor'; Editor.open(level); }
+  function toEditor(level) { Game.stop(); phase = 'editor'; Snd.music('editor'); Editor.open(level); }
 
   function startLevel(idx, mode) {
     UI.hideAll();
@@ -32,7 +32,7 @@
       phase = 'cutscene'; Game.stop(); Cutscene.play(scene, go);
     } else go();
   }
-  function toAdvent() { Game.stop(); phase = 'menu'; BG.setWorld('village', 3000); Snd.music('title'); Meta.buildAdvent(); UI.show('advent'); }
+  function toAdvent() { Game.stop(); phase = 'menu'; BG.setWorld('village', 3000); Snd.music('advent'); Meta.buildAdvent(); UI.show('advent'); }
   function lastReward() { const L = Levels.list[Game.levelIdx], d = L && L.advent; if (!d) return null; const [cat, id] = Meta.REWARDS[d - 1]; return Meta.item(cat, id); }
   function toMap(mode) { Game.stop(); phase = 'menu'; BG.setWorld('village', 3000); Snd.music('title'); UI.buildMap(mode || UI.mapMode); }
 
@@ -57,7 +57,7 @@
       case 'share-post': Share.post(); break;
       case 'advent': toAdvent(); break;
       case 'advent-day': startLevel(Meta.ADV0 + el.day - 1, 'story'); break;
-      case 'wardrobe': Meta.buildWardrobe(); UI.modal('wardrobe'); break;
+      case 'wardrobe': Snd.music('advent'); Meta.buildWardrobe(); UI.modal('wardrobe'); break;
       case 'trophies': Meta.buildTrophies(); UI.modal('trophies'); break;
       case 'present': { const rw = lastReward(); if (rw) Meta.showPresent(rw); document.getElementById('btn-present').style.display = 'none'; } break;
       case 'open-present': Meta.openPresent(); break;
@@ -68,7 +68,7 @@
       case 'settings': UI.modal('settings'); break;
       case 'credits': UI.modal('credits'); break;
       case 'close': UI.closeModal(); UI.applySettings(); break;
-      case 'back': UI.show('title'); Meta.badge(); phase = 'menu'; break;
+      case 'back': UI.show('title'); Snd.music('title'); Meta.badge(); phase = 'menu'; break;
       case 'level': startLevel(el.idx, UI.mapMode); break;
       case 'pause': UI.pause(); break;
       case 'fast-fwd': UI.toast(Game.toggleFastFwd() ? '⏩ Fast-Forward 2× ON' : '▶ Normal Speed 1×', 1200); break;

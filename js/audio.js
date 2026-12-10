@@ -118,12 +118,17 @@ const Snd = (() => {
     forest: { bpm: 84, mel: [69,0,72,0,76,0,74,72,71,0,0,0,67,0,71,0,74,0,72,71,69,0,0,0,69,72,76,79,77,76,74,0], ch: [57, 53, 60, 64], bell: false },
     square: { bpm: 120, mel: [64,64,64,0,64,64,64,0,64,67,60,62,64,0,0,0,65,65,65,65,65,64,64,64,67,67,65,62,60,0,0,0], ch: [60, 65, 55, 60], bell: true },
     boss: { bpm: 148, mel: [57,0,57,60,59,0,57,0,55,0,57,0,52,0,0,0,57,0,57,60,62,0,64,0,65,64,62,60,59,0,56,0], ch: [45, 41, 43, 40], bell: false, dark: true },
+    krampus: { bpm: 162, mel: [76,75,76,72,0,0,76,75,76,72,0,0,79,78,79,76,0,0,79,78,79,76,0,0,81,79,77,76,74,72,71,0], ch: [57, 55, 53, 52], bell: true, dark: true },
+    urgency: { bpm: 176, mel: [57,59,60,62,64,60,64,0,63,59,63,0,62,58,62,0,57,59,60,62,64,60,64,69,67,64,60,64,67,0,0,0], ch: [45, 44, 43, 40], bell: false, dark: true },
+    advent: { bpm: 96, mel: [79,0,78,79,75,0,76,0,72,73,74,0,71,0,0,0,79,0,78,79,83,0,81,0,79,76,74,0,72,0,0,0], ch: [64, 60, 62, 59], bell: true },
+    editor: { bpm: 118, mel: [72,72,74,72,69,67,69,0,67,69,72,74,76,0,74,0,76,76,77,76,74,72,74,0,72,69,67,71,72,0,0,0], ch: [60, 65, 67, 60], bell: true },
     cutscene: { bpm: 76, mel: [72,0,0,74,76,0,79,0,77,0,76,0,74,0,0,0,71,0,0,72,74,0,77,0,76,0,74,0,72,0,0,0], ch: [60, 64, 65, 67], bell: true },
     win: { bpm: 140, mel: [72,76,79,84,0,79,84,0,0,0,0,0,0,0,0,0], ch: [60, 60], bell: true, once: true },
     lose: { bpm: 90, mel: [67,0,66,0,65,0,64,0,0,0,0,0,0,0,0,0], ch: [55, 48], bell: false, once: true },
   };
   function synthMusic(name, out) {
-    const song = SONGS[name] || SONGS.title;
+    const baseName = name.replace(/2$/, '');
+    const song = SONGS[name] || SONGS[baseName] || SONGS.title;
     const step = 60 / song.bpm / 2;
     let i = 0, t0 = ctx.currentTime + 0.1;
     const loopLen = song.mel.length;
@@ -152,28 +157,56 @@ const Snd = (() => {
     schedule();
     return setInterval(schedule, 100);
   }
-  // character voice channel: one line at a time, natural pitch, music dips under it
-  let curVoice = null, voicesOn = true; const lastVoice = {};
-  function voice(name, o = {}) {
+  // character voice channel: one line at a time, natural pitch, music dips under it; supports variant lists!
+  let curVoice = null, voicesOn = true; const lastVoice = {}, lastPick = {};
+  function pickVoiceKey(nameOrList) {
+    if (!Array.isArray(nameOrList)) return nameOrList;
+    const avail = nameOrList.filter(k => Assets.audioBuf['s_v_' + k]);
+    if (!avail.length) return nameOrList[0];
+    if (avail.length === 1) return avail[0];
+    const tag = nameOrList.join('|'), prev = lastPick[tag];
+    const pool = avail.filter(k => k !== prev);
+    const chosen = (pool.length ? pool : avail)[(Math.random() * (pool.length || avail.length)) | 0];
+    lastPick[tag] = chosen;
+    return chosen;
+  }
+  function voice(nameOrList, o = {}) {
     if (!voicesOn || ctx.state !== 'running') return false;
+    const name = pickVoiceKey(nameOrList);
     const buf = Assets.audioBuf['s_v_' + name]; if (!buf) return false;
     const now = ctx.currentTime, prio = o.prio ?? 1, at = now + (o.delay || 0);
     if (curVoice && curVoice.end > now && curVoice.prio > prio) return false;
-    if (lastVoice[name] && now - lastVoice[name] < (o.minGap ?? 4)) return false;
+    const gapKey = o.group || name;
+    if (lastVoice[gapKey] && now - lastVoice[gapKey] < (o.minGap ?? 4)) return false;
     if (curVoice && curVoice.end > now) { try { curVoice.src.stop(); } catch (e) { } }
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const g = ctx.createGain(); g.gain.value = (o.vol ?? 1) * 1.2;
+    const g = ctx.createGain(); g.gain.value = (o.vol ?? 1) * 1.22;
     const send = ctx.createGain(); send.gain.value = 0.12; g.connect(send); send.connect(verb);
     src.connect(g); g.connect(sfxGain); src.start(at);
-    curVoice = { src, end: at + buf.duration, prio }; lastVoice[name] = now;
-    if (!o.noDuck) { const t = ctx.currentTime; musicGain.gain.cancelScheduledValues(t); musicGain.gain.setTargetAtTime(settings.music * 0.5, at, 0.06); musicGain.gain.setTargetAtTime(settings.music, at + buf.duration, 0.35); }
+    curVoice = { src, name, start: at, end: at + buf.duration, prio }; lastVoice[gapKey] = now;
+    if (!o.noDuck) { const t = ctx.currentTime; musicGain.gain.cancelScheduledValues(t); musicGain.gain.setTargetAtTime(settings.music * 0.46, at, 0.06); musicGain.gain.setTargetAtTime(settings.music, at + buf.duration, 0.35); }
     return true;
   }
-  function setVoices(v) { voicesOn = !!v; if (!v && curVoice) { try { curVoice.src.stop(); } catch (e) { } } }
+  function stopVoice() {
+    if (curVoice && curVoice.end > ctx.currentTime) {
+      try { curVoice.src.stop(); } catch (e) { }
+      curVoice = null;
+      musicGain.gain.setTargetAtTime(settings.music, ctx.currentTime, 0.15);
+    }
+  }
+  function voiceRemaining() {
+    if (!curVoice) return 0;
+    return Math.max(0, curVoice.end - ctx.currentTime);
+  }
+  function setVoices(v) { voicesOn = !!v; if (!v) stopVoice(); }
   function duck(amount = 0.35, dur = 1.2) {
     const t = ctx.currentTime; musicGain.gain.cancelScheduledValues(t);
     musicGain.gain.setTargetAtTime(settings.music * amount, t, 0.05);
     musicGain.gain.setTargetAtTime(settings.music, t + dur, 0.4);
   }
-  return { ctx, play, voice, setVoices, music, setVolumes, resume, duck, get current() { return cur && cur.name; } };
+  return {
+    ctx, play, voice, stopVoice, voiceRemaining, setVoices, music, setVolumes, resume, duck,
+    get voiceActive() { return !!(curVoice && ctx.currentTime >= curVoice.start && ctx.currentTime < curVoice.end); },
+    get current() { return cur && cur.name; },
+  };
 })();

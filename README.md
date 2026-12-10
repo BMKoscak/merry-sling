@@ -42,13 +42,13 @@ and send them to friends as a link, and chase the top spot on the **world leader
 <table>
 <tr><td>
 
-**🆕 New in v1.4: Krampus Raids, Urgent Portal Bosses, Animated Cutscenes &amp; Desktop Overhaul**
+**🆕 New in v1.5 &amp; v1.4: Orchestral Soundtrack, Full Character Voice Acting, Krampus Raids &amp; Portal Bosses**
 
+🗣️ **66 character-matched voiced lines &amp; full cutscene narration**: fireside storybook narration plus distinct, acoustically sculpted voices for **Santa**, **Krampus**, **Elf**, **The Toy King**, **Nutcracker**, **Ornament**, **Frost Giant**, **Abominable Yeti**, **Snowman**, **Penguin**, **Reindeer**, **Gingerbread**, **Candy Cane** and **Imps** — covering every cutscene shot, varied hero launches &amp; mid-air specials, sleigh raids and portal taunts!<br>
+🎼 **17-track dynamic orchestral &amp; holiday soundtrack**: real concert-band &amp; symphonic recordings (*Carol of the Bells* for Krampus, *Hall of the Mountain King* dynamic urgency escalation when bosses near the Escape Portal, *Dance of the Sugar Plum Fairy* in the Advent Calendar, *Up on a Housetop* in the Level Editor, plus alternating world themes *Jingle Bells*, *Nutcracker Russian Dance*, *Waltz of the Flowers* and *Deck the Halls*)!<br>
 🎈 **Krampus &amp; Saboteur Raiders**: airborne **Balloon Imps** and **Krampus Sleigh fly-by raids** snatch presents, drop ice &amp; candy shields, toss explosive coal and whip up raid gusts — snipe them mid-air (**RAID FOILED!** / **KRAMPUS WINGED!**) to drop bonus bombs &amp; gifts onto the fort!<br>
 🌀 **Urgent Boss Escape Battles &amp; Getaways**: bosses actively march with their stolen gift sacks toward a swirling **Escape Portal** (tracked on a dual HP + Escape HUD meter) — land heavy combos to **stagger &amp; knock them back**, and foil last-minion getaway balloons before extraction!<br>
-🎬 **Animated Voiced Cutscenes &amp; Living Worlds**: theatrical multi-actor cutscenes (live slingshot pull-and-launch, portal gift heist, workshop sparks, erupting ice spires, parachuting gifts) + background elf snowball fights, rolling workshop toy conveyors, forest aurora wisps, and sky fireworks on big combos!<br>
-⚡ **Engine Speed, UX &amp; Redesigned Windows `.exe`**: zero-alloc WebGL `texSubImage2D` &amp; `O(1)` particle engine with **Auto (60 FPS)** governor, HUD **`2×` Fast-Forward**, **Quick-Restart**, interactive **Hero Special Hint pill**, World Map progress &amp; cutscene replay, plus a redesigned **Windows NSIS `.exe` installer**!<br>
-🎨 **Plus everything from v1.2 &amp; v1.3**: seamless **Nano Banana 3** 2.5D worlds &nbsp;·&nbsp; 🎄 24-day **Advent calendar** &amp; **Wardrobe** &nbsp;·&nbsp; 🛠️ **Level editor** presets &amp; share links &nbsp;·&nbsp; 🌍 **World leaderboards** &amp; **score cards**
+⚡ **Engine Speed, UX &amp; Redesigned Windows `.exe`**: zero-alloc WebGL `texSubImage2D` &amp; `O(1)` particle engine with **Auto (60 FPS)** governor, HUD **`2×` Fast-Forward**, **Quick-Restart**, interactive **Hero Special Hint pill**, World Map cutscene replay, plus a redesigned **Windows NSIS `.exe` installer**!
 
 </td></tr>
 </table>
@@ -254,7 +254,7 @@ Hit **📸 SHARE SCORE CARD** on the results screen to turn the moment into a pi
 ## ⬇️ Play or download
 
 - 🌐 **Browser (recommended):** **[thebenn.me/merry-sling](https://thebenn.me/merry-sling/)** works in Chrome, Edge, Firefox and Safari, on desktop and mobile.
-- 🪟 **Windows:** grab `Merry.Sling_1.4.0_x64-setup.exe` (redesigned custom NSIS installer) or the `.msi` package from **[Releases](https://github.com/BMKoscak/merry-sling/releases/latest)**. It's a lightweight native desktop app that runs offline.
+- 🪟 **Windows:** grab `Merry.Sling_1.5.0_x64-setup.exe` (redesigned custom NSIS installer) or the `.msi` package from **[Releases](https://github.com/BMKoscak/merry-sling/releases/latest)**. It's a lightweight native desktop app that runs offline.
   <sub>Windows SmartScreen may warn about an unknown publisher, because the app isn't code-signed. Click *More info*, then *Run anyway*.</sub>
 - 💻 **Run it locally:** clone the repo, run `python -m http.server` in the folder and open `http://localhost:8000`. Opening `index.html` directly won't work, because browsers block the audio files from `file://`.
 
@@ -278,7 +278,7 @@ Merry Sling! is written in **plain JavaScript, with no game engine**.
 - **Physics:** [Rapier](https://rapier.rs) 2D, compiled to **WebAssembly**, with a fixed timestep, continuous collision detection, physical debris and hit-stop.
 - **Animation:** 18 characters with 6 expression poses each, driven by a state machine (aim → yell → fly → dizzy → cheer), and lip-flap in the cutscenes.
 - **Camera:** a cinematic state machine (intro sweep → aim framing → flight follow → impact punch-in → collapse watch) with player zoom on top.
-- **Audio:** Web Audio with a music crossfader, pitched combo SFX and a prioritised voice channel that ducks the music, plus a synthesized fallback.
+- **Audio:** Web Audio with a 17-track dynamic music crossfader (per-world alternating scores, Advent/Editor themes, and automatic urgency escalation when bosses near the Escape Portal), pitched combo SFX, and a prioritised 66-line character voice channel that ducks the music and drives live cutscene lip-flap, plus a synthesized fallback.
 - **Advent levels:** generated from a seeded random number generator, then checked by a bot that has to beat every day before it ships.
 - **Level codes:** levels are packed into a compact array, deflated with the browser's `CompressionStream` and base64url-encoded into the link (`#L=…`), so shared levels need no server.
 - **Leaderboards:** a tiny [Supabase](https://supabase.com) table behind row-level security. Scores can only be written through one validating SQL function (`supabase/schema.sql`), and the game runs fully offline when `js/config.js` is left empty.
@@ -320,7 +320,7 @@ The bundled fonts (SIL OFL) and Rapier (Apache-2.0) keep their own licenses.
 
 **Made by [The Benn](https://thebenn.me) · Blind Dragon Studios**
 
-Art: Nano Banana 3 (Google DeepMind) · Music, SFX & voices: ElevenLabs · Physics: [Rapier](https://rapier.rs) (Apache-2.0) · Fonts: Lilita One & Nunito (SIL OFL) · Desktop: [Tauri](https://tauri.app)
+Art: Nano Banana 3 (Google DeepMind) · Music: ElevenLabs, U.S. Air Force Band of the Rockies (Public Domain), The U.S. Army Band (Public Domain), Kevin MacLeod / Incompetech (*Dance of the Sugar Plum Fairy*, *Hall of the Mountain King*, *Jingle Bells*, *Deck the Halls B*, *Up on a Housetop* — CC BY 3.0) & Philip Milman (*Nutcracker Russian Dance* — CC BY 3.0) · Voices & SFX: ElevenLabs & Neural Character Studio · Physics: [Rapier](https://rapier.rs) (Apache-2.0) · Fonts: Lilita One & Nunito (SIL OFL) · Desktop: [Tauri](https://tauri.app)
 
 <sub>Every asset is optional at runtime. If an image or sound is missing, the game falls back to built-in vector art and synthesized audio.</sub>
 

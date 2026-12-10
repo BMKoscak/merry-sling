@@ -169,11 +169,18 @@ const Game = (() => {
     fitCamera(true);
     { let x0 = 1e9, x1 = -1e9; for (const e of ents) if (e.type !== 'hero' && e.body) { x0 = Math.min(x0, e.body.bounds.min.x); x1 = Math.max(x1, e.body.bounds.max.x); } if (level.boss) x1 = Math.max(x1, portalX + 90); Scenery.setClear(x0 - 60, x1 + 60); fortX0 = x0; fortX1 = x1; camIntro = 1.3; punch = null; watchT = 9; cam.ty = null; }
     state = 'play';
-    Snd.music(level.boss ? 'boss' : BG.WORLDS[world.id].music);
+    Snd.music(baseMusicForLevel());
     if (level.boss) { later(0.7, () => { if (state === 'play' && bossEnt) { Snd.play('roar', { vol: Snd.voice(level.boss.k + '_intro', { prio: 3, minGap: 0, delay: 0.25 }) ? 0.5 : 1 }); FX.addShake(18); bossEnt.talkUntil = time + 4; FX.banner(level.boss.name, { size: 80, color: '#ff6a6a', dur: 2.2, sub: 'STOP THE PORTAL ESCAPE!' }); bossEnt.talk = 4; } }); }
     else if (level.tip) later(0.9, () => state === 'play' && UI.toast(level.tip, 4200));
     if (!level.boss && ents.some(e => e.type === 'enemy' && e.def.art === 'imp') && Math.random() < 0.6) later(1.8, () => state === 'play' && Snd.voice('imp_laugh', { prio: 0, minGap: 20 }));
     UI.hud(true); UI.updateHud();
+  }
+
+  function baseMusicForLevel() {
+    if (!level) return 'title';
+    if (level.boss) return level.boss.k === 'krampus' ? 'krampus' : level.boss.k === 'toyking' ? 'workshop2' : 'boss';
+    const base = BG.WORLDS[Levels.worlds[level.world].id].music;
+    return (levelIdx % 2 === 1 && Assets.audioBuf['m_' + base + '2']) ? base + '2' : base;
   }
 
   function fitCamera(snap) {
@@ -316,7 +323,8 @@ const Game = (() => {
         const ef = bossEscFrac(T);
         UI.boss(T.hp / T.maxHp, level.boss.name, ef, bossEscLabel(T, ef));
         if (dmg > 60) {
-          if (level.boss.k === 'krampus' && T.hp > 0) Snd.voice('krampus_hurt', { prio: 2, minGap: 9 });
+          const hurtKey = { krampus: 'krampus_hurt', toyking: 'toyking_hurt', frostgiant: 'frostgiant_hurt', yetiboss: 'yetiboss_hurt' }[level.boss.k];
+          if (hurtKey && T.hp > 0) Snd.voice(hurtKey, { prio: 2, minGap: 7 });
           FX.popup(T.body.position.x, T.body.position.y - T.r - 20, '-' + Math.round(dmg), { color: '#ff8a8a', size: 40 });
           Snd.play('roar', { vol: 0.35, rate: 1.3, minGap: 0.6 });
         }
@@ -497,7 +505,7 @@ const Game = (() => {
       FX.burst(a.x, a.y, 'star', 7, { colors: FX.PALETTE.gold, max: 7 });
     }
     Snd.play('launch', { vol: 0.9 }); Snd.play('whoosh', { vol: 0.5 });
-    if (!(Math.random() < 0.8 && Snd.voice(h.k, { prio: 1, minGap: 7, delay: 0.05 })) && h.k === 'santa') later(0.15, () => Snd.play('hoho', { vol: 0.7 }));
+    if (!(Math.random() < 0.85 && Snd.voice([h.k, h.k + '_2'], { prio: 1, minGap: 5.5, group: 'hero_launch', delay: 0.05 })) && h.k === 'santa') later(0.15, () => Snd.play('hoho', { vol: 0.7 }));
     Input.rumble(p.i, 0.4, 90);
     FX.burst(a.x, a.y, 'snow', 12, { max: 6 });
     UI.updateHud();
@@ -508,6 +516,8 @@ const Game = (() => {
     h.used = true; h.usedAt = h.flight;
     const b = h.body, p = b.position, v = b.velocity;
     Snd.play('ability', { vol: 0.8 }); FX.ring(p.x, p.y, 90, '#fff6c8', 10, 0.35); FX.burst(p.x, p.y, 'spark', 16, { colors: FX.PALETTE.gold, max: 8 });
+    const abVoice = { santa: 'santa_slam', elf: 'elf_split', reindeer: 'reindeer_dash', gingerbread: 'gingerbread_burst', nutcracker: 'nutcracker_chomp', ornament: 'ornament_2', snowman: 'snowman_freeze', penguin: 'penguin_2', candycane: 'candycane_hook' }[h.k];
+    if (abVoice && Math.random() < 0.72) Snd.voice(abVoice, { prio: 2, minGap: 4.5, group: 'hero_abil' });
     switch (h.k) {
       case 'santa': h.slam = true; Body.setVelocity(b, { x: v.x * 0.25, y: 26 }); Body.setDensity(b, 0.02); Snd.play('hoho', { vol: 1 }); break;
       case 'elf': {
@@ -716,10 +726,14 @@ const Game = (() => {
       UI.boss(e.hp / e.maxHp, level.boss.name, ef, bossEscLabel(e, ef));
     }
     if (Post.setUrgency) Post.setUrgency(ef > 0.50 ? clamp((ef - 0.50) / 0.44, 0, 1) : 0);
+    if (ef > 0.56 && Snd.current !== 'urgency') Snd.music('urgency');
+    else if (ef < 0.44 && Snd.current === 'urgency') Snd.music(baseMusicForLevel());
     if (ef > 0.58 && !e.warned) {
       e.warned = true;
       UI.toast(`⚠️ ${level.boss.name} is marching for the Escape Portal! Hit hard to knock back!`, 3800);
       Snd.play('roar', { vol: 0.55, rate: 1.15 });
+      const pVoice = { krampus: 'krampus_portal', toyking: 'toyking_portal', frostgiant: 'frostgiant_portal', yetiboss: 'yetiboss_portal' }[level.boss.k];
+      if (pVoice) Snd.voice(pVoice, { prio: 3, minGap: 2 });
     }
     if (ef > 0.76) {
       e.alarmT = (e.alarmT || 0) - dt;
@@ -733,7 +747,7 @@ const Game = (() => {
       FX.ring(portalX, GROUND - 135, 240, '#c86aff', 18, 0.7);
       FX.burst(portalX, GROUND - 135, 'dark', 36, { colors: ['#c86aff', '#ff5a8a', '#ffd84a'], max: 12 });
       FX.banner('BOSS ESCAPED!', { size: 92, color: '#ff5a7a', dur: 2.0, sub: 'SLIPPED THROUGH THE PORTAL!' });
-      Snd.play('laugh', { vol: 1 }); Snd.voice('lose', { prio: 3, minGap: 0, delay: 0.35 });
+      Snd.play('laugh', { vol: 1 }); Snd.voice('boss_escaped', { prio: 4, minGap: 0, delay: 0.25 });
       removeEnt(e);
       return;
     }
@@ -785,6 +799,7 @@ const Game = (() => {
       };
       raiders.push(r);
       Snd.play('sleigh', { vol: 0.75 }); Snd.play('laugh', { vol: 0.65, rate: 0.75 });
+      Snd.voice('krampus_raid', { prio: 2, minGap: 9, delay: 0.15 });
       if (!sleighTipShown) { sleighTipShown = true; UI.toast('🛷 KRAMPUS RAID! Snipe his sleigh mid-air for bonus presents!', 3600); }
       return r;
     }
@@ -801,6 +816,7 @@ const Game = (() => {
     };
     raiders.push(r);
     Snd.play('laugh', { vol: 0.45, rate: 1.25 });
+    Snd.voice(['imp_raid', 'imp_laugh'], { prio: 1, minGap: 8, delay: 0.1 });
     if (!raiderTipShown) { raiderTipShown = true; UI.toast('🎈 Krampus\'s Balloon Imps are raiding! Shoot them down for explosive loot!', 3800); }
     return r;
   }
@@ -814,7 +830,7 @@ const Game = (() => {
       addScore(12000, { x: r.x, y: r.y }, '#ffd84a');
       FX.popup(r.x, r.y - 60, '🛷 KRAMPUS WINGED! +12,000', { color: '#ffd84a', size: 42, dur: 1.5 });
       FX.explode(r.x, r.y, 165);
-      Snd.voice('krampus_hurt', { prio: 2, minGap: 3 }); Snd.play('cheer', { vol: 0.8 });
+      Snd.voice(['krampus_winged', 'krampus_hurt'], { prio: 3, minGap: 2 }); Snd.play('cheer', { vol: 0.8 });
       raidWind = 0; raidWindT = 0;
       for (const dx of [-45, 45]) {
         const gy = clamp(GROUND - (r.y + 50), 60, 760);
@@ -827,6 +843,8 @@ const Game = (() => {
     FX.popup(r.x, r.y - 52, '🎈 RAID FOILED! +7,500', { color: '#7dff9a', size: 38, dur: 1.4 });
     FX.explode(r.x, r.y, 130);
     Snd.play('pop', { vol: 1 }); Snd.play('cheer', { vol: 0.65 });
+    Snd.voice('imp_foiled', { prio: 2, minGap: 3 });
+    if (Math.random() < 0.55) later(2.1, () => state === 'play' && !outcome && Snd.voice('raid_foiled', { prio: 1, minGap: 10 }));
     ghosts.push({ k: 'imp', x: r.x, y: r.y + 34, r: 30, t: 0, vx: rnd(-2, 2), spin: 5.5 });
     const dropY = clamp(GROUND - (r.y + 60), 50, 760), dropX = clamp(r.x, 900, level.width - 150);
     if (r.stolenColor) addGift({ x: dropX, y: dropY, s: 48 });
@@ -954,6 +972,7 @@ const Game = (() => {
         getaway = { ent: target, x: tp.x, y: tp.y - 380, t: 0, dur: 16.0 };
         if (!getawayTipShown) { getawayTipShown = true; UI.toast('🎈 GETAWAY BALLOON! Pop the last minion or shoot the balloon before extraction!', 3800); }
         Snd.play('laugh', { vol: 0.5, rate: 1.2 });
+        Snd.voice('imp_getaway', { prio: 2, minGap: 8, delay: 0.1 });
       }
       const tp = target.body.position;
       const desiredY = Math.min(GROUND - 230, tp.y - 190);
@@ -963,6 +982,7 @@ const Game = (() => {
       getaway.t += dt * (actionBusy ? 0.25 : 1);
       const gk = clamp(getaway.t / getaway.dur, 0, 1);
       if (Post.setUrgency) Post.setUrgency(gk > 0.62 ? (gk - 0.62) / 0.38 * 0.6 : 0);
+      if (gk > 0.55 && Snd.current !== 'urgency') Snd.music('urgency');
 
       // Check if a hero hits the getaway balloon directly
       for (const h of ents) {
@@ -970,7 +990,8 @@ const Game = (() => {
           addScore(5000, { x: getaway.x, y: getaway.y }, '#7dff9a');
           FX.popup(getaway.x, getaway.y - 40, '🎈 GETAWAY FOILED! +5,000', { color: '#7dff9a', size: 36, dur: 1.4 });
           FX.explode(getaway.x, getaway.y, 115);
-          Snd.play('pop', { vol: 1 });
+          Snd.play('pop', { vol: 1 }); Snd.voice('imp_foiled', { prio: 2, minGap: 2 });
+          if (Snd.current === 'urgency') Snd.music(baseMusicForLevel());
           getaway = null; shotsUsed = 0; // prevent instant respawn on same turn
           if (Post.setUrgency) Post.setUrgency(0);
           return;
@@ -982,7 +1003,7 @@ const Game = (() => {
         if (Post.setUrgency) Post.setUrgency(0);
         FX.burst(tp.x, tp.y, 'smoke', 16, { color: '#d8b4ff', max: 5, g: 0 });
         FX.banner('MINION ESCAPED!', { size: 84, color: '#ff6a7a', dur: 1.9, sub: 'AIRLIFTED BY KRAMPUS!' });
-        Snd.play('laugh', { vol: 0.9 }); Snd.voice('lose', { prio: 3, minGap: 0, delay: 0.3 });
+        Snd.play('laugh', { vol: 0.9 }); Snd.voice('boss_escaped', { prio: 3, minGap: 0, delay: 0.25 });
         removeEnt(target); getaway = null;
       }
     } else if (getaway) {
