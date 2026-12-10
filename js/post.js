@@ -1,13 +1,13 @@
-// WebGL post-processing compositor. The game keeps drawing with Canvas2D into #game; each frame
-// that canvas is uploaded as a texture and composited on the GPU with:
-//   two-level HDR bloom, up to 24 dynamic 2D point lights, shockwave distortion,
-//   chromatic aberration kicks, per-world colour grading, vignette and film grain.
-// If WebGL is unavailable (or the player turns effects off) the plain canvas is shown instead.
+// WebGL post-processing compositor (optimized zero-alloc & adaptive FPS edition).
+// Uploads #game via texSubImage2D (no per-frame VRAM reallocation), reuses pre-allocated uniform
+// typed arrays, and composites two-level HDR bloom, up to 24 dynamic 2D point lights, shockwave
+// distortion, chromatic aberration, per-world ACES-style colour grading, urgency pulse, and grain.
 const Post = (() => {
   const MAX_L = 24, MAX_S = 6;
   let gl = null, glc = null, src = null, enabled = false, quality = 'high';
-  let prog = {}, tex = {}, fbo = {}, quad = null, W = 0, H = 0, bw = 0, bh = 0;
-  let lights = [], shocks = [], ca = 0, time = 0;
+  let prog = {}, tex = {}, fbo = {}, quad = null, W = 0, H = 0, bw = 0, bh = 0, srcW = 0, srcH = 0;
+  let lights = [], shocks = [], ca = 0, urgency = 0, time = 0, emaDt = 1 / 60, autoScale = 1;
+  const lpBuf = new Float32Array(MAX_L * 4), lcBuf = new Float32Array(MAX_L * 3), spBuf = new Float32Array(MAX_S * 4);
   let grade = { lift: [0, 0, 0], gain: [1, 1, 1], sat: 1.05, bloom: 0.9, thresh: 0.62 };
   let target = grade;
 
@@ -20,7 +20,7 @@ const Post = (() => {
       float l = max(c.r, max(c.g, c.b));
       float k = smoothstep(th, th + 0.25, l);
       float sat = (l - min(c.r, min(c.g, c.b))) / max(l, 1e-3);
-      k *= mix(0.22, 1.0, smoothstep(0.08, 0.45, sat)); // white snow glows a little, coloured lights glow a lot
+      k *= mix(0.22, 1.0, smoothstep(0.08, 0.45, sat));
       gl_FragColor = vec4(c * k, 1.0);
     }`;
   const BLUR = `precision mediump float; varying vec2 uv; uniform sampler2D t; uniform vec2 d;
@@ -31,7 +31,7 @@ const Post = (() => {
       gl_FragColor = vec4(s, 1.0);
     }`;
   const COMP = `precision mediump float; varying vec2 uv;
-    uniform sampler2D scene, b1, b2; uniform vec2 res; uniform float bloomK, ca, time, grain, vig, sat;
+    uniform sampler2D scene, b1, b2; uniform vec2 res; uniform float bloomK, ca, time, grain, vig, sat, urg;
     uniform vec3 lift, gain;
     uniform vec4 sh[${MAX_S}]; uniform int nS;
     uniform vec4 lp[${MAX_L}]; uniform vec3 lc[${MAX_L}]; uniform int nL;
@@ -60,10 +60,19 @@ const Post = (() => {
       c += bl * bloomK;
       c = c * gain + lift * (1.0 - c);
       float l = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(l), c, sat);
-      c = c / (1.0 + max(c - 0.85, 0.0) * 0.6);
-      vec2 q = uv - 0.5; c *= 1.0 - dot(q, q) * vig;
-      float n = fract(sin(dot(floor(uv * res) + fract(time) * 91.7, vec2(12.9898, 78.233))) * 43758.5453);
-      c += (n - 0.5) * grain;
+      c = c / (1.0 + max(c - 0.84, 0.0) * 0.62);
+      vec2 q = uv - 0.5;
+      float r2 = dot(q, q);
+      c *= 1.0 - r2 * vig;
+      if (urg > 0.005) {
+        float pulse = 0.55 + 0.45 * sin(time * 7.5);
+        float edge = smoothstep(0.14, 0.52, r2) * urg * pulse;
+        c = mix(c, c * vec3(1.22, 0.72, 0.72) + vec3(0.32, 0.03, 0.05), edge * 0.65);
+      }
+      if (grain > 0.001) {
+        float n = fract(sin(dot(floor(uv * res) + fract(time) * 91.7, vec2(12.9898, 78.233))) * 43758.5453);
+        c += (n - 0.5) * grain;
+      }
       gl_FragColor = vec4(c, 1.0);
     }`;
 
@@ -93,6 +102,7 @@ const Post = (() => {
     try {
       gl = glc.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
       if (!gl) throw new Error('no webgl');
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       prog.bright = compile(BRIGHT); prog.blur = compile(BLUR); prog.comp = compile(COMP);
       quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -106,13 +116,13 @@ const Post = (() => {
     if (glc) glc.style.display = enabled ? 'block' : 'none';
     src.style.opacity = enabled ? '0' : '1';
   }
-  function setQuality(q) { quality = q; setEnabled(q !== 'off'); W = 0; }
+  function setQuality(q) { quality = q; autoScale = 1; setEnabled(q !== 'off'); W = 0; srcW = 0; }
   function resize() {
-    const s = quality === 'high' ? Math.min(1.5, devicePixelRatio || 1) : 1;
-    const w = Math.round(innerWidth * s), h = Math.round(innerHeight * s);
+    const baseS = (quality === 'high' || quality === 'auto') ? Math.min(1.5, devicePixelRatio || 1) * autoScale : 1;
+    const w = Math.max(64, Math.round(innerWidth * baseS)), h = Math.max(64, Math.round(innerHeight * baseS));
     if (w === W && h === H) return;
     W = w; H = h; glc.width = w; glc.height = h;
-    const div = quality === 'high' ? 4 : 6;
+    const div = (quality === 'high' || (quality === 'auto' && autoScale > 0.85)) ? 4 : 6;
     bw = Math.max(32, Math.round(innerWidth / div)); bh = Math.max(32, Math.round(innerHeight / div));
     for (const k in fbo) { gl.deleteFramebuffer(fbo[k].f); gl.deleteTexture(fbo[k].t); }
     fbo.q1 = mkFbo(bw, bh); fbo.q2 = mkFbo(bw, bh);
@@ -133,48 +143,76 @@ const Post = (() => {
   }
 
   // ---- API used by the game ----
-  // screen-space (CSS px) light: radius in px, colour [r,g,b] 0..1, intensity ~0..2
-  function light(x, y, r, col, k = 1) { if (lights.length < MAX_L) lights.push([x / innerWidth, 1 - y / innerHeight, r / innerHeight, k, col]); }
+  function light(x, y, r, col, k = 1, b, k2) {
+    if (lights.length >= MAX_L) return;
+    const c = Array.isArray(col) ? col : [col, k, b];
+    const inten = Array.isArray(col) ? k : (k2 ?? 1);
+    lights.push([x / innerWidth, 1 - y / innerHeight, r / innerHeight, inten, c]);
+  }
   function lightUV(u, v, r, col, k = 1) { if (lights.length < MAX_L) lights.push([u, 1 - v, r, k, col]); }
   function shock(x, y, rPx, k = 1) { if (shocks.length < MAX_S) shocks.push([x / innerWidth, 1 - y / innerHeight, rPx / innerHeight, k]); }
   function kick(v) { ca = Math.min(0.9, ca + v); }
+  function setUrgency(v) { urgency = Math.max(0, Math.min(1, v)); }
   const GRADES = {
-    village: { lift: [0.0, 0.0, 0.01], gain: [0.96, 0.99, 1.03], sat: 1.1, bloom: 0.55, thresh: 0.82 },
-    workshop: { lift: [0.015, 0.006, 0.0], gain: [1.03, 0.99, 0.93], sat: 1.06, bloom: 0.8, thresh: 0.7 },
-    forest: { lift: [0.0, 0.008, 0.015], gain: [0.94, 1.0, 1.03], sat: 1.06, bloom: 0.6, thresh: 0.8 },
-    square: { lift: [0.012, 0.0, 0.018], gain: [1.03, 0.99, 1.01], sat: 1.1, bloom: 0.8, thresh: 0.7 },
-    menu: { lift: [0.005, 0.005, 0.015], gain: [1.0, 1.0, 1.02], sat: 1.06, bloom: 0.8, thresh: 0.72 },
+    village: { lift: [0.0, 0.002, 0.012], gain: [0.97, 1.0, 1.04], sat: 1.12, bloom: 0.56, thresh: 0.82 },
+    workshop: { lift: [0.014, 0.006, 0.0], gain: [1.04, 0.99, 0.93], sat: 1.08, bloom: 0.78, thresh: 0.71 },
+    forest: { lift: [0.0, 0.009, 0.016], gain: [0.94, 1.01, 1.04], sat: 1.08, bloom: 0.62, thresh: 0.8 },
+    square: { lift: [0.012, 0.002, 0.018], gain: [1.04, 0.99, 1.02], sat: 1.12, bloom: 0.78, thresh: 0.71 },
+    menu: { lift: [0.005, 0.005, 0.015], gain: [1.01, 1.0, 1.03], sat: 1.08, bloom: 0.78, thresh: 0.72 },
   };
   function setGrade(name) { target = GRADES[name] || GRADES.menu; }
 
   function render(dt) {
     if (!enabled) { lights.length = 0; shocks.length = 0; return; }
     time += dt;
-    // ease the grade so world changes cross-fade
+    // Adaptive auto-quality governor: keeps frame rate locked smoothly
+    if (dt > 0.004 && dt < 0.2 && !window.__BOT) {
+      emaDt = emaDt * 0.94 + dt * 0.06;
+      if (quality === 'auto' && emaDt > 1 / 46 && autoScale > 0.76) { autoScale = 0.75; W = 0; }
+      else if (quality === 'auto' && emaDt < 1 / 57 && autoScale < 0.99) { autoScale = 1; W = 0; }
+    }
     const e = 1 - Math.pow(0.02, dt);
     const lerp = (a, b) => a + (b - a) * e;
-    grade = { lift: grade.lift.map((v, i) => lerp(v, target.lift[i])), gain: grade.gain.map((v, i) => lerp(v, target.gain[i])), sat: lerp(grade.sat, target.sat), bloom: lerp(grade.bloom, target.bloom), thresh: lerp(grade.thresh, target.thresh) };
+    grade = {
+      lift: [lerp(grade.lift[0], target.lift[0]), lerp(grade.lift[1], target.lift[1]), lerp(grade.lift[2], target.lift[2])],
+      gain: [lerp(grade.gain[0], target.gain[0]), lerp(grade.gain[1], target.gain[1]), lerp(grade.gain[2], target.gain[2])],
+      sat: lerp(grade.sat, target.sat), bloom: lerp(grade.bloom, target.bloom), thresh: lerp(grade.thresh, target.thresh),
+    };
     ca *= Math.pow(0.06, dt);
+    urgency *= Math.pow(0.2, dt);
     resize();
     gl.bindTexture(gl.TEXTURE_2D, tex.scene);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    if (src.width !== srcW || src.height !== srcH) {
+      srcW = src.width; srcH = src.height;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    } else {
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    }
     pass(prog.bright, fbo.q1, u => { bind(0, tex.scene, u.t); gl.uniform1f(u.th, grade.thresh); gl.uniform2f(u.px, 0.5 / bw, 0.5 / bh); });
     blur(fbo.q1, fbo.q2, 1); blur(fbo.q1, fbo.q2, 2);
     pass(prog.blur, fbo.e1, u => { bind(0, fbo.q1.t, u.t); gl.uniform2f(u.d, 1 / fbo.q1.w, 0); });
-    blur(fbo.e1, fbo.e2, 1.5); if (quality === 'high') blur(fbo.e1, fbo.e2, 3);
-    const lp = new Float32Array(MAX_L * 4), lc = new Float32Array(MAX_L * 3);
-    lights.forEach((l, i) => { lp.set([l[0], l[1], l[2], l[3]], i * 4); lc.set(l[4], i * 3); });
-    const sp = new Float32Array(MAX_S * 4); shocks.forEach((s, i) => sp.set(s, i * 4));
+    blur(fbo.e1, fbo.e2, 1.5); if (quality === 'high' || (quality === 'auto' && autoScale > 0.85)) blur(fbo.e1, fbo.e2, 3);
+
+    const nL = lights.length, nS = shocks.length;
+    for (let i = 0; i < nL; i++) {
+      const l = lights[i], i4 = i * 4, i3 = i * 3;
+      lpBuf[i4] = l[0]; lpBuf[i4 + 1] = l[1]; lpBuf[i4 + 2] = l[2]; lpBuf[i4 + 3] = l[3];
+      lcBuf[i3] = l[4][0]; lcBuf[i3 + 1] = l[4][1]; lcBuf[i3 + 2] = l[4][2];
+    }
+    for (let i = 0; i < nS; i++) {
+      const s = shocks[i], i4 = i * 4;
+      spBuf[i4] = s[0]; spBuf[i4 + 1] = s[1]; spBuf[i4 + 2] = s[2]; spBuf[i4 + 3] = s[3];
+    }
     pass(prog.comp, null, u => {
       bind(0, tex.scene, u.scene); bind(1, fbo.q1.t, u.b1); bind(2, fbo.e1.t, u.b2);
       gl.uniform2f(u.res, W, H); gl.uniform1f(u.bloomK, grade.bloom); gl.uniform1f(u.ca, ca); gl.uniform1f(u.time, time);
-      gl.uniform1f(u.grain, quality === 'high' ? 0.035 : 0.02); gl.uniform1f(u.vig, 0.55); gl.uniform1f(u.sat, grade.sat);
+      gl.uniform1f(u.grain, (quality === 'high' || quality === 'auto') ? 0.026 : 0.014);
+      gl.uniform1f(u.vig, 0.52); gl.uniform1f(u.sat, grade.sat); gl.uniform1f(u.urg, urgency);
       gl.uniform3fv(u.lift, grade.lift); gl.uniform3fv(u.gain, grade.gain);
-      gl.uniform4fv(u.sh, sp); gl.uniform1i(u.nS, shocks.length);
-      gl.uniform4fv(u.lp, lp); gl.uniform3fv(u.lc, lc); gl.uniform1i(u.nL, lights.length);
+      gl.uniform4fv(u.sh, spBuf); gl.uniform1i(u.nS, nS);
+      gl.uniform4fv(u.lp, lpBuf); gl.uniform3fv(u.lc, lcBuf); gl.uniform1i(u.nL, nL);
     });
     lights.length = 0; shocks.length = 0;
   }
-  return { init, render, light, lightUV, shock, kick, setGrade, setQuality, get enabled() { return enabled; }, get supported() { return !!gl; } };
+  return { init, render, light, lightUV, shock, kick, setUrgency, setGrade, setQuality, get enabled() { return enabled; }, get supported() { return !!gl; }, get fps() { return Math.round(1 / Math.max(0.001, emaDt)); } };
 })();

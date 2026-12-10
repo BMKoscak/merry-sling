@@ -62,13 +62,21 @@ const UI = (() => {
     $('map-mode').textContent = mode === 'coop' ? 'CO-OP' : mode === 'versus' ? 'VERSUS' : 'STORY';
     const box = $('worlds'); box.innerHTML = '';
     let total = 0; save.stars.slice(0, 24).forEach(s => total += s || 0); $('total-stars').textContent = total;
+    const SCENE_FOR = ['intro', 'w2', 'w3', 'w4'];
     Levels.worlds.forEach((w, wi) => {
       const d = document.createElement('div'); d.className = 'world';
       const im = Assets.img['bg_' + w.id];
       d.style.backgroundImage = im ? `url(${im.src})` : `linear-gradient(135deg, ${BG.WORLDS[w.id].sky.join(',')})`;
       const first = wi * 6;
-      if (first >= save.unlocked && mode === 'story') d.classList.add('locked');
-      d.innerHTML = `<h3>${wi + 1}. ${w.name}</h3><div class="wsub">${w.sub}</div><div class="lvls"></div>`;
+      const worldLocked = first >= save.unlocked && mode === 'story';
+      if (worldLocked) d.classList.add('locked');
+      let wStars = 0, wGifts = 0;
+      for (let i = 0; i < 6; i++) { wStars += save.stars[first + i] || 0; if ((save.goals || {})[first + i]) wGifts++; }
+      d.innerHTML = `<div class="world-head"><div><h3>${wi + 1}. ${w.name}</h3><div class="wsub">${w.sub}</div></div>`
+        + `<div class="w-badges"><span class="w-stat">★ ${wStars}/18</span><span class="w-stat">🎁 ${wGifts}/6</span>`
+        + `${!worldLocked ? `<button class="w-cs" title="Replay World Cutscene">🎬</button>` : ''}</div></div><div class="lvls"></div>`;
+      const csBtn = d.querySelector('.w-cs');
+      if (csBtn) csBtn.onclick = e => { e.stopPropagation(); Snd.play('click', { vol: 0.5 }); act('cutscene', { scene: SCENE_FOR[wi] }); };
       const lv = d.querySelector('.lvls');
       for (let i = 0; i < 6; i++) {
         const idx = first + i, L = Levels.list[idx];
@@ -88,7 +96,34 @@ const UI = (() => {
 
   // ---------- HUD ----------
   let lastScore = -1;
-  function hud(v) { $('hud').classList.toggle('show', v); if (!v) $('boss-bar').classList.remove('show'); }
+  function hud(v) { $('hud').classList.toggle('show', v); if (!v) { $('boss-bar').classList.remove('show', 'danger'); $('hero-hint')?.classList.remove('show', 'live'); } }
+  function updateHeroHint() {
+    const el = $('hero-hint'); if (!el) return;
+    const G = Game; if (!G.level || G.state !== 'play') { el.classList.remove('show', 'live'); return; }
+    const P = G.players;
+    // Priority 1: a flying hero whose tap special is ready right now!
+    let liveHero = null;
+    for (const p of P) {
+      if (p.last && !p.last.done && !p.last.used && (!p.last.firstHit || p.last.k === 'penguin') && G.HEROES[p.last.k]) {
+        liveHero = p.last; break;
+      }
+    }
+    if (liveHero) {
+      const hd = G.HEROES[liveHero.k];
+      el.className = 'hero-hint show live';
+      el.innerHTML = `<i style="background-image:url(${Art.portrait(liveHero.k, 56)})"></i><span><b>⚡ TAP FOR SPECIAL!</b> ${hd.name}: ${hd.desc.replace(/^Bouncy\.\s*|^Tap:\s*/i, '')}</span>`;
+      return;
+    }
+    // Priority 2: currently loaded hero in the active sling
+    const activeP = G.mode === 'versus' ? (P[G.turn % 2] || P[0]) : (P.find(p => p.loaded) || P[0]);
+    if (activeP && activeP.loaded && G.HEROES[activeP.loaded]) {
+      const k = activeP.loaded, hd = G.HEROES[k];
+      el.className = 'hero-hint show';
+      el.innerHTML = `<i style="background-image:url(${Art.portrait(k, 56)})"></i><span><b>${hd.name.toUpperCase()}</b> · ${hd.desc}</span>`;
+    } else {
+      el.classList.remove('show', 'live');
+    }
+  }
   function updateHud(bump) {
     const G = Game; if (!G.level) return;
     const L = G.level, idx = G.levelIdx;
@@ -107,8 +142,24 @@ const UI = (() => {
     q($('queue-p1'), P[0], P.length > 1 ? 'P1' : '');
     q($('queue-p2'), P[1], 'P2');
     $('hud-center').textContent = G.mode === 'versus' ? `PLAYER ${(G.turn % 2) + 1}'S TURN` : G.mode === 'coop' ? 'CO-OP' : '';
+    updateHeroHint();
   }
-  function boss(frac, name) { $('boss-bar').classList.add('show'); $('boss-name').textContent = name; $('boss-fill').style.width = Math.max(0, frac * 100) + '%'; }
+  function boss(frac, name, escFrac = 0, escLbl = '') {
+    const bar = $('boss-bar');
+    bar.classList.add('show');
+    bar.classList.toggle('danger', escFrac > 0.62 && frac > 0);
+    $('boss-name').textContent = name;
+    const pct = $('boss-pct'); if (pct) pct.textContent = Math.max(0, Math.ceil(frac * 100)) + '% HP';
+    $('boss-fill').style.width = Math.max(0, frac * 100) + '%';
+    const ef = Math.max(0, Math.min(1, escFrac || 0));
+    const escFill = $('boss-esc-fill'), escIco = $('boss-esc-ico'), lbl = $('boss-esc-lbl');
+    if (escFill) escFill.style.width = (ef * 100).toFixed(1) + '%';
+    if (escIco) escIco.style.left = (2 + ef * 92).toFixed(1) + '%';
+    if (lbl && escLbl) {
+      lbl.textContent = escLbl;
+      lbl.classList.toggle('stagger', escLbl.includes('STAGGER') || escLbl.includes('FROZEN'));
+    }
+  }
   let toastT = null;
   function toast(msg, ms = 2000) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 
@@ -145,7 +196,17 @@ const UI = (() => {
       for (let i = 0; i < r.stars; i++) setTimeout(() => { stars[i].classList.add('on'); Snd.play('star', { i, rate: [1, 1.122, 1.26][i], vol: 1 }); Input.rumbleAll(0.4, 120); }, 700 + i * 520);
       if (r.stars === 3) setTimeout(() => { Snd.play('cheer', { vol: 0.9 }); Snd.voice('stars3', { prio: 4, minGap: 0 }); }, 700 + 3 * 520);
     } else {
-      title = 'BAH, HUMBUG!'; sub = 'The imps are laughing… try again!'; target = r.score; $('res-stars').style.display = '';
+      if (r.reason === 'boss_escaped') {
+        title = 'BOSS ESCAPED!';
+        sub = `${Levels.list[idx].boss?.name || 'The boss'} slipped through the shadow portal! Hit harder to stagger & knock them back!`;
+      } else if (r.reason === 'minion_escaped') {
+        title = 'GETAWAY SUCCEEDED!';
+        sub = 'A Balloon Imp airlifted the last minion away! Pop getaway balloons before extraction!';
+      } else {
+        title = 'BAH, HUMBUG!';
+        sub = 'The imps are laughing… try again!';
+      }
+      target = r.score; $('res-stars').style.display = '';
       $('btn-next').style.display = 'none'; Snd.music('lose'); Snd.play('laugh', { vol: 0.8 });
     }
     if (idx === 23 && mode !== 'versus') $('btn-next').style.display = r.win ? '' : 'none';
@@ -194,7 +255,7 @@ const UI = (() => {
     const s = save.settings;
     s.music = +$('set-music').value; s.sfx = +$('set-sfx').value; s.shake = $('set-shake').checked; s.aim = $('set-aim').checked; s.fx = $('set-fx').value; s.voice = $('set-voice').checked; Snd.setVoices(s.voice);
     if (Post.supported) { Post.setQuality(s.fx); Game.resize(); }
-    if (typeof Scenery !== 'undefined') Scenery.setLite((Post.supported ? s.fx : 'off') !== 'high');
+    if (typeof Scenery !== 'undefined') Scenery.setLite(!['high', 'auto'].includes(Post.supported ? s.fx : 'off'));
     Game.settings.shake = s.shake; Game.settings.aim = s.aim;
     Snd.setVolumes(s.music / 100, s.sfx / 100); persist();
   }
@@ -213,7 +274,7 @@ const UI = (() => {
 
   return {
     get lastCtx() { return lastCtx; },
-    act, show, modal, closeModal, hideAll, nav, buildMap, hud, updateHud, boss, toast, results, loadSettings, applySettings, heroesList, pause, padStatus, persist,
+    act, show, modal, closeModal, hideAll, nav, buildMap, hud, updateHud, updateHeroHint, boss, toast, results, loadSettings, applySettings, heroesList, pause, padStatus, persist,
     get save() { return save; }, get top() { return top(); }, get mapMode() { return mapMode; },
     set onAction(f) { onAction = f; },
     resetSave() { save = { stars: [], best: [], unlocked: 1, seen: {}, goals: {}, settings: save.settings }; persist(); },

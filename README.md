@@ -33,21 +33,22 @@ and send them to friends as a link, and chase the top spot on the **world leader
 
 <br>
 
-<a href="media/merry-sling-trailer.mp4"><img src="media/trailer.webp" alt="Merry Sling! v1.3 trailer: Nano Banana 3 multiplane 2.5D worlds, slingshot launches and combos, voiced Krampus boss fight, 2P co-op, Advent calendar, level editor presets and world leaderboard" width="88%"></a>
+<a href="media/merry-sling-trailer.mp4"><img src="media/trailer.webp" alt="Merry Sling! v1.4 trailer: animated voiced cutscenes, Krampus sleigh and balloon imp raids, urgent Boss Escape portal fights, Nano Banana 3 living 2.5D worlds, 2P co-op, Advent calendar, level editor presets and world leaderboard" width="88%"></a>
 
-<sub>🎬 <a href="media/merry-sling-trailer.mp4"><b>Watch the full one-minute v1.3 trailer with sound</b></a></sub>
+<sub>🎬 <a href="media/merry-sling-trailer.mp4"><b>Watch the full one-minute v1.4 trailer with sound</b></a></sub>
 
 <br><br>
 
 <table>
 <tr><td>
 
-**🆕 New in v1.3: the Nano Banana 3 visual &amp; world overhaul**
+**🆕 New in v1.4: Krampus Raids, Urgent Portal Bosses, Animated Cutscenes &amp; Desktop Overhaul**
 
-🎨 **Seamless 2.5D multiplane worlds**: hand-painted snowhill &amp; ice-crystal stages, perspective oak workshop floors &amp; runner rugs, frozen aurora lake shores, and twilight cobblestone granite plazas that blend right into the action<br>
-🍪 **Grounded forts &amp; dynamic lighting**: new Nano Banana 3 gingerbread, glacier ice, candy-cane &amp; frosted stone textures, world-matched bounce lighting, contact shadows, lantern floor pools, volumetric light rays &amp; foreground pine boughs<br>
-🏹 **Upgraded slingshot, ghost aim &amp; editor presets**: carved timber-base candy-cane slingshot with stitched leather pouch, previous-shot ghost trajectory arc, boss enrage auras, and one-click **Level Editor fort presets**<br>
-🎄 **Plus everything from v1.2**: 24-day **Advent calendar** &amp; **Wardrobe** &nbsp;·&nbsp; 🛠️ **Level editor** with share links &nbsp;·&nbsp; 🌍 **World leaderboards** &amp; **score cards** &nbsp;·&nbsp; 🏆 **20 trophies** &nbsp;·&nbsp; 🗣️ **Voiced heroes &amp; villains**
+🎈 **Krampus &amp; Saboteur Raiders**: airborne **Balloon Imps** and **Krampus Sleigh fly-by raids** snatch presents, drop ice &amp; candy shields, toss explosive coal and whip up raid gusts — snipe them mid-air (**RAID FOILED!** / **KRAMPUS WINGED!**) to drop bonus bombs &amp; gifts onto the fort!<br>
+🌀 **Urgent Boss Escape Battles &amp; Getaways**: bosses actively march with their stolen gift sacks toward a swirling **Escape Portal** (tracked on a dual HP + Escape HUD meter) — land heavy combos to **stagger &amp; knock them back**, and foil last-minion getaway balloons before extraction!<br>
+🎬 **Animated Voiced Cutscenes &amp; Living Worlds**: theatrical multi-actor cutscenes (live slingshot pull-and-launch, portal gift heist, workshop sparks, erupting ice spires, parachuting gifts) + background elf snowball fights, rolling workshop toy conveyors, forest aurora wisps, and sky fireworks on big combos!<br>
+⚡ **Engine Speed, UX &amp; Redesigned Windows `.exe`**: zero-alloc WebGL `texSubImage2D` &amp; `O(1)` particle engine with **Auto (60 FPS)** governor, HUD **`2×` Fast-Forward**, **Quick-Restart**, interactive **Hero Special Hint pill**, World Map progress &amp; cutscene replay, plus a redesigned **Windows NSIS `.exe` installer**!<br>
+🎨 **Plus everything from v1.2 &amp; v1.3**: seamless **Nano Banana 3** 2.5D worlds &nbsp;·&nbsp; 🎄 24-day **Advent calendar** &amp; **Wardrobe** &nbsp;·&nbsp; 🛠️ **Level editor** presets &amp; share links &nbsp;·&nbsp; 🌍 **World leaderboards** &amp; **score cards**
 
 </td></tr>
 </table>
@@ -68,7 +69,9 @@ and send them to friends as a link, and chase the top spot on the **world leader
 
 🧸 **9 heroes, 9 special moves.** Split the elf into three, freeze the fort with the snowman, or blow it up with the ornament.
 
-👑 **4 big boss fights.** The Abominable Yeti, the Toy King, the Frost Giant and **Krampus** himself.
+👑 **4 urgent boss fights.** The Abominable Yeti, the Toy King, the Frost Giant and **Krampus** himself — each marching toward a swirling **Escape Portal** with stolen presents unless you stagger and knock them back!
+
+🎈 **Krampus & his helpers fight back.** Saboteur Balloon Imps snatch gifts and armor-plate forts while Krampus swoops overhead in his horned raid sleigh. Shoot them out of the sky to turn their raid into explosive bonus loot!
 
 🎄 **A real Advent calendar.** A new level opens every day from December 1 to Christmas Eve, and each first clear unwraps a present: new shot trails, slingshot finishes and launch bursts.
 
@@ -81,9 +84,9 @@ and send them to friends as a link, and chase the top spot on the **world leader
 
 🎮 **Plug in and play.** Xbox, PlayStation and Switch Pro controllers work with rumble, as do keyboard, mouse and touch.
 
-🌌 **A world that's alive — and truly grounded.** Seamless **Nano Banana 3** multiplane 2.5D worlds with painted midground terrains, sculpted stage cutaways, volumetric light rays, lantern floor pools, contact shadows and foreground pine boughs: chimneys smoke, windows flicker, elves and townsfolk go about their evening, and blasts shake snow off the trees and send everyone running.
+🌌 **A world that's alive — and truly grounded.** Seamless **Nano Banana 3** multiplane 2.5D worlds with painted midground terrains, sculpted stage cutaways, volumetric light rays, contact shadows and foreground pine boughs: background elves have snowball fights, birds burst out of shaken pines, overhead workshop conveyors roll toys past the hearth, forest aurora wisps drift by, cocoa stalls steam, and huge combos set off fireworks in the sky.
 
-🎬 **Story and cutscenes.** An animated story from the heist all the way to Christmas morning, with a voiced cast whose faces react to everything.
+🎬 **Theatrical animated cutscenes.** Fully choreographed voiced scenes from Krampus's portal heist and the first slingshot launch to erupting ice colossi and Christmas morning, replayable anytime from the World Map.
 
 🌍 **Global leaderboards and score cards.** Post your best to the world leaderboard on every level, then share a score card picture with one click.
 
@@ -190,6 +193,9 @@ Earn up to ⭐⭐⭐ on every level, plus a 🎁 bonus goal on each one. Your pr
 | 🍭 | **Peppermint bumpers** | Bounce off them for extra speed and bonus points |
 | 💨 | **Wind** | Gusts push your heroes mid-air; the aim guide accounts for it |
 | ⛸️ | **Ice patches** | Slippery ground where anything that lands keeps sliding |
+| 🎈 | **Balloon Imp raiders** | Hover in to snatch presents or drop shield blocks — pop their balloon for a bonus bomb! |
+| 🛷 | **Krampus sleigh raids** | Swoops across the sky tossing coal & raid gusts; wing his sleigh for `+12,000` and bonus gifts |
+| 🌀 | **Boss Escape Portals** | Bosses march toward the vortex between shots; deal heavy hits to stagger & push them back |
 
 ## 🎄 The Advent calendar
 
@@ -239,7 +245,7 @@ Hit **📸 SHARE SCORE CARD** on the results screen to turn the moment into a pi
 
 | 🎥 **Camera** | Mouse wheel, pinch, **−/=** or the right stick zoom · hold **Tab** for an overview | |
 
-**Esc / P / Start** pauses and **R** restarts the level.
+**Esc / P / Start** pauses, **R** (or **↻**) restarts instantly, and **⏩** (or holding **Shift**) toggles **`2×` Fast-Forward** while shots settle.
 
 **Modes:** 📖 **Story** (24 levels and cutscenes) · 🎄 **Advent** (a new level every day in December) · 🤝 **Co-op** (two slingshots, one fort, shared score) · ⚔️ **Versus** (take turns, highest score wins) · 🛠️ **Editor** (build, test and share)
 
@@ -248,7 +254,7 @@ Hit **📸 SHARE SCORE CARD** on the results screen to turn the moment into a pi
 ## ⬇️ Play or download
 
 - 🌐 **Browser (recommended):** **[thebenn.me/merry-sling](https://thebenn.me/merry-sling/)** works in Chrome, Edge, Firefox and Safari, on desktop and mobile.
-- 🪟 **Windows:** grab `Merry.Sling_x64-setup.exe` from **[Releases](https://github.com/BMKoscak/merry-sling/releases/latest)**. It's a small installer that runs offline.
+- 🪟 **Windows:** grab `Merry.Sling_1.4.0_x64-setup.exe` (redesigned custom NSIS installer) or the `.msi` package from **[Releases](https://github.com/BMKoscak/merry-sling/releases/latest)**. It's a lightweight native desktop app that runs offline.
   <sub>Windows SmartScreen may warn about an unknown publisher, because the app isn't code-signed. Click *More info*, then *Run anyway*.</sub>
 - 💻 **Run it locally:** clone the repo, run `python -m http.server` in the folder and open `http://localhost:8000`. Opening `index.html` directly won't work, because browsers block the audio files from `file://`.
 
@@ -268,7 +274,7 @@ Hit **📸 SHARE SCORE CARD** on the results screen to turn the moment into a pi
 Merry Sling! is written in **plain JavaScript, with no game engine**.
 
 - **Scenery & stage blending:** Nano Banana 3 painted multiplane layers placed at true depths behind and in front of the action (perspective scale, seamless midground terrains, sculpted gameplay stage cutaways, parallax foreground boughs, volumetric light shafts, contact shadows, fog and depth of field), with procedural placement, NPC behaviours and reactions to explosions.
-- **Rendering:** Canvas 2D plus a custom **WebGL post-processing** pass with HDR bloom, real-time 2D point lights, shockwave distortion, chromatic aberration, per-world colour grading and film grain. Set it to High, Medium or Off under Settings.
+- **Rendering & performance:** Canvas 2D plus a zero-allocation **WebGL post-processing** pass (`texSubImage2D` streaming + pre-allocated uniform buffers + `O(1)` swap-pop particle compaction with frustum culling), featuring HDR bloom, 24 real-time 2D point lights, shockwave distortion, chromatic aberration, per-world ACES colour grading, crimson boss-escape urgency vignette and film grain. Choose High, Auto (60 FPS adaptive), Medium or Off under Settings.
 - **Physics:** [Rapier](https://rapier.rs) 2D, compiled to **WebAssembly**, with a fixed timestep, continuous collision detection, physical debris and hit-stop.
 - **Animation:** 18 characters with 6 expression poses each, driven by a state machine (aim → yell → fly → dizzy → cheer), and lip-flap in the cutscenes.
 - **Camera:** a cinematic state machine (intro sweep → aim framing → flight follow → impact punch-in → collapse watch) with player zoom on top.

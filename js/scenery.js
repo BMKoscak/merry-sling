@@ -8,6 +8,7 @@ const Scenery = (() => {
   let man = null;                 // manifest: sprite meta per key
   let cfg = null, world = null, t = 0;
   let layers = [], walkers = [], flyers = [], parts = [], smoke = [];
+  let snowballs = [], birds = [], wisps = [], notes = [], nextBall = 1.8, nextNote = 1.2, comboGlow = 0;
   let flick = 0, nextFly = 4, lastCam = null, view = null, clear = null, lite = false;
   const cache = new Map();
 
@@ -134,7 +135,9 @@ const Scenery = (() => {
 
   // ---------- setup ----------
   function setWorld(name) {
-    world = name; cfg = WORLDS[name]; t = 0; walkers = []; flyers = []; parts = []; smoke = []; flick = 0; nextFly = 3;
+    world = name; cfg = WORLDS[name]; t = 0; walkers = []; flyers = []; parts = []; smoke = [];
+    snowballs = []; birds = []; notes = []; flick = 0; nextFly = 3; nextBall = 1.6; nextNote = 1.0; comboGlow = 0;
+    wisps = name === 'forest' ? Array.from({ length: 24 }, (_, i) => ({ u: (i + Math.random()) / 24, y: Math.random(), ph: Math.random() * TAU, s: 1.8 + Math.random() * 2.6, sp: 0.04 + Math.random() * 0.05 })) : [];
     layers = cfg ? cfg.layers.map((L, i) => ({ ...L, id: i + 1, sway: new Map() })) : [];
   }
 
@@ -184,6 +187,43 @@ const Scenery = (() => {
     parts = parts.filter(p => p.t < p.life);
     for (const s of smoke) { s.t += dt; s.y -= dt * (18 + s.t * 6); s.x += dt * (10 + Math.sin(t * 0.3) * 8) * s.wind; }
     smoke = smoke.filter(s => s.t < s.life);
+    comboGlow = Math.max(0, comboGlow - dt * 0.65);
+
+    // Living background micro-stories: elf snowball fights, startled birds, caroler notes & forest wisps!
+    if (v && !lite && (world === 'village' || world === 'square') && (nextBall -= dt) < 0) {
+      nextBall = 2.0 + Math.random() * 2.8;
+      if (walkers.length >= 2) {
+        const a = walkers[(Math.random() * walkers.length) | 0];
+        const b = walkers.find(w => w !== a && w.d === a.d && Math.abs(w.x - a.x) > 120 && Math.abs(w.x - a.x) < 680);
+        if (a && b) {
+          a.state = 'cheer'; a.st = 0.55; a.dir = b.x > a.x ? 1 : -1;
+          snowballs.push({ d: a.d, x0: a.x, x1: b.x, y0: -a.h * 0.55, t: 0, dur: 0.65 + Math.abs(b.x - a.x) / 950, target: b });
+        }
+      }
+    }
+    for (const sb of snowballs) {
+      sb.t += dt;
+      if (sb.t >= sb.dur && !sb.hit) {
+        sb.hit = true;
+        for (let i = 0; i < 6; i++) parts.push({ d: sb.d, x: sb.x1, y: sb.y0, vx: (Math.random() - 0.5) * 90, vy: -30 - Math.random() * 60, g: 420, t: 0, life: 0.7, r: 4 + Math.random() * 5, kind: 'clump' });
+        if (sb.target) { sb.target.state = 'cheer'; sb.target.st = 0.7; }
+      }
+    }
+    snowballs = snowballs.filter(sb => !sb.hit);
+
+    for (const bd of birds) { bd.t += dt; bd.x += bd.vx * dt; bd.y += bd.vy * dt; bd.vy -= 14 * dt; bd.ph += dt * 15; }
+    birds = birds.filter(bd => bd.t < bd.life);
+
+    if (v && world === 'square' && (nextNote -= dt) < 0) {
+      nextNote = 0.7 + Math.random() * 1.1;
+      const singers = walkers.filter(w => w.mode === 'static');
+      if (singers.length) {
+        const sg = singers[(Math.random() * singers.length) | 0];
+        notes.push({ d: sg.d, x: sg.x + (Math.random() - 0.5) * 40, y: -sg.h * 0.92, t: 0, life: 2.2, sym: Math.random() < 0.5 ? '♪' : '♫', col: Math.random() < 0.5 ? '#ffe27a' : '#ffb8d8', ph: Math.random() * TAU });
+      }
+    }
+    for (const nt of notes) { nt.t += dt; nt.y -= dt * 28; nt.x += Math.sin(nt.t * 3 + nt.ph) * 14 * dt; }
+    notes = notes.filter(nt => nt.t < nt.life);
   }
 
   function spawnWalker(v, anywhere) {
@@ -207,7 +247,14 @@ const Scenery = (() => {
         const k = (1 - dist / R) * strength;
         let sw = L.sway.get(it.key); if (!sw) { sw = { a: 0, v: 0 }; L.sway.set(it.key, sw); }
         sw.v += (x < ex ? -1 : 1) * k * 0.9;
-        if (it.tree && k > 0.2) for (let i = 0; i < 4 + k * 8; i++) parts.push({ d: L.d, x: it.wx + (Math.random() - 0.5) * it.w * 0.6, y: -it.h * (0.4 + Math.random() * 0.55), vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 40, g: 520, t: 0, life: 1.6, r: 6 + Math.random() * 10, kind: 'clump' });
+        if (it.tree && k > 0.2) {
+          for (let i = 0; i < 4 + k * 8; i++) parts.push({ d: L.d, x: it.wx + (Math.random() - 0.5) * it.w * 0.6, y: -it.h * (0.4 + Math.random() * 0.55), vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 40, g: 520, t: 0, life: 1.6, r: 6 + Math.random() * 10, kind: 'clump' });
+          // Startle perched winter birds out of shaken pine trees!
+          if (birds.length < 18 && Math.random() < 0.45) {
+            const dir = x < ex ? -1 : 1;
+            for (let b = 0; b < 3; b++) birds.push({ d: L.d, x: it.wx + (Math.random() - 0.5) * 40, y: -it.h * (0.65 + Math.random() * 0.25), vx: dir * (110 + Math.random() * 110), vy: -75 - Math.random() * 65, t: 0, life: 2.8, ph: Math.random() * TAU });
+          }
+        }
         if (it.house && k > 0.25) for (let i = 0; i < 6; i++) parts.push({ d: L.d, x: it.wx + (Math.random() - 0.5) * it.w * 0.8, y: -it.h * 0.82, vx: (Math.random() - 0.5) * 90, vy: -30 - Math.random() * 40, g: 300, t: 0, life: 1.4, r: 10 + Math.random() * 12, kind: 'puff' });
       });
     }
@@ -408,8 +455,13 @@ const Scenery = (() => {
       eachItem(v, L, (it, x, gyy, ss) => drawItem(c, v, L, it, x, gyy, ss));
       for (const w of walkers) if (w.d === L.d) drawWalker(c, v, L, w);
       for (const p of parts) if (p.d === L.d) drawPart(c, v, p);
+      for (const sb of snowballs) if (sb.d === L.d) drawSnowball(c, v, sb);
+      for (const bd of birds) if (bd.d === L.d) drawBird(c, v, bd);
+      for (const nt of notes) if (nt.d === L.d) drawNote(c, v, nt);
       if (li === 1) drawMistRibbon(c, v, groundY(v, L.d) + 8, Math.max(34, v.E * 0.22), 0.75, 1.1);
     }
+    if (world === 'workshop') drawWorkshopConveyor(c, v);
+    if (world === 'forest') drawForestWisps(c, v);
     for (const sm of smoke) drawSmoke(c, v, sm);
     drawAtmosphereRays(c, v);
 
@@ -487,8 +539,9 @@ const Scenery = (() => {
       c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
     c.restore();
-    // chimney smoke
+    // chimney smoke & market cocoa steam
     if (it.m.smoke && Math.random() < 0.06) for (const [u, vv] of it.m.smoke) if (Math.random() < 0.5) smoke.push({ d: L.d, x: it.wx + (u - 0.5) * it.w * (it.flip ? -1 : 1), y: -it.h * (1 - vv), t: 0, life: 4 + Math.random() * 2, r: it.h * 0.05, wind: 0.8 + Math.random() * 0.4 });
+    if (it.stall && !lite && Math.random() < 0.045) smoke.push({ d: L.d, x: it.wx + (Math.random() - 0.5) * it.w * 0.35, y: -it.h * 0.56, t: 0, life: 2.4 + Math.random(), r: it.h * 0.038, wind: 0.35 });
     // lamp light into the post-processing pass (nearest few only)
     if (it.m.lamp && typeof Post !== 'undefined' && Post.enabled && L.d < 4) {
       const [u, vv] = it.m.lamp, lx = x + (u - 0.5) * w * (it.flip ? -1 : 1), ly = gy - h + vv * h;
@@ -517,6 +570,80 @@ const Scenery = (() => {
     c.restore();
   }
 
+  function drawSnowball(c, v, sb) {
+    const k = Math.min(1, sb.t / sb.dur), s = scale(v, sb.d);
+    const wx = lerp(sb.x0, sb.x1, k), arc = Math.sin(k * Math.PI) * (95 + Math.abs(sb.x1 - sb.x0) * 0.16);
+    const x = sx(v, wx, sb.d), y = groundY(v, sb.d) + (sb.y0 - arc) * s;
+    c.save(); c.fillStyle = '#fff'; c.shadowColor = '#bfe3ff'; c.shadowBlur = 6;
+    c.beginPath(); c.arc(x, y, Math.max(2.2, 8 * s), 0, TAU); c.fill();
+    c.restore();
+  }
+  function drawBird(c, v, bd) {
+    const s = scale(v, bd.d), x = sx(v, bd.x, bd.d), y = groundY(v, bd.d) + bd.y * s;
+    const wing = Math.sin(bd.ph) * 7 * s, sz = Math.max(3, 11 * s), dir = Math.sign(bd.vx) || 1;
+    c.save(); c.translate(x, y); c.scale(dir, 1);
+    c.globalAlpha = Math.min(1, (1 - bd.t / bd.life) * 1.6) * 0.85;
+    c.strokeStyle = world === 'forest' ? '#d8f4ff' : '#1b2848'; c.lineWidth = Math.max(1.4, 2.5 * s); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-sz, -wing); c.quadraticCurveTo(-sz * 0.35, -sz * 0.4, 0, 0); c.quadraticCurveTo(sz * 0.35, -sz * 0.4, sz, -wing); c.stroke();
+    c.restore();
+  }
+  function drawNote(c, v, nt) {
+    const s = scale(v, nt.d), x = sx(v, nt.x, nt.d), y = groundY(v, nt.d) + nt.y * s, k = nt.t / nt.life;
+    c.save(); c.globalAlpha = Math.sin(Math.min(1, k * 3) * Math.PI / 2) * (1 - k) * 0.85;
+    c.fillStyle = nt.col; c.font = `900 ${Math.max(11, Math.round(28 * s))}px Nunito, sans-serif`;
+    c.fillText(nt.sym, x, y); c.restore();
+  }
+  function drawWorkshopConveyor(c, v) {
+    // Overhead rafter toy conveyor belt carrying presents, toy trains & rocking horses across the workshop!
+    const d = 3.55, s = scale(v, d), trackY = groundY(v, 3.35) - 520 * s;
+    if (trackY < -40 || trackY > v.H * 0.65) return;
+    const rattle = flick * Math.sin(t * 42) * 3;
+    c.save();
+    // Timber & brass rail beam
+    c.fillStyle = 'rgba(42,20,8,0.92)'; c.fillRect(0, trackY + rattle, v.Wd, Math.max(6, 15 * s));
+    c.fillStyle = 'rgba(218,166,62,0.75)'; c.fillRect(0, trackY + rattle + Math.max(5, 12 * s), v.Wd, Math.max(2, 3.5 * s));
+    // Spinning brass rollers along track
+    const step = Math.max(24, 95 * s), off = ((t * 55 * s) % step + step) % step;
+    c.strokeStyle = 'rgba(240,190,85,0.65)'; c.lineWidth = Math.max(1.2, 2.2 * s);
+    for (let rx = off - step; rx < v.Wd + step; rx += step) {
+      const r = Math.max(3, 7 * s);
+      c.beginPath(); c.arc(rx, trackY + rattle + r, r, 0, TAU); c.stroke();
+    }
+    // Gifts & toys riding along the belt!
+    const spacing = 240, beltShift = t * 68;
+    const halfW = v.Wd / 2 * d / v.zoom, i0 = Math.floor((v.cx - halfW * 1.3 - beltShift) / spacing), i1 = Math.ceil((v.cx + halfW * 1.3 - beltShift) / spacing);
+    for (let i = i0; i <= i1; i++) {
+      const wx = i * spacing + beltShift;
+      const x = sx(v, wx, d);
+      if (x < -60 || x > v.Wd + 60) continue;
+      const kind = Math.abs(i) % 4;
+      const sz = Math.max(14, 52 * s), bob = Math.abs(Math.sin(t * 5 + i)) * 2 * s;
+      if (kind < 3) {
+        const gk = ['gift_red', 'gift_green', 'gift_blue'][kind], gim = Assets.img[gk];
+        if (gim) c.drawImage(gim, x - sz * 0.5, trackY + rattle - sz * 0.92 - bob, sz, sz);
+      } else {
+        const horse = spr('workshop_prop_6');
+        if (horse) c.drawImage(horse, x - sz * 0.6, trackY + rattle - sz * 1.05 - bob, sz * 1.2, sz * 1.08);
+      }
+    }
+    c.restore();
+  }
+  function drawForestWisps(c, v) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const w of wisps) {
+      const yy = ((w.y - t * w.sp) % 1 + 1) % 1;
+      const y = v.hY + yy * (v.gY - v.hY);
+      const x = ((w.u * v.Wd + Math.sin(t * 0.8 + w.ph) * 42 - v.drift * 0.15) % v.Wd + v.Wd) % v.Wd;
+      const a = Math.sin(yy * Math.PI) * (0.35 + 0.35 * Math.sin(t * 3.2 + w.ph));
+      if (a <= 0.02) continue;
+      const r = w.s * (1.4 + comboGlow * 0.6);
+      const g = c.createRadialGradient(x, y, 0, x, y, r * 4);
+      g.addColorStop(0, `rgba(140,255,225,${a.toFixed(3)})`); g.addColorStop(1, 'rgba(60,200,255,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 4, 0, TAU); c.fill();
+    }
+    c.restore();
+  }
+  function comboSurge(n) { comboGlow = Math.min(1.5, comboGlow + 0.18 * Math.min(10, n)); }
   function drawPart(c, v, p) {
     const s = scale(v, p.d), x = sx(v, p.x, p.d), y = groundY(v, p.d) + p.y * s, a = 1 - p.t / p.life;
     c.globalAlpha = a * 0.9; c.fillStyle = p.kind === 'puff' ? 'rgba(255,255,255,.75)' : '#fbfdff';
@@ -559,5 +686,5 @@ const Scenery = (() => {
 
   function setLite(v) { lite = !!v; }
   function setClear(a, b) { clear = a < b ? [a, b] : null; }
-  return { WORLDS, init, setClear, setLite, imgList, spr, meta, ready, setWorld, update, drawBack, drawFarAndLayers, drawFlyers, lightsForPost, react, cheer, get view() { return view; } };
+  return { WORLDS, init, setClear, setLite, imgList, spr, meta, ready, setWorld, update, drawBack, drawFarAndLayers, drawFlyers, lightsForPost, react, cheer, comboSurge, get comboGlow() { return comboGlow; }, get view() { return view; } };
 })();

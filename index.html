@@ -163,7 +163,9 @@
 <!-- HUD -->
 <div id="hud" class="hud">
   <div class="hud-left">
-    <button class="btn icon" data-act="pause">❚❚</button>
+    <button class="btn icon" data-act="pause" title="Pause (Esc / P)">❚❚</button>
+    <button class="btn icon" data-act="restart" title="Quick Restart (R)">↻</button>
+    <button class="btn icon" data-act="fast-fwd" id="btn-ff" title="Fast-Forward 2× (Hold Shift)">⏩</button>
     <div class="lvl-name" id="lvl-name">1-1</div>
   </div>
   <div class="hud-center" id="hud-center"></div>
@@ -172,9 +174,17 @@
     <div class="score-box"><div class="score-label" id="score-label">SCORE</div><div class="score" id="score">0</div></div>
     <div class="best">BEST <span id="best">0</span></div>
   </div>
+  <button class="hero-hint" id="hero-hint" data-act="hero-ability"></button>
   <div class="queue p1" id="queue-p1"></div>
   <div class="queue p2" id="queue-p2"></div>
-  <div class="boss-bar" id="boss-bar"><div class="boss-name" id="boss-name"></div><div class="boss-hp"><div id="boss-fill"></div></div></div>
+  <div class="boss-bar" id="boss-bar">
+    <div class="boss-head"><div class="boss-name" id="boss-name"></div><div class="boss-pct" id="boss-pct">100%</div></div>
+    <div class="boss-hp"><div id="boss-fill"></div></div>
+    <div class="boss-esc" id="boss-esc">
+      <span class="esc-lbl" id="boss-esc-lbl">🏃 ESCAPING TO PORTAL</span>
+      <div class="esc-track"><div id="boss-esc-fill"></div><i id="boss-esc-ico">👹</i><em class="esc-portal">🌀</em></div>
+    </div>
+  </div>
 </div>
 
 <!-- Pause -->
@@ -213,7 +223,7 @@
     <h2>SETTINGS</h2>
     <label class="slider">Music <input type="range" min="0" max="100" id="set-music"></label>
     <label class="slider">Sound FX <input type="range" min="0" max="100" id="set-sfx"></label>
-    <label class="slider">Effects <select id="set-fx"><option value="high">High (bloom, lights, distortion)</option><option value="medium">Medium (faster)</option><option value="off">Off</option></select></label>
+    <label class="slider">Effects <select id="set-fx"><option value="high">High (bloom, lights, distortion)</option><option value="auto">Auto (60 FPS adaptive)</option><option value="medium">Medium (faster)</option><option value="off">Off</option></select></label>
     <label class="check"><input type="checkbox" id="set-shake"> Screen shake</label>
     <label class="check"><input type="checkbox" id="set-voice"> Character voices</label>
     <label class="check"><input type="checkbox" id="set-aim"> Full aim guide (easy)</label>
@@ -233,7 +243,7 @@
       <div><h3>🎮 Gamepad</h3><p>Left stick pulls the sling, <b>A</b> launches, <b>A</b> or <b>X</b> fires the special. Pad 1 is Player 1, pad 2 is Player 2.</p></div>
       <div><h3>🛠 Level editor</h3><p>Pick a piece and click to place it; it stacks on whatever is below. Drag to move, <b>R</b> rotates, right-click or <b>Del</b> removes, <b>Ctrl+Z</b> undoes. <b>TEST</b> it, then <b>SHARE</b> the link.</p></div>
       <div><h3>🎥 Camera</h3><p>The camera follows the action. Zoom with the <b>mouse wheel</b>, <b>pinch</b>, <b>- / =</b> or the <b>right stick</b>. Hold <b>Tab</b> to see the whole level.</p></div>
-      <div><h3>🎁 Goal</h3><p>Knock out every Krampus minion. Chain hits for combos, pop presents for bonus points and save heroes for extra score.</p></div>
+      <div><h3>🎁 Goal &amp; Raiders</h3><p>Knock out every Krampus minion. Snipe airborne Balloon Imps &amp; Krampus's sleigh for bonus bombs, and hit bosses hard to knock them away from their Escape Portal!</p></div>
     </div>
     <div class="heroes-list" id="heroes-list"></div>
     <button class="btn green" data-act="close">GOT IT</button>
@@ -250,7 +260,7 @@
 </div>
 
 <!-- Cutscene skip hint -->
-<div id="skip" class="skip">Hold <b>Esc</b> / <b>B</b> / click to skip <div class="skip-ring"><div id="skip-fill"></div></div></div>
+<div id="skip" class="skip" title="Click or hold Esc / B to skip">Skip <b>✕</b> · Hold <b>Esc</b> / <b>B</b> <div class="skip-ring"><div id="skip-fill"></div></div></div>
 
 <!-- Toast -->
 <div id="toast" class="toast"></div>

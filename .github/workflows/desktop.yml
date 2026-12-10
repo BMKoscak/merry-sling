@@ -36,8 +36,8 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'Merry Sling! v__VERSION__'
           releaseBody: |
-            Windows desktop build of Merry Sling!
+            Windows desktop build of **Merry Sling! v__VERSION__** (redesigned NSIS installer + MSI).
             Download the `-setup.exe` (recommended) or the `.msi` below.
-            Prefer the browser? Play at https://bmkoscak.github.io/merry-sling/
+            Prefer playing in your browser? Play free at https://thebenn.me/merry-sling/
           releaseDraft: false
           prerelease: false

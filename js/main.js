@@ -71,6 +71,9 @@
       case 'back': UI.show('title'); Meta.badge(); phase = 'menu'; break;
       case 'level': startLevel(el.idx, UI.mapMode); break;
       case 'pause': UI.pause(); break;
+      case 'fast-fwd': UI.toast(Game.toggleFastFwd() ? '⏩ Fast-Forward 2× ON' : '▶ Normal Speed 1×', 1200); break;
+      case 'hero-ability': if (Game.triggerActiveAbility()) UI.updateHeroHint(); break;
+      case 'cutscene': if (el && el.scene) { const backMode = UI.mapMode; UI.hideAll(); Game.stop(); phase = 'cutscene'; Cutscene.play(el.scene, () => toMap(backMode)); } break;
       case 'resume': UI.closeModal(); Game.pause(false); Snd.duck(1, 0); break;
       case 'restart': UI.hideAll(); Game.pause(false); Snd.duck(1, 0); Game.restart(); break;
       case 'quit': Snd.duck(1, 0);
@@ -141,5 +144,5 @@
   requestAnimationFrame(frame);
   addEventListener('gamepadconnected', e => { UI.toast(`🎮 Controller ${e.gamepad.index + 1} connected!`); Snd.play('jingle', { vol: 0.5 }); UI.padStatus && UI.padStatus(); });
   // expose for testing
-  window.__MS = { Game, startLevel, toMap, toEditor, get phase() { return phase; } };
+  window.__MS = { Game, Cutscene, UI, BG, Scenery, Post, startLevel, toMap, toEditor, get phase() { return phase; } };
 })();

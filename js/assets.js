@@ -13,6 +13,7 @@ const Assets = (() => {
     tex_ice: 'tex/ice.png', tex_ginger: 'tex/ginger.png', tex_candy: 'tex/candy.png', tex_stone: 'tex/stone.png', 
     gift_red: 'props/gift_red.png', gift_green: 'props/gift_green.png', gift_blue: 'props/gift_blue.png',
     firework: 'props/firework.png', slingshot: 'props/slingshot.png',
+    krampus_sleigh: 'props/krampus_sleigh.webp', imp_balloon: 'props/imp_balloon.webp', escape_portal: 'props/escape_portal.webp',
     // backgrounds
     bg_village: 'bg/village.jpg', bg_workshop: 'bg/workshop.jpg', bg_forest: 'bg/forest.jpg', bg_square: 'bg/square.jpg',
     title: 'bg/title.jpg',

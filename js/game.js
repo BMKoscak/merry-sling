@@ -45,8 +45,9 @@ const Game = (() => {
   let cam = { x: 1500, y: 600, zoom: 0.5, levelW: 3000, baseZoom: 0.5, tx: 1500, tzoom: 0.5, focusT: 0, fx: 0, fy: 0 };
   let comboShow = { n: 0, t: 0, bump: 0 };
   let ghosts = [];
-  let endTimer = 0, outcome = null, bossEnt = null, cheerCrowd = 0, aimDots = [];
-  let goalHudT = 0, simT = 0, wind = 0, windStreaks = [], goal = null, shotsUsed = 0, maxCombo = 0, giftsTotal = 0, goalShown = false;
+  let endTimer = 0, outcome = null, loseReason = null, bossEnt = null, portalX = 0, bossStartX = 0, cheerCrowd = 0, gaspCrowd = 0, shotKills = 0, aimDots = [];
+  let goalHudT = 0, simT = 0, wind = 0, raidWind = 0, raidWindT = 0, windStreaks = [], goal = null, shotsUsed = 0, maxCombo = 0, giftsTotal = 0, goalShown = false;
+  let raiders = [], raidTimer = 8, raidCount = 0, getaway = null, fastFwd = false, bossUiT = 0;
   const lastTrail = [[], []];
   let pointerOwner = null, mouseHeroOwner = 0;
   let timers = [];
@@ -127,7 +128,11 @@ const Game = (() => {
     if (engine) Engine.free(engine);
     engine = Engine.create({ velocityIterations: 8 });
     engine.gravity.y = 1;
-    ents = []; bossEnt = null; document.getElementById('boss-bar')?.classList.remove('show'); FX.clear(); pendingRemove = []; timers = []; debris = []; ghosts = [];
+    ents = []; bossEnt = null; portalX = 0; bossStartX = 0; raiders = []; getaway = null; loseReason = null; raidWind = 0; raidWindT = 0; fastFwd = false;
+    document.getElementById('boss-bar')?.classList.remove('show', 'danger');
+    document.getElementById('btn-ff')?.classList.remove('on');
+    if (typeof Post !== 'undefined' && Post.setUrgency) Post.setUrgency(0);
+    FX.clear(); pendingRemove = []; timers = []; debris = []; ghosts = [];
     document.getElementById('skip').classList.remove('show');
     const ground = Bodies.rectangle(level.width / 2, GROUND + 250, level.width + 8000, 500, { isStatic: true, friction: 0.9, label: 'ground' });
     ground.plugin = { ent: { type: 'ground', hp: Infinity } }; Composite.add(engine.world, ground);
@@ -150,15 +155,22 @@ const Game = (() => {
     turn = 0; lastShooter = 0; vsScores = [0, 0];
     simT = 0; wind = level.wind || 0; windStreaks = []; shotsUsed = 0; maxCombo = 0; goalShown = false;
     giftsTotal = ents.filter(e => e.mat === 'gift').length; goal = mode === 'versus' ? null : goalFor(idx, level, giftsTotal);
-    score = 0; combo = { n: 0, t: 0 }; comboShow = { n: 0, t: 0, bump: 0 }; time = 0; levelTime = 0; acc = 0; hitStop = 0; slowmo = 0; endTimer = 0; outcome = null; cheerCrowd = 0;
+    score = 0; combo = { n: 0, t: 0 }; comboShow = { n: 0, t: 0, bump: 0 }; time = 0; levelTime = 0; acc = 0; hitStop = 0; slowmo = 0; endTimer = 0; outcome = null; cheerCrowd = 0; gaspCrowd = 0; shotKills = 0;
+    raidCount = 0; raidTimer = level.boss ? 8.0 : rnd(6.5, 9.5);
     lastTrail[0] = []; lastTrail[1] = [];
     for (const p of players) p.loadT = 0.6;
     if (opts.edit) { if (!opts.rebuild) fitCamera(true); { let x0 = 1e9, x1 = -1e9; for (const e of ents) if (e.body && !e.ice) { x0 = Math.min(x0, e.body.bounds.min.x); x1 = Math.max(x1, e.body.bounds.max.x); } if (x1 > x0) Scenery.setClear(x0 - 60, x1 + 60); } state = 'edit'; UI.hud(false); return; }
+    if (level.boss && bossEnt) {
+      bossStartX = bossEnt.body.position.x;
+      portalX = level.width - 135;
+      bossEnt.marchPause = 2.2; bossEnt.staggerT = 0; bossEnt.staggerAcc = 0; bossEnt.surgeT = 0; bossEnt.warned = false;
+      UI.boss(1, level.boss.name, 0, '🏃 ESCAPING TO PORTAL');
+    }
     fitCamera(true);
-    { let x0 = 1e9, x1 = -1e9; for (const e of ents) if (e.type !== 'hero' && e.body) { x0 = Math.min(x0, e.body.bounds.min.x); x1 = Math.max(x1, e.body.bounds.max.x); } Scenery.setClear(x0 - 60, x1 + 60); fortX0 = x0; fortX1 = x1; camIntro = 1.3; punch = null; watchT = 9; cam.ty = null; }
+    { let x0 = 1e9, x1 = -1e9; for (const e of ents) if (e.type !== 'hero' && e.body) { x0 = Math.min(x0, e.body.bounds.min.x); x1 = Math.max(x1, e.body.bounds.max.x); } if (level.boss) x1 = Math.max(x1, portalX + 90); Scenery.setClear(x0 - 60, x1 + 60); fortX0 = x0; fortX1 = x1; camIntro = 1.3; punch = null; watchT = 9; cam.ty = null; }
     state = 'play';
     Snd.music(level.boss ? 'boss' : BG.WORLDS[world.id].music);
-    if (level.boss) { later(0.7, () => { if (state === 'play' && bossEnt) { Snd.play('roar', { vol: Snd.voice(level.boss.k + '_intro', { prio: 3, minGap: 0, delay: 0.25 }) ? 0.5 : 1 }); FX.addShake(18); bossEnt.talkUntil = time + 4; FX.banner(level.boss.name, { size: 80, color: '#ff6a6a', dur: 2.2, sub: 'BOSS BATTLE' }); bossEnt.talk = 4; } }); }
+    if (level.boss) { later(0.7, () => { if (state === 'play' && bossEnt) { Snd.play('roar', { vol: Snd.voice(level.boss.k + '_intro', { prio: 3, minGap: 0, delay: 0.25 }) ? 0.5 : 1 }); FX.addShake(18); bossEnt.talkUntil = time + 4; FX.banner(level.boss.name, { size: 80, color: '#ff6a6a', dur: 2.2, sub: 'STOP THE PORTAL ESCAPE!' }); bossEnt.talk = 4; } }); }
     else if (level.tip) later(0.9, () => state === 'play' && UI.toast(level.tip, 4200));
     if (!level.boss && ents.some(e => e.type === 'enemy' && e.def.art === 'imp') && Math.random() < 0.6) later(1.8, () => state === 'play' && Snd.voice('imp_laugh', { prio: 0, minGap: 20 }));
     UI.hud(true); UI.updateHud();
@@ -168,6 +180,7 @@ const Game = (() => {
     let top = GROUND - 700;
     for (const e of ents) if (e.body.bounds.min.y < top) top = e.body.bounds.min.y;
     let maxX = 0; for (const e of ents) maxX = Math.max(maxX, e.body.bounds.max.x);
+    if (level && level.boss) maxX = Math.max(maxX, level.width - 60);
     const reqH = (GROUND - top) + 260, reqW = Math.min(level.width, maxX + 260);
     const z = Math.min(W / reqW, (H * 0.92) / reqH);
     cam.baseZoom = z; cam.levelW = level.width;
@@ -272,13 +285,43 @@ const Game = (() => {
     if (T.type === 'enemy' && T.def.boss) dmg *= S.type === 'hero' ? 1.2 : 0.6;
     damage(T, dmg);
   }
+  function bossEscFrac(e) {
+    if (!e || !portalX) return 0;
+    return clamp((e.body.position.x - bossStartX) / Math.max(200, portalX - 62 - bossStartX), 0, 1);
+  }
+  function bossEscLabel(e, frac) {
+    if (!e) return '';
+    return e.staggerT > 0 ? '⬅ STAGGERED!' : e.frozen > 0 ? '❄️ FROZEN!' : frac > 0.66 ? '⚠️ NEARING PORTAL!' : '🏃 ESCAPING TO PORTAL';
+  }
   function damage(T, dmg, src) {
     if (T.dead || dmg <= 0 || !isFinite(T.hp)) return;
     const before = T.hp;
     T.hp -= dmg; T.flash = 1; T.hitShake = Math.min(1, dmg / 60);
     const pts = Math.round(Math.min(before, dmg) / 10) * 10;
     if (pts >= 10) addScore(pts, null);
-    if (T.type === 'enemy') { T.talk = 0.6; if (T.def.boss) { UI.boss(T.hp / T.maxHp, level.boss.name); if (dmg > 60) { if (level.boss.k === 'krampus' && T.hp > 0) Snd.voice('krampus_hurt', { prio: 2, minGap: 9 }); FX.popup(T.body.position.x, T.body.position.y - T.r - 20, '-' + Math.round(dmg), { color: '#ff8a8a', size: 40 }); Snd.play('roar', { vol: 0.35, rate: 1.3, minGap: 0.6 }); } } }
+    if (T.type === 'enemy') {
+      T.talk = 0.6;
+      if (T.def.boss) {
+        if (T.hp > 0) {
+          T.staggerAcc = (T.staggerAcc || 0) + dmg;
+          if (dmg >= 60 || T.staggerAcc >= 130) {
+            T.staggerAcc = 0; T.staggerT = Math.max(T.staggerT || 0, 2.3); T.surgeT = 0;
+            const push = clamp(dmg * 0.42, 34, 115);
+            const nx = Math.max(1520, T.body.position.x - push);
+            Body.setPosition(T.body, { x: nx, y: T.body.position.y - 5 });
+            Body.setVelocity(T.body, { x: -3.2, y: -2.6 });
+            FX.popup(nx, T.body.position.y - T.r - 58, '⬅ STAGGERED!', { color: '#7af0ff', size: 34, dur: 1.1 });
+          }
+        }
+        const ef = bossEscFrac(T);
+        UI.boss(T.hp / T.maxHp, level.boss.name, ef, bossEscLabel(T, ef));
+        if (dmg > 60) {
+          if (level.boss.k === 'krampus' && T.hp > 0) Snd.voice('krampus_hurt', { prio: 2, minGap: 9 });
+          FX.popup(T.body.position.x, T.body.position.y - T.r - 20, '-' + Math.round(dmg), { color: '#ff8a8a', size: 40 });
+          Snd.play('roar', { vol: 0.35, rate: 1.3, minGap: 0.6 });
+        }
+      }
+    }
     // cracks
     if (T.type === 'block' && T.hp > 0 && T.hp / T.maxHp < 0.75 && T.cracks.length < 4) {
       const n = Math.ceil((1 - T.hp / T.maxHp) * 4); while (T.cracks.length < n) T.cracks.push(makeCrack(T));
@@ -305,7 +348,14 @@ const Game = (() => {
       FX.ring(p.x, p.y, T.r * 3, '#fff', 12, 0.4);
       ghosts.push({ k: T.def.art, x: p.x, y: p.y, r: T.r, t: 0, vx: rnd(-1.5, 1.5), spin: rnd(-6, 6) });
       if (T.def.art === 'imp' && Math.random() < 0.3) Snd.voice('imp_hurt', { prio: 0, minGap: 6 });
-      Meta.ev('kill'); cheerCrowd = 1.6; Scenery.react(p.x, p.y, T.def.boss ? 1.4 : 0.35);
+      Meta.ev('kill'); shotKills++; cheerCrowd = 1.8; gaspCrowd = 0; Scenery.react(p.x, p.y, T.def.boss ? 1.4 : 0.35);
+      if (getaway && getaway.ent === T) {
+        addScore(5000, { x: getaway.x, y: getaway.y }, '#7dff9a');
+        FX.popup(getaway.x, getaway.y - 36, '🎈 GETAWAY FOILED! +5,000', { color: '#7dff9a', size: 34, dur: 1.3 });
+        FX.explode(getaway.x, getaway.y, 100);
+        getaway = null;
+        if (Post.setUrgency && !bossEnt) Post.setUrgency(0);
+      }
       hitStop = Math.max(hitStop, 0.05);
       if (T.def.boom) later(0.06, () => detonate(T, T.def.boom, 160));
       if (T.def.boss) { bossDefeated(T); }
@@ -323,8 +373,15 @@ const Game = (() => {
     if (combo.n >= 3) {
       comboShow = { n: combo.n, t: 1.6, bump: 1 };
       Snd.play('combo', { n: combo.n, rate: Math.pow(2, Math.min(combo.n - 3, 12) / 12), vol: 0.7, minGap: 0.05 });
+      if (combo.n >= 4 && Scenery.comboSurge) Scenery.comboSurge(combo.n);
     }
-    if (combo.n === 6 || combo.n === 10 || combo.n === 15) { const cheerTxt = combo.n === 6 ? 'TINSEL-TASTIC!' : combo.n === 10 ? 'SLEIGH-TACULAR!' : CHEERS[(Math.random() * CHEERS.length) | 0]; FX.banner(cheerTxt, { size: 96 }); Snd.play('cheer', { vol: 0.8 }); Snd.voice(combo.n === 6 ? 'combo1' : 'combo2', { prio: 2, minGap: 3 }); Input.rumbleAll(0.6, 220); }
+    if (combo.n === 6 || combo.n === 10 || combo.n === 15) {
+      const cheerTxt = combo.n === 6 ? 'TINSEL-TASTIC!' : combo.n === 10 ? 'SLEIGH-TACULAR!' : CHEERS[(Math.random() * CHEERS.length) | 0];
+      FX.banner(cheerTxt, { size: 96 }); Snd.play('cheer', { vol: 0.8 });
+      Snd.voice(combo.n === 6 ? 'combo1' : 'combo2', { prio: 2, minGap: 3 });
+      if (BG.celebrate) BG.celebrate(combo.n >= 10 ? 1.35 : 0.85);
+      Input.rumbleAll(0.6, 220);
+    }
     removeEnt(T);
   }
   let pendingRemove = [];
@@ -399,6 +456,7 @@ const Game = (() => {
       if (!e.body.isStatic) Body.setVelocity(e.body, Vector.add(e.body.velocity, Vector.mult(dir, k * 16 * (e.type === 'enemy' && e.def.boss ? 0.1 : 1))));
       if (e.type !== 'hero') damage(e, power * k * (e.frozen > 0 ? 2 : 1));
     }
+    damageRaidersInRadius(p.x, p.y, r + 40);
   }
   function shockwave(x, y, r, power) {
     FX.ring(x, y, r, '#ffffff', 30, 0.5); FX.ring(x, y, r * 0.6, '#ffd84a', 18, 0.6);
@@ -409,6 +467,7 @@ const Game = (() => {
       const k = 1 - dist / r; Body.setVelocity(e.body, Vector.add(e.body.velocity, { x: Math.sign(d.x) * k * 10, y: -k * 9 }));
       damage(e, power * k);
     }
+    damageRaidersInRadius(x, y, r + 30);
   }
 
   // ---------- heroes ----------
@@ -427,10 +486,16 @@ const Game = (() => {
     const a = anchor(p);
     const h = spawnHero(p.loaded, a.x, a.y, p.i, v);
     h.squash = 1;
+    const quick = levelTime - (p.loadedAt || 0) <= 5.5;
     p.prevPull = { x: pull.x, y: pull.y };
     p.last = h; p.loaded = null; p.pull = null; p.aiming = false; p.cooldown = mode === 'coop' ? 1.6 : 0;
-    lastShooter = p.i; combo.n = 0; shotsUsed++; Meta.ev('launch'); Meta.launchBurst(a.x, a.y, v);
+    lastShooter = p.i; combo.n = 0; shotKills = 0; shotsUsed++; Meta.ev('launch'); Meta.launchBurst(a.x, a.y, v);
     lastTrail[p.i] = [];
+    if (quick) {
+      addScore(1500, null);
+      FX.popup(a.x + 20, a.y - 72, '⚡ QUICK SLING +1,500', { color: '#ffe26a', size: 28, dur: 0.95 });
+      FX.burst(a.x, a.y, 'star', 7, { colors: FX.PALETTE.gold, max: 7 });
+    }
     Snd.play('launch', { vol: 0.9 }); Snd.play('whoosh', { vol: 0.5 });
     if (!(Math.random() < 0.8 && Snd.voice(h.k, { prio: 1, minGap: 7, delay: 0.05 })) && h.k === 'santa') later(0.15, () => Snd.play('hoho', { vol: 0.7 }));
     Input.rumble(p.i, 0.4, 90);
@@ -468,6 +533,7 @@ const Game = (() => {
         Snd.play('freeze', { vol: 1 }); FX.ring(p.x, p.y, 300, '#bfe9ff', 26, 0.7); FX.burst(p.x, p.y, 'shard', 40, { colors: FX.PALETTE.ice, max: 14 });
         FX.light(p.x, p.y, 360, 'rgba(150,220,255,A)', 0.8);
         for (const e of ents) { if (e.removed || (e.type !== 'block' && e.type !== 'enemy')) continue; if (Vector.magnitude(Vector.sub(e.body.position, p)) < 300) { e.frozen = 8; damage(e, e.type === 'enemy' && e.def.boss ? 120 : 15); } }
+        damageRaidersInRadius(p.x, p.y, 300);
         Body.setVelocity(b, { x: v.x * 0.6, y: Math.max(v.y, 12) }); break;
       }
       case 'penguin': { const dir = Math.sign(v.x) || 1; Body.setVelocity(b, { x: dir * 30, y: Math.max(4, v.y) }); h.slide = 2.5; Body.setDensity(b, 0.012); break; }
@@ -489,45 +555,68 @@ const Game = (() => {
       }
       p.cooldown -= dt; if (p.cooldown > 0) continue;
       p.loadT -= dt;
-      if (p.loadT <= 0) { p.loaded = p.queue.shift(); p.loadAnim = 1; p.loadT = 0.5; Snd.play('click', { vol: 0.6 }); UI.updateHud(); }
+      if (p.loadT <= 0) { p.loaded = p.queue.shift(); p.loadAnim = 1; p.loadT = 0.5; p.loadedAt = levelTime; Snd.play('click', { vol: 0.6 }); UI.updateHud(); }
     }
+  }
+
+  const effWind = () => wind + (raidWindT > 0 ? raidWind : 0);
+  function toggleFastFwd() {
+    fastFwd = !fastFwd;
+    document.getElementById('btn-ff')?.classList.toggle('on', fastFwd);
+    return fastFwd;
+  }
+  function triggerActiveAbility() {
+    for (const p of players) {
+      if (p.last && !p.last.done && !p.last.used && (!p.last.firstHit || p.last.k === 'penguin')) {
+        if (ability(p.last)) return true;
+      }
+    }
+    return false;
   }
 
   // ---------- update ----------
   function update(dt) {
     if (state === 'edit') { time += dt; BG.update(dt); FX.update(dt); for (const e of ents) if (e.type === 'enemy') { e.blinkT -= dt; if (e.blinkT < 0) { e.blink = 1; e.blinkT = rnd(2, 5); } e.blink = Math.max(0, e.blink - dt * 8); e.bob += dt * 3; } return; }
     if (state !== 'play') { BG.update(dt); FX.update(dt); return; }
-    time += dt; levelTime += dt;
-    if ((goalHudT = (typeof goalHudT === 'number' ? goalHudT : 0) - dt) <= 0) { goalHudT = 0.2; updateGoalHud(); }
-    BG.update(dt);
+    const shiftFF = Input.keys['ShiftLeft'] || Input.keys['ShiftRight'];
+    const ff = ((fastFwd || shiftFF) && !pointerOwner && hitStop <= 0 && slowmo <= 0 && !outcome) ? 2.1 : 1;
+    const sdt = dt * ff;
+    time += sdt; levelTime += sdt;
+    if (raidWindT > 0) { raidWindT -= sdt; if (raidWindT <= 0) raidWind = 0; }
+    if ((goalHudT = (typeof goalHudT === 'number' ? goalHudT : 0) - dt) <= 0) { goalHudT = 0.18; updateGoalHud(); if (UI.updateHeroHint) UI.updateHeroHint(); }
+    BG.update(sdt);
     handleInput(dt);
-    runTimers(dt);
+    runTimers(sdt);
     // physics fixed step with hit-stop and slow-mo
     let scale = 1;
     if (hitStop > 0) { hitStop -= dt; scale = 0.05; }
     else if (slowmo > 0) { slowmo -= dt; scale = 0.28; }
-    acc += dt * scale;
-    let steps = 0;
-    while (acc >= 1 / 60 && steps < 4) {
+    acc += sdt * scale;
+    let steps = 0, maxSteps = ff > 1 ? 8 : 4;
+    const wNow = effWind();
+    while (acc >= 1 / 60 && steps < maxSteps) {
       const pre = ents.filter(e => e.type === 'hero' && e.chomp > 0 && !e.removed).map(e => [e, { ...e.body.velocity }]);
       simT += 1 / 60;
       for (const e of ents) if (e.sleigh) { const m = e.sleigh, o = Math.sin(simT * m.speed + m.ph) * m.range; Body.setNextPos(e.body, m.axis === 'x' ? m.x0 + o : m.x0, m.axis === 'y' ? m.y0 + o : m.y0); }
-      if (wind) { const gust = 0.75 + 0.35 * Math.sin(simT * 0.9) + 0.15 * Math.sin(simT * 2.7); for (const e of ents) if (e.type === 'hero' && !e.firstHit && !e.done && e.body) { const v = e.body.velocity; Body.setVelocity(e.body, { x: v.x + wind * gust, y: v.y }); } }
+      if (wNow) { const gust = 0.75 + 0.35 * Math.sin(simT * 0.9) + 0.15 * Math.sin(simT * 2.7); for (const e of ents) if (e.type === 'hero' && !e.firstHit && !e.done && e.body) { const v = e.body.velocity; Body.setVelocity(e.body, { x: v.x + wNow * gust, y: v.y }); } }
       Engine.update(engine, 1000 / 60);
       flushRemove();
       for (const [e, v] of pre) { if (e.pierceVel) { Body.setVelocity(e.body, Vector.mult(v, 0.92)); e.pierceVel = null; } }
       acc -= 1 / 60; steps++;
     }
-    if (steps === 4) acc = 0;
-    updateEnts(dt * scale, dt);
-    updateDebris(dt * scale);
-    reload(dt);
+    if (steps === maxSteps) acc = 0;
+    updateEnts(sdt * scale, sdt);
+    updateDebris(sdt * scale);
+    updateRaiders(sdt * scale);
+    updateGetaway(sdt * scale);
+    reload(sdt);
     if (combo.t > 0) { combo.t -= dt; if (combo.t <= 0) combo.n = 0; }
     if (cheerCrowd > 0) cheerCrowd -= dt;
+    if (gaspCrowd > 0) gaspCrowd -= dt;
     if (comboShow.t > 0) { comboShow.t -= dt; comboShow.bump = Math.max(0, comboShow.bump - dt * 4); }
     updateCamera(dt);
-    FX.update(dt * Math.max(scale, 0.35));
-    checkEnd(dt);
+    FX.update(sdt * Math.max(scale, 0.35));
+    checkEnd(sdt);
   }
 
   function updateEnts(dt, realDt) {
@@ -568,12 +657,87 @@ const Game = (() => {
   }
   function onHeroDone(h) {
     if (h.child) return;
+    if (shotKills === 0 && enemiesLeft() > 0) gaspCrowd = 1.25;
     // enemies taunt if survived
     if (enemiesLeft() > 0 && Math.random() < 0.7) { for (const e of ents) if (e.type === 'enemy') e.talk = 1; Snd.play('laugh', { vol: 0.5 }); }
     if (mode === 'versus') { turn++; players[turn % 2].loadT = 0.6; UI.toast(`PLAYER ${(turn % 2) + 1}'S TURN`, 1400); }
-    if (bossEnt && !bossEnt.dead) bossEnt.nextAct = 0.6;
+    if (bossEnt && !bossEnt.dead && !outcome) {
+      bossEnt.nextAct = 0.55;
+      // Boss surges toward the Escape Portal between shots and drops a barricade behind!
+      if ((bossEnt.staggerT || 0) <= 0.25) {
+        bossEnt.surgeT = 0.9;
+        const bp = bossEnt.body.position;
+        const nearBlocks = ents.filter(x => x.type === 'block' && !x.dead && Math.abs(x.body.position.x - bp.x) < 280).length;
+        if (nearBlocks < 16 && bp.x > 1650) {
+          const mat = (bossEnt.k === 'frostgiant' || bossEnt.k === 'yetiboss') ? 'ice' : 'ginger';
+          const bx = bp.x - bossEnt.r - 48;
+          addBlock({ m: mat, x: bx, y: Math.max(0, GROUND - (bp.y + bossEnt.r)), w: 34, h: 128 });
+          FX.burst(bx, bp.y, 'smoke', 10, { color: mat === 'ice' ? '#bfe9ff' : '#ffd89a', max: 4, g: 0 });
+        }
+      }
+    }
   }
   function bossThink(e, dt) {
+    if (e.dead || outcome) return;
+    const p = e.body.position;
+    if (e.marchPause > 0) e.marchPause -= dt;
+    if (e.staggerT > 0) e.staggerT = Math.max(0, e.staggerT - dt);
+    if (e.surgeT > 0) e.surgeT = Math.max(0, e.surgeT - dt);
+
+    // Steady Boss Escape March toward the shadow Escape Portal!
+    if (portalX > 0 && e.marchPause <= 0 && e.staggerT <= 0) {
+      const enrage = 1 + (1 - e.hp / e.maxHp) * 0.45;
+      const spd = 24 * enrage * (e.frozen > 0 ? 0.22 : 1) * (e.surgeT > 0 ? 2.8 : 1);
+      Body.setPosition(e.body, { x: p.x + spd * dt, y: p.y });
+      if (e.body.velocity.x < spd / 60) Body.setVelocity(e.body, { x: spd / 60, y: e.body.velocity.y });
+      if (Math.sin(time * 7.5) > 0.92 && Math.abs(e.body.velocity.y) < 0.6) {
+        Body.setVelocity(e.body, { x: Math.max(e.body.velocity.x, spd / 60), y: -2.6 });
+        FX.burst(p.x - e.r * 0.3, p.y + e.r * 0.9, 'snow', 3, { max: 3, up: 1.5 });
+      }
+      // Smash through fort blocks blocking the escape path (and punt TNT out of the way!)
+      for (const blk of ents) {
+        if (blk.type !== 'block' || blk.dead || blk.removed) continue;
+        const bp = blk.body.position, dx = bp.x - p.x, dy = Math.abs(bp.y - p.y);
+        if (dx > 10 && dx < e.r + (blk.w || 50) * 0.5 + 26 && dy < e.r + (blk.h || 50) * 0.5 + 20) {
+          if (blk.mat === 'tnt') {
+            Body.setPosition(blk.body, { x: p.x - e.r - 40, y: bp.y - 24 });
+            Body.setVelocity(blk.body, { x: -6, y: -7 });
+          } else {
+            damage(blk, 260 * dt);
+            Body.setVelocity(blk.body, { x: 6, y: -3 });
+          }
+        }
+      }
+    }
+
+    const ef = bossEscFrac(e);
+    if ((bossUiT -= dt) <= 0) {
+      bossUiT = 0.1;
+      UI.boss(e.hp / e.maxHp, level.boss.name, ef, bossEscLabel(e, ef));
+    }
+    if (Post.setUrgency) Post.setUrgency(ef > 0.50 ? clamp((ef - 0.50) / 0.44, 0, 1) : 0);
+    if (ef > 0.58 && !e.warned) {
+      e.warned = true;
+      UI.toast(`⚠️ ${level.boss.name} is marching for the Escape Portal! Hit hard to knock back!`, 3800);
+      Snd.play('roar', { vol: 0.55, rate: 1.15 });
+    }
+    if (ef > 0.76) {
+      e.alarmT = (e.alarmT || 0) - dt;
+      if (e.alarmT <= 0) { e.alarmT = 1.25; Snd.play('candy', { vol: 0.35, rate: 0.7 }); }
+    }
+
+    // Reached Escape Portal -> Boss escapes with Christmas!
+    if (portalX > 0 && e.body.position.x >= portalX - 60 && e.hp > 0) {
+      outcome = 'lose'; loseReason = 'boss_escaped'; endTimer = 1.8;
+      if (Post.setUrgency) Post.setUrgency(0);
+      FX.ring(portalX, GROUND - 135, 240, '#c86aff', 18, 0.7);
+      FX.burst(portalX, GROUND - 135, 'dark', 36, { colors: ['#c86aff', '#ff5a8a', '#ffd84a'], max: 12 });
+      FX.banner('BOSS ESCAPED!', { size: 92, color: '#ff5a7a', dur: 2.0, sub: 'SLIPPED THROUGH THE PORTAL!' });
+      Snd.play('laugh', { vol: 1 }); Snd.voice('lose', { prio: 3, minGap: 0, delay: 0.35 });
+      removeEnt(e);
+      return;
+    }
+
     if (e.nextAct > 0) {
       e.nextAct -= dt;
       if (e.nextAct <= 0) {
@@ -581,7 +745,7 @@ const Game = (() => {
         const minions = ents.filter(x => x.type === 'enemy' && !x.def.boss && !x.dead).length;
         if (minions < 3) {
           const kinds = { yetiboss: 'imp', toyking: 'jack', frostgiant: 'golem', krampus: Math.random() < 0.5 ? 'coal' : 'imp' };
-          const x = e.body.position.x + rnd(-260, 260);
+          const x = clamp(e.body.position.x + rnd(-240, 120), 1350, level.width - 240);
           const m = addEnemy(kinds[e.k], x, 900); Body.setVelocity(m.body, { x: 0, y: 2 });
           FX.burst(x, GROUND - 900, 'smoke', 14, { color: '#c8a0ff', max: 4, g: 0 });
           FX.popup(e.body.position.x, e.body.position.y - e.r - 40, 'MINIONS!', { color: '#ff8a8a', size: 38 });
@@ -591,13 +755,240 @@ const Game = (() => {
   }
   function bossDefeated(T) {
     Meta.ev('boss', level.boss.k);
+    if (Post.setUrgency) Post.setUrgency(0);
     if (level.boss.k === 'krampus') Snd.voice('krampus_defeat', { prio: 4, minGap: 0 });
-    UI.boss(0, level.boss.name);
+    UI.boss(0, level.boss.name, bossEscFrac(T), '★ DEFEATED!');
+    if (portalX > 0) {
+      FX.ring(portalX, GROUND - 135, 220, '#ffd84a', 14, 0.6);
+      FX.burst(portalX, GROUND - 135, 'star', 24, { colors: FX.PALETTE.gold, max: 11 });
+    }
     slowmo = 2.2; cam.focus = { x: T.body.position.x, y: T.body.position.y }; cam.focusT = 2.6;
     for (let i = 0; i < 6; i++) later(i * 0.18, () => { const p = T.body.position; FX.explode(p.x + rnd(-120, 120), p.y + rnd(-120, 60), 160); Snd.play('boom', { vol: 0.8 }); });
-    FX.banner('BOSS DEFEATED!', { size: 110, dur: 2.6 }); Snd.play('cheer', { vol: 1 }); Input.rumbleAll(1, 600);
+    FX.banner('BOSS DEFEATED!', { size: 110, dur: 2.6 }); Snd.play('cheer', { vol: 1 });
+    if (BG.celebrate) BG.celebrate(1.6);
+    Input.rumbleAll(1, 600);
     // finish remaining minions in a burst of confetti
     later(0.9, () => { for (const e of ents) if (e.type === 'enemy' && !e.dead) kill(e); });
+  }
+
+  // ---------- Krampus & Helper Raiders + Last-Minion Getaway ----------
+  let raiderTipShown = false, sleighTipShown = false, getawayTipShown = false;
+  function spawnRaider(forceKind) {
+    if (!level || state !== 'play') return null;
+    const allowSleigh = level.world >= 1 || level.advent >= 5 || level.boss;
+    const kind = forceKind || ((allowSleigh && raidCount > 0 && raidCount % 2 === 1 && !raiders.some(r => r.kind === 'sleigh')) ? 'sleigh' : 'balloon');
+    raidCount++;
+    if (kind === 'sleigh') {
+      const r = {
+        kind: 'sleigh', x: level.width + 220, y: GROUND - rnd(510, 580), vx: -225, vy: 0,
+        r: 78, t: 0, dropped: false, foiled: false, dropX: clamp((fortX0 + fortX1) * 0.5 + rnd(-140, 140), 1500, level.width - 360),
+      };
+      raiders.push(r);
+      Snd.play('sleigh', { vol: 0.75 }); Snd.play('laugh', { vol: 0.65, rate: 0.75 });
+      if (!sleighTipShown) { sleighTipShown = true; UI.toast('🛷 KRAMPUS RAID! Snipe his sleigh mid-air for bonus presents!', 3600); }
+      return r;
+    }
+    // Saboteur Balloon Imp: either snatches an unpopped gift or reinforces the fort!
+    const gifts = ents.filter(e => e.mat === 'gift' && !e.dead && !e.removed);
+    const foes = ents.filter(e => e.type === 'enemy' && !e.dead && !e.removed);
+    const snatch = gifts.length > 0 && Math.random() < 0.5;
+    const target = snatch ? gifts[(Math.random() * gifts.length) | 0] : (foes[(Math.random() * foes.length) | 0] || null);
+    const tx = target ? target.body.position.x : clamp((fortX0 + fortX1) * 0.5, 1550, level.width - 350);
+    const ty = target ? Math.min(GROUND - 330, target.body.position.y - 195) : GROUND - 460;
+    const r = {
+      kind: 'balloon', role: snatch ? 'snatch' : 'sabotage', target,
+      x: level.width + 130, y: ty - 40, tx, ty, r: 58, t: 0, phase: 'in', workT: 0, workDur: snatch ? 7.5 : 3.0, stolenColor: null,
+    };
+    raiders.push(r);
+    Snd.play('laugh', { vol: 0.45, rate: 1.25 });
+    if (!raiderTipShown) { raiderTipShown = true; UI.toast('🎈 Krampus\'s Balloon Imps are raiding! Shoot them down for explosive loot!', 3800); }
+    return r;
+  }
+
+  function foilRaider(r) {
+    if (!r || r.foiled) return;
+    r.foiled = true;
+    combo.n++; combo.t = 1.5; maxCombo = Math.max(maxCombo, combo.n); cheerCrowd = 1.8;
+    if (BG.celebrate) BG.celebrate(0.95);
+    if (r.kind === 'sleigh') {
+      addScore(12000, { x: r.x, y: r.y }, '#ffd84a');
+      FX.popup(r.x, r.y - 60, '🛷 KRAMPUS WINGED! +12,000', { color: '#ffd84a', size: 42, dur: 1.5 });
+      FX.explode(r.x, r.y, 165);
+      Snd.voice('krampus_hurt', { prio: 2, minGap: 3 }); Snd.play('cheer', { vol: 0.8 });
+      raidWind = 0; raidWindT = 0;
+      for (const dx of [-45, 45]) {
+        const gy = clamp(GROUND - (r.y + 50), 60, 760);
+        addGift({ x: clamp(r.x + dx, 900, level.width - 160), y: gy, s: 46 });
+      }
+      r.phase = 'flee'; r.vx = 280; r.vy = -190;
+      return;
+    }
+    addScore(7500, { x: r.x, y: r.y }, '#7dff9a');
+    FX.popup(r.x, r.y - 52, '🎈 RAID FOILED! +7,500', { color: '#7dff9a', size: 38, dur: 1.4 });
+    FX.explode(r.x, r.y, 130);
+    Snd.play('pop', { vol: 1 }); Snd.play('cheer', { vol: 0.65 });
+    ghosts.push({ k: 'imp', x: r.x, y: r.y + 34, r: 30, t: 0, vx: rnd(-2, 2), spin: 5.5 });
+    const dropY = clamp(GROUND - (r.y + 60), 50, 760), dropX = clamp(r.x, 900, level.width - 150);
+    if (r.stolenColor) addGift({ x: dropX, y: dropY, s: 48 });
+    else addTnt({ x: dropX, y: dropY });
+    r.dead = true;
+  }
+
+  function damageRaidersInRadius(x, y, rad) {
+    for (const r of raiders) {
+      if (!r.foiled && !r.dead && Math.hypot(r.x - x, r.y - y) <= rad + r.r) foilRaider(r);
+    }
+    if (getaway && Math.hypot(getaway.x - x, getaway.y - y) <= rad + 58) {
+      addScore(5000, { x: getaway.x, y: getaway.y }, '#7dff9a');
+      FX.popup(getaway.x, getaway.y - 40, '🎈 GETAWAY FOILED! +5,000', { color: '#7dff9a', size: 36, dur: 1.3 });
+      FX.explode(getaway.x, getaway.y, 115);
+      getaway = null;
+      if (Post.setUrgency && !bossEnt) Post.setUrgency(0);
+    }
+  }
+
+  function updateRaiders(dt) {
+    const canRaid = level && !level.custom && mode !== 'versus' && levelIdx >= 2 && !outcome && enemiesLeft() > 0;
+    if (canRaid && raiders.length < (level.boss ? 2 : 1) && raidCount < (level.boss ? 6 : 3)) {
+      raidTimer -= dt;
+      if (raidTimer <= 0) {
+        spawnRaider();
+        raidTimer = level.boss ? rnd(12, 16) : rnd(13, 18);
+      }
+    }
+    for (let i = raiders.length - 1; i >= 0; i--) {
+      const r = raiders[i];
+      r.t += dt;
+      if (r.kind === 'sleigh') {
+        r.x += r.vx * dt;
+        r.y += (r.vy || Math.sin(r.t * 3.0) * 26) * dt;
+        if (Math.random() < dt * 20) FX.burst(r.x + 55, r.y + 10, 'dark', 1, { colors: ['#b86bff', '#ff5a7a', '#ffd84a'], max: 3 });
+        if (!r.foiled && !r.dropped && r.x <= r.dropX) {
+          r.dropped = true;
+          const dy = clamp(GROUND - (r.y + 70), 120, 760);
+          addBlock({ m: level.world === 2 ? 'ice' : 'candy', x: r.x - 24, y: dy, w: 84, h: 30 });
+          if (enemiesLeft() < 5) addEnemy('coal', r.x + 28, dy + 36);
+          raidWind = (Math.random() < 0.5 ? -1 : 1) * 0.028; raidWindT = 9.0;
+          FX.burst(r.x, r.y + 45, 'smoke', 14, { color: '#c890ff', max: 5, g: 0 });
+          FX.popup(r.x, r.y + 50, '🛷 KRAMPUS DROP!', { color: '#ff7a9a', size: 32, dur: 1.2 });
+          Snd.play('boom', { vol: 0.45, rate: 1.3 });
+        }
+        if (r.x < -300 || r.x > level.width + 420 || r.y < -400) r.dead = true;
+      } else {
+        // Saboteur Balloon Imp state machine
+        if (r.phase === 'in') {
+          if (r.target && (r.target.dead || r.target.removed)) {
+            r.role = 'sabotage'; r.target = null;
+          } else if (r.target) {
+            r.tx = r.target.body.position.x;
+            r.ty = Math.min(GROUND - 310, r.target.body.position.y - 195);
+          }
+          const dx = r.tx - r.x, dy = r.ty - r.y, dist = Math.hypot(dx, dy);
+          if (dist < 18) { r.phase = 'work'; r.workT = 0; }
+          else { const sp = 165; r.x += (dx / dist) * sp * dt; r.y += (dy / dist) * sp * dt + Math.sin(r.t * 3.5) * 14 * dt; }
+        } else if (r.phase === 'work') {
+          r.y += Math.sin(r.t * 4) * 12 * dt;
+          if (r.role === 'snatch') {
+            if (!r.target || r.target.dead || r.target.removed) { r.phase = 'out'; }
+            else {
+              r.tx = r.target.body.position.x;
+              r.x += (r.tx - r.x) * Math.min(1, dt * 4);
+              r.workT += dt;
+              if (r.workT >= r.workDur) {
+                r.stolenColor = r.target.color || 'gift_red';
+                removeEnt(r.target); r.target.dead = true;
+                FX.popup(r.x, r.y + 80, '😈 GIFT SNATCHED!', { color: '#ff7a8a', size: 32, dur: 1.3 });
+                Snd.play('laugh', { vol: 0.7, rate: 1.3 });
+                updateGoalHud();
+                r.phase = 'out';
+              }
+            }
+          } else {
+            r.workT += dt;
+            if (r.workT >= r.workDur) {
+              const dy = clamp(GROUND - (r.y + 85), 90, 740);
+              if (r.target && !r.target.dead && r.target.type === 'enemy') r.target.frozen = Math.max(r.target.frozen, 0); // shield block above enemy
+              addBlock({ m: level.world === 2 ? 'ice' : 'candy', x: r.x, y: dy, w: 92, h: 30 });
+              if (enemiesLeft() < 4 && Math.random() < 0.55) addEnemy(level.world === 1 ? 'jack' : 'imp', r.x, dy + 34);
+              FX.burst(r.x, r.y + 65, 'smoke', 12, { color: '#d8b4ff', max: 4, g: 0 });
+              FX.popup(r.x, r.y + 55, '🛡️ FORT REINFORCED!', { color: '#ffb07a', size: 30, dur: 1.2 });
+              Snd.play('wood', { vol: 0.6 });
+              r.phase = 'out';
+            }
+          }
+        } else if (r.phase === 'out') {
+          r.x += 135 * dt; r.y -= 115 * dt;
+          if (r.y < GROUND - 1050 || r.x > level.width + 260) r.dead = true;
+        }
+      }
+
+      // Check direct hits from flying heroes or fast fort debris!
+      if (!r.foiled && !r.dead) {
+        for (const e of ents) {
+          if (e.removed || e.dead || !e.body) continue;
+          if (e.type === 'hero') {
+            if (Math.hypot(e.body.position.x - r.x, e.body.position.y - r.y) < r.r + e.r + 10) {
+              foilRaider(r); break;
+            }
+          } else if (e.type === 'block' && Vector.magnitude(e.body.velocity) > 8.5) {
+            if (Math.hypot(e.body.position.x - r.x, e.body.position.y - r.y) < r.r + 24) {
+              foilRaider(r); break;
+            }
+          }
+        }
+      }
+      if (r.dead) { raiders.splice(i, 1); }
+    }
+  }
+
+  function updateGetaway(dt) {
+    if (!level || level.boss || level.custom || mode === 'versus' || levelIdx < 3 || outcome) {
+      if (getaway) { getaway = null; if (Post.setUrgency && !bossEnt) Post.setUrgency(0); }
+      return;
+    }
+    const alive = ents.filter(e => e.type === 'enemy' && !e.dead && !e.removed);
+    if (shotsUsed >= 2 && alive.length === 1) {
+      const target = alive[0];
+      if (!getaway || getaway.ent !== target) {
+        const tp = target.body.position;
+        getaway = { ent: target, x: tp.x, y: tp.y - 380, t: 0, dur: 16.0 };
+        if (!getawayTipShown) { getawayTipShown = true; UI.toast('🎈 GETAWAY BALLOON! Pop the last minion or shoot the balloon before extraction!', 3800); }
+        Snd.play('laugh', { vol: 0.5, rate: 1.2 });
+      }
+      const tp = target.body.position;
+      const desiredY = Math.min(GROUND - 230, tp.y - 190);
+      getaway.x += (tp.x - getaway.x) * Math.min(1, dt * 4.5);
+      getaway.y += (desiredY - getaway.y) * Math.min(1, dt * 2.6);
+      const actionBusy = heroesInPlay().some(h => !h.done) || ents.some(e => !e.body.isStatic && Vector.magnitude(e.body.velocity) > 2.2);
+      getaway.t += dt * (actionBusy ? 0.25 : 1);
+      const gk = clamp(getaway.t / getaway.dur, 0, 1);
+      if (Post.setUrgency) Post.setUrgency(gk > 0.62 ? (gk - 0.62) / 0.38 * 0.6 : 0);
+
+      // Check if a hero hits the getaway balloon directly
+      for (const h of ents) {
+        if (h.type === 'hero' && !h.removed && Math.hypot(h.body.position.x - getaway.x, h.body.position.y - getaway.y) < 62 + h.r) {
+          addScore(5000, { x: getaway.x, y: getaway.y }, '#7dff9a');
+          FX.popup(getaway.x, getaway.y - 40, '🎈 GETAWAY FOILED! +5,000', { color: '#7dff9a', size: 36, dur: 1.4 });
+          FX.explode(getaway.x, getaway.y, 115);
+          Snd.play('pop', { vol: 1 });
+          getaway = null; shotsUsed = 0; // prevent instant respawn on same turn
+          if (Post.setUrgency) Post.setUrgency(0);
+          return;
+        }
+      }
+
+      if (gk >= 1 && !target.dead) {
+        outcome = 'lose'; loseReason = 'minion_escaped'; endTimer = 1.6;
+        if (Post.setUrgency) Post.setUrgency(0);
+        FX.burst(tp.x, tp.y, 'smoke', 16, { color: '#d8b4ff', max: 5, g: 0 });
+        FX.banner('MINION ESCAPED!', { size: 84, color: '#ff6a7a', dur: 1.9, sub: 'AIRLIFTED BY KRAMPUS!' });
+        Snd.play('laugh', { vol: 0.9 }); Snd.voice('lose', { prio: 3, minGap: 0, delay: 0.3 });
+        removeEnt(target); getaway = null;
+      }
+    } else if (getaway) {
+      getaway = null;
+      if (Post.setUrgency && !bossEnt) Post.setUrgency(0);
+    }
   }
 
   function checkEnd(dt) {
@@ -623,7 +1014,7 @@ const Game = (() => {
       const gDone = goalDone(goal); if (gDone) score += 20000;
       onEnd && onEnd({ win: true, score, spare, vsScores: vsScores.slice(), stars: starsFor(score), goal: goal && { text: goalText(goal), done: gDone } });
     } else {
-      onEnd && onEnd({ win: mode === 'versus', score, vsScores: vsScores.slice(), stars: 0, lose: outcome !== 'win' });
+      onEnd && onEnd({ win: mode === 'versus', score, vsScores: vsScores.slice(), stars: 0, lose: outcome !== 'win', reason: loseReason });
     }
   }
   function potential() {
@@ -653,7 +1044,7 @@ const Game = (() => {
     if (ptr.pressed) {
       let best = null, bd = 170;
       for (const p of players) { if (!p.loaded) continue; if (mode === 'versus' && p !== nextShooterVs()) continue; const d = Math.hypot(wp.x - p.sling.x, wp.y - p.sling.y); if (d < bd) { bd = d; best = p; } }
-      if (best) { pointerOwner = best; best.aiming = true; best.kbAim = false; Snd.play('stretch', { vol: 0.5 }); }
+      if (best) { if (fastFwd) { fastFwd = false; document.getElementById('btn-ff')?.classList.remove('on'); } pointerOwner = best; best.aiming = true; best.kbAim = false; Snd.play('stretch', { vol: 0.5 }); }
       else {
         // ability for the most recent mouse-launched hero
         const owner = mode === 'versus' ? (players.find(p => p.last && !p.last.done && !p.last.used) || players[0]) : players[mouseHeroOwner] || players[0];
@@ -713,7 +1104,8 @@ const Game = (() => {
     const a = anchor(p); let v = p.pull ? Vector.mult(p.pull, -VMAX / MAXPULL) : null;
     if (!v) return null;
     let x = a.x, y = a.y, vx = v.x, vy = v.y, top = y;
-    for (let i = 0; i < 400; i++) { x += vx; y += vy; vy += GSTEP; vx += wind * 0.75; top = Math.min(top, y); if (y > GROUND || x > fortX1 + 300 || x < -300) break; }
+    const wNow = effWind();
+    for (let i = 0; i < 400; i++) { x += vx; y += vy; vy += GSTEP; vx += wNow * 0.75; top = Math.min(top, y); if (y > GROUND || x > fortX1 + 300 || x < -300) break; }
     return { x, top };
   }
   function frameBox(x0, x1, top, zmin, zmax) {
@@ -792,6 +1184,7 @@ const Game = (() => {
     BG.drawWorldBack(c, cam, level.width);
     BG.drawGround(c, cam, level.width);
     drawGroundShadows();
+    drawEscapePortal();
     drawCrowd();
     for (const p of players) drawSlingBack(p);
     drawTrails();
@@ -799,6 +1192,8 @@ const Game = (() => {
     for (const e of ents) if (e.type === 'bumper') drawBumper(e);
     for (const e of ents) if (e.type === 'block') drawBlock(e);
     for (const e of ents) if (e.type === 'enemy') drawEnemy(e);
+    drawRaiders();
+    drawGetaway();
     drawDebris();
     for (const g of ghosts) {
       g.t += 1 / 60; const k = g.t / 0.9, pop = k < 0.15 ? 1 + k / 0.15 * 0.35 : 1.35 - (k - 0.15) * 0.6;
@@ -845,6 +1240,14 @@ const Game = (() => {
         const boost = (e.dash > 0 || e.chomp > 0 || e.slam) ? 1.3 : 0.45;
         Post.light(s.x, s.y, e.r * 4 * z, col, boost);
       }
+    }
+    if (level && level.boss && portalX > 0 && outcome !== 'win') {
+      const ps = toScreen(portalX, GROUND - 140);
+      Post.light(ps.x, ps.y, 290 * z, [0.76, 0.25, 1.0], 0.85 + Math.sin(t * 5) * 0.2);
+    }
+    for (const r of raiders) {
+      const rs = toScreen(r.x, r.y);
+      Post.light(rs.x, rs.y, (r.kind === 'sleigh' ? 210 : 135) * z, r.kind === 'sleigh' ? [0.85, 0.3, 1.0] : [1.0, 0.65, 0.25], 0.65);
     }
   }
   function drawGroundShadows() {
@@ -894,12 +1297,163 @@ const Game = (() => {
   function drawTrails() {
     for (let i = 0; i < 2; i++) Meta.drawTrail(c, lastTrail[i], i, time);
   }
+  function drawEscapePortal() {
+    if (!level || !level.boss || !portalX || outcome === 'win') return;
+    const py = GROUND - 148;
+    const im = Assets.img.escape_portal;
+    c.save();
+    // Glowing purple ground shadow pool
+    c.globalCompositeOperation = 'lighter';
+    const pg = c.createRadialGradient(portalX, GROUND + 2, 10, portalX, GROUND + 2, 145);
+    pg.addColorStop(0, 'rgba(195,85,255,0.42)'); pg.addColorStop(1, 'rgba(90,10,160,0)');
+    c.save(); c.translate(portalX, GROUND + 2); c.scale(1, 0.22);
+    c.fillStyle = pg; c.beginPath(); c.arc(0, 0, 145, 0, TAU); c.fill(); c.restore();
+
+    // Swirling outer vortex halo
+    const vg = c.createRadialGradient(portalX, py, 16, portalX, py, 175);
+    vg.addColorStop(0, 'rgba(210,115,255,0.55)'); vg.addColorStop(0.6, 'rgba(115,25,190,0.22)'); vg.addColorStop(1, 'rgba(30,0,60,0)');
+    c.fillStyle = vg; c.beginPath(); c.arc(portalX, py, 175, 0, TAU); c.fill();
+    c.globalCompositeOperation = 'source-over';
+
+    // Spinning arcane rings
+    c.strokeStyle = 'rgba(220,145,255,0.65)'; c.lineWidth = 3.5;
+    for (let i = 0; i < 3; i++) {
+      c.beginPath();
+      c.arc(portalX, py, 82 + i * 22, time * (2.4 - i * 0.8) + i, time * (2.4 - i * 0.8) + i + 2.2);
+      c.stroke();
+    }
+    if (im) {
+      const h = 305 * (1 + Math.sin(time * 3.6) * 0.024), w = h * im.width / im.height;
+      c.drawImage(im, portalX - w / 2, GROUND + 12 - h, w, h);
+    }
+    // Floating "ESCAPE PORTAL" directional callout
+    if (bossEnt && !bossEnt.dead) {
+      const pulse = 0.65 + 0.35 * Math.sin(time * 6);
+      c.globalAlpha = pulse;
+      c.font = '22px "Lilita One", Impact'; c.textAlign = 'center';
+      c.strokeStyle = '#1b062e'; c.lineWidth = 5;
+      c.strokeText('🌀 ESCAPE PORTAL', portalX, GROUND - 312);
+      c.fillStyle = '#e5a8ff';
+      c.fillText('🌀 ESCAPE PORTAL', portalX, GROUND - 312);
+    }
+    c.restore();
+  }
+
+  function drawRaiders() {
+    for (const r of raiders) {
+      c.save();
+      if (r.kind === 'sleigh') {
+        const im = Assets.img.krampus_sleigh;
+        c.translate(r.x, r.y);
+        c.rotate(r.foiled ? r.t * 7 : Math.sin(r.t * 3) * 0.06);
+        if (r.vx < 0) c.scale(-1, 1); // face leftward when flying right-to-left
+        if (im) {
+          const h = 150, w = h * im.width / im.height;
+          c.drawImage(im, -w / 2, -h / 2, w, h);
+        } else {
+          Art.draw(c, 'krampus', 0, 0, 56, { t: time, pose: 'laugh' });
+        }
+        c.restore();
+        if (!r.foiled) {
+          c.save(); c.font = '22px "Lilita One"'; c.textAlign = 'center';
+          c.strokeStyle = '#1a0628'; c.lineWidth = 5;
+          c.strokeText('🎯 SHOOT SLEIGH!', r.x, r.y - 86);
+          c.fillStyle = '#ffd84a'; c.fillText('🎯 SHOOT SLEIGH!', r.x, r.y - 86);
+          c.restore();
+        }
+      } else {
+        // Rope & hook while snatching a present
+        if (r.phase === 'work' && r.role === 'snatch' && r.target && !r.target.dead) {
+          const tp = r.target.body.position;
+          c.strokeStyle = '#d8b07a'; c.lineWidth = 3.5;
+          c.beginPath(); c.moveTo(r.x, r.y + 52); c.lineTo(tp.x, tp.y - 16); c.stroke();
+          // Countdown progress ring around the gift
+          const k = clamp(r.workT / r.workDur, 0, 1);
+          c.lineWidth = 6; c.strokeStyle = 'rgba(0,0,0,0.45)';
+          c.beginPath(); c.arc(tp.x, tp.y, 38, 0, TAU); c.stroke();
+          c.strokeStyle = k > 0.65 ? '#ff4a6a' : '#ffd84a';
+          c.beginPath(); c.arc(tp.x, tp.y, 38, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke();
+        } else if (r.phase === 'work' && r.role === 'sabotage') {
+          const k = clamp(r.workT / r.workDur, 0, 1);
+          c.lineWidth = 5; c.strokeStyle = '#ff6a6a';
+          c.beginPath(); c.arc(r.x, r.y + 10, 64, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke();
+        }
+        // Carried stolen present under basket
+        if (r.stolenColor) {
+          const gim = Assets.img[r.stolenColor];
+          if (gim) c.drawImage(gim, r.x - 24, r.y + 62, 48, 48);
+        }
+        const im = Assets.img.imp_balloon;
+        c.translate(r.x, r.y);
+        c.rotate(Math.sin(r.t * 2.6) * 0.07);
+        if (im) {
+          const h = 168, w = h * im.width / im.height;
+          c.drawImage(im, -w / 2, -h / 2, w, h);
+        } else {
+          Art.draw(c, 'imp', 0, 20, 32, { t: time, pose: 'laugh' });
+        }
+        c.restore();
+      }
+    }
+  }
+
+  function drawGetaway() {
+    if (!getaway || !getaway.ent || getaway.ent.dead) return;
+    const tp = getaway.ent.body.position, bx = getaway.x, by = getaway.y;
+    const k = clamp(getaway.t / getaway.dur, 0, 1);
+    c.save();
+    // Extraction cable
+    c.strokeStyle = '#e8c488'; c.lineWidth = 3.5; c.setLineDash([8, 6]);
+    c.beginPath(); c.moveTo(bx, by + 58); c.lineTo(tp.x, tp.y - getaway.ent.r); c.stroke();
+    c.setLineDash([]);
+    // Balloon sprite
+    const im = Assets.img.imp_balloon;
+    c.save(); c.translate(bx, by); c.rotate(Math.sin(time * 3) * 0.07);
+    if (im) { const h = 160, w = h * im.width / im.height; c.drawImage(im, -w / 2, -h / 2, w, h); }
+    c.restore();
+    // Urgent radial timer around last enemy
+    const rad = getaway.ent.r + 18;
+    c.lineWidth = 7; c.strokeStyle = 'rgba(10,16,36,0.6)';
+    c.beginPath(); c.arc(tp.x, tp.y, rad, 0, TAU); c.stroke();
+    c.strokeStyle = k > 0.65 ? '#ff4a6a' : '#ffc93c';
+    c.beginPath(); c.arc(tp.x, tp.y, rad, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke();
+    c.font = '22px "Lilita One", Impact'; c.textAlign = 'center';
+    c.strokeStyle = '#120824'; c.lineWidth = 5;
+    const rem = Math.max(1, Math.ceil(getaway.dur - getaway.t));
+    const lbl = `🎈 GETAWAY ${rem}s`;
+    c.strokeText(lbl, bx, by - 90);
+    c.fillStyle = k > 0.65 ? '#ff7a8a' : '#ffe066';
+    c.fillText(lbl, bx, by - 90);
+    c.restore();
+  }
+
   function drawCrowd() {
-    // cheering penguin & elf spectators behind the slingshots, they jump on big hits
+    // Expressive penguin & elf spectators behind the slingshots: lean back during pull, track flyers, wave pennants & gasp on misses!
     const xs = [-60, -10, 40, 470, 520, 575];
+    const p0 = players[0], pullK = p0 && p0.pull ? Vector.magnitude(p0.pull) / MAXPULL : 0;
+    const flyer = ents.find(e => e.type === 'hero' && !e.done && !e.firstHit);
     xs.forEach((x, i) => {
-      const jump = cheerCrowd > 0 ? Math.abs(Math.sin(time * 12 + i)) * 40 * Math.min(1, cheerCrowd) : Math.abs(Math.sin(time * 2 + i)) * 3;
-      Art.draw(c, i % 2 ? 'elf' : 'penguin', x, GROUND - 22 - jump, 20, { t: time, pose: cheerCrowd > 0 ? 'cheer' : undefined, blink: (Math.sin(time * 0.7 + i * 3) > 0.98) ? 1 : 0, look: { x: 1, y: -0.3 }, squash: { x: 1 + (jump > 10 ? -0.08 : 0.05), y: 1 + (jump > 10 ? 0.1 : -0.05) } });
+      const jump = cheerCrowd > 0 ? Math.abs(Math.sin(time * 12 + i)) * 42 * Math.min(1, cheerCrowd) : Math.abs(Math.sin(time * 2.2 + i)) * 3.5;
+      let lx = 1, ly = -0.25;
+      if (flyer) {
+        const dx = flyer.body.position.x - x, dy = flyer.body.position.y - (GROUND - 22), m = Math.hypot(dx, dy) || 1;
+        lx = dx / m; ly = dy / m;
+      }
+      const lean = pullK > 0.05 ? -pullK * 0.22 : 0;
+      const pose = cheerCrowd > 0 ? 'cheer' : gaspCrowd > 0 ? 'dizzy' : undefined;
+      const sy = GROUND - 22 - jump;
+      Art.draw(c, i % 2 ? 'elf' : 'penguin', x, sy, 20, {
+        t: time, pose, rot: lean, blink: (Math.sin(time * 0.7 + i * 3) > 0.98) ? 1 : 0,
+        look: { x: lx, y: ly }, squash: { x: 1 + (jump > 10 ? -0.08 : 0.05), y: 1 + (jump > 10 ? 0.1 : -0.05) },
+      });
+      if (cheerCrowd > 0 && i % 2 === 0) {
+        // Festive mini pennant waved in the air
+        c.save(); c.translate(x + 14, sy - 16); c.rotate(Math.sin(time * 16 + i) * 0.35);
+        c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 8); c.lineTo(0, -14); c.stroke();
+        c.fillStyle = i === 0 || i === 4 ? '#ff4a5a' : '#ffc93c';
+        c.beginPath(); c.moveTo(0, -14); c.lineTo(15, -9); c.lineTo(0, -4); c.closePath(); c.fill();
+        c.restore();
+      }
     });
   }
   function drawSlingBack(p) {
@@ -975,11 +1529,11 @@ const Game = (() => {
     }
   }
   function drawGhostAim(p, a) {
-    const v = Vector.mult(p.prevPull, -VMAX / MAXPULL);
+    const v = Vector.mult(p.prevPull, -VMAX / MAXPULL), wNow = effWind();
     let x = a.x, y = a.y, vx = v.x, vy = v.y;
     c.save();
     for (let i = 0; i < 66; i++) {
-      vy += GSTEP; vx += wind * 0.75; x += vx; y += vy;
+      vy += GSTEP; vx += wNow * 0.75; x += vx; y += vy;
       if (y > GROUND) break;
       if (i % 3 === 0) {
         const k = i / 66;
@@ -991,11 +1545,11 @@ const Game = (() => {
     c.restore();
   }
   function drawAim(p, a) {
-    const v = Vector.mult(p.pull, -VMAX / MAXPULL);
+    const v = Vector.mult(p.pull, -VMAX / MAXPULL), wNow = effWind();
     let x = a.x, y = a.y, vx = v.x, vy = v.y;
     const n = settings.aim ? 80 : 28, pts = [];
     for (let i = 0; i < n * 3; i++) {
-      vy += GSTEP; vx += wind * 0.75; x += vx; y += vy;
+      vy += GSTEP; vx += wNow * 0.75; x += vx; y += vy;
       if (y > GROUND) break;
       if (i % 3 === 0) pts.push([x, y, i / (n * 3)]);
     }
@@ -1036,6 +1590,18 @@ const Game = (() => {
     const b = e.body, p = b.position;
     const bob = Math.sin(e.bob) * 0.04, sh = e.hitShake * 6;
     if (e.def.boss) {
+      // Stolen Christmas Gift Sack slung on boss's back as they march for the portal!
+      c.save();
+      const walkBob = (e.staggerT > 0 || e.marchPause > 0) ? 0 : Math.sin(time * 7.5) * 6;
+      c.translate(p.x - e.r * 0.56, p.y - e.r * 0.08 + walkBob);
+      c.rotate(-0.24 + Math.sin(time * 4) * 0.05);
+      const sg = c.createRadialGradient(-8, -8, 6, 0, 0, e.r * 0.58);
+      sg.addColorStop(0, '#d83246'); sg.addColorStop(1, '#6e0d1c');
+      c.fillStyle = sg; c.strokeStyle = '#ffd36a'; c.lineWidth = 3.5;
+      c.beginPath(); c.ellipse(0, 0, e.r * 0.48, e.r * 0.56, 0, 0, TAU); c.fill(); c.stroke();
+      c.fillStyle = '#2fae4e'; c.fillRect(-14, -e.r * 0.62, 24, 18);
+      c.fillStyle = '#ffd36a'; c.fillRect(-4, -e.r * 0.62, 5, 18);
+      c.restore();
       // Boss enrage aura (<50% HP) and minion-summon telegraph ring
       if (e.hp < e.maxHp * 0.55) {
         c.save(); c.globalCompositeOperation = 'lighter';
@@ -1061,6 +1627,16 @@ const Game = (() => {
       t: time, pose: vpose, blink: e.blink, look, mood: 'angry', talk: laugh, flash: e.flash * 0.5, rot: e.def.boss ? 0 : b.angle,
       squash: { x: 1 + bob + laugh * 0.08, y: 1 - bob - laugh * 0.05 }, flip: look.x > 0 && Assets.img[e.def.art] ? true : false,
     });
+    if (e.def.boss && e.staggerT > 0) {
+      c.save();
+      for (let i = 0; i < 4; i++) {
+        const a = time * 5.5 + i * TAU / 4;
+        const sx = p.x + Math.cos(a) * e.r * 0.68, sy = p.y - e.r * 1.05 + Math.sin(a) * 12;
+        c.fillStyle = '#ffe066'; c.font = '24px "Lilita One"'; c.textAlign = 'center';
+        c.fillText('★', sx, sy);
+      }
+      c.restore();
+    }
     if (e.frozen > 0) { c.save(); c.globalAlpha = 0.45; c.fillStyle = '#bfe9ff'; c.beginPath(); c.arc(p.x, p.y, e.r * 1.1, 0, TAU); c.fill(); c.restore(); }
     // health ring for damaged enemies
     if (e.hp < e.maxHp && !e.def.boss) { c.save(); c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(p.x, p.y, e.r + 8, 0, TAU); c.stroke(); c.strokeStyle = e.hp / e.maxHp > 0.5 ? '#7dff9a' : '#ff6a6a'; c.beginPath(); c.arc(p.x, p.y, e.r + 8, -Math.PI / 2, -Math.PI / 2 + TAU * e.hp / e.maxHp); c.stroke(); c.restore(); }
@@ -1220,19 +1796,22 @@ const Game = (() => {
     c.restore();
   }
   function drawWind() {
-    if (!wind) return;
-    const dir = Math.sign(wind), k = Math.min(1, Math.abs(wind) / 0.08);
+    const wNow = effWind();
+    if (!wNow) return;
+    const dir = Math.sign(wNow), k = Math.min(1, Math.abs(wNow) / 0.08);
     while (windStreaks.length < 26 + k * 30) windStreaks.push({ x: Math.random() * W, y: Math.random() * H * 0.8, l: 40 + Math.random() * 90, s: 0.6 + Math.random() * 0.8 });
-    c.save(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.lineCap = 'round';
+    c.save(); c.strokeStyle = raidWindT > 0 ? 'rgba(220,175,255,.45)' : 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.lineCap = 'round';
     for (const st of windStreaks) {
       st.x += dir * (380 + 900 * k) * st.s / 60; if (st.x > W + 100) st.x = -100; if (st.x < -100) st.x = W + 100;
       c.globalAlpha = 0.18 + 0.25 * k; c.beginPath(); c.moveTo(st.x, st.y); c.lineTo(st.x - dir * st.l, st.y + Math.sin(simT * 2 + st.y) * 4); c.stroke();
     }
     // gauge
     c.globalAlpha = 1; const gx = W / 2, gy = 78;
-    c.fillStyle = 'rgba(10,20,50,.55)'; c.beginPath(); c.roundRect(gx - 92, gy - 20, 184, 40, 20); c.fill();
-    c.fillStyle = '#fff'; c.font = "22px 'Lilita One'"; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText((dir > 0 ? 'WIND  ' : '') + '➜'.repeat(1 + Math.round(k * 2)).split('').map(ch => dir > 0 ? ch : '⬅').join('') + (dir < 0 ? '  WIND' : ''), gx, gy + 1);
+    c.fillStyle = raidWindT > 0 ? 'rgba(58,16,84,.72)' : 'rgba(10,20,50,.55)';
+    c.beginPath(); c.roundRect(gx - 108, gy - 20, 216, 40, 20); c.fill();
+    c.fillStyle = raidWindT > 0 ? '#f0b8ff' : '#fff'; c.font = "21px 'Lilita One'"; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const tag = raidWindT > 0 ? 'RAID GUST' : 'WIND';
+    c.fillText((dir > 0 ? tag + '  ' : '') + '➜'.repeat(1 + Math.round(k * 2)).split('').map(ch => dir > 0 ? ch : '⬅').join('') + (dir < 0 ? '  ' + tag : ''), gx, gy + 1);
     c.restore();
   }
   function drawPlat(e) {
@@ -1319,16 +1898,18 @@ const Game = (() => {
   }
 
   function restart() { load(levelIdx, mode); }
-  function stop() { state = 'idle'; level = null; ents = []; UI.hud(false); }
+  function stop() { state = 'idle'; level = null; ents = []; raiders = []; getaway = null; fastFwd = false; if (Post.setUrgency) Post.setUrgency(0); UI.hud(false); }
   function pause(v) { if (v) { if (state === 'play') state = 'paused'; } else if (state === 'paused') state = 'play'; }
 
   return {
     init, load, update, render, restart, stop, pause, resize, settings, GROUND, HEROES, ENEMIES, MATS, toScreen, toWorld,
+    toggleFastFwd, triggerActiveAbility,
+    get fastFwd() { return fastFwd; },
     get cam() { return cam; }, get canvas() { return cv; }, get size() { return { W, H }; },
     set onEnd(f) { onEnd = f; },
     get state() { return state; }, set state(s) { state = s; },
     get score() { return score; }, get mode() { return mode; }, get goal() { return goal && { text: goalText(goal) }; }, get levelIdx() { return levelIdx; }, get level() { return level; },
     get players() { return players; }, get dpr() { return dpr; }, get vsScores() { return vsScores; }, get turn() { return turn; },
-    debug: { get ents() { return ents; }, kill, enemiesLeft, ability, launch, get engine() { return engine; } },
+    debug: { get ents() { return ents; }, get raiders() { return raiders; }, get getaway() { return getaway; }, get bossEnt() { return bossEnt; }, get portalX() { return portalX; }, spawnRaider, foilRaider, kill, enemiesLeft, ability, launch, get engine() { return engine; } },
   };
 })();

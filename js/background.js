@@ -14,6 +14,27 @@ const BG = (() => {
   let stars = [], snow = [], events = [], trees = [], walkers = [], fw = [], motes = [], tufts = [];
   let nextSleigh = 6, nextShoot = 3, nextFw = 2, nextWalker = 1;
   let lastCam = { x: 1500, y: 600, zoom: 0.5, levelW: 3000 };
+  const bulbCache = {};
+
+  function getBulbSprite(col) {
+    if (bulbCache[col]) return bulbCache[col];
+    const cv = document.createElement('canvas'); cv.width = cv.height = 56;
+    const cx = cv.getContext('2d');
+    const g = cx.createRadialGradient(28, 28, 0, 28, 28, 28);
+    g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g; cx.fillRect(0, 0, 56, 56);
+    return (bulbCache[col] = cv);
+  }
+  function celebrate(power = 1) {
+    if (typeof Scenery !== 'undefined' && Scenery.comboSurge) Scenery.comboSurge(power * 4);
+    const cfg = WORLDS[W];
+    if (cfg && cfg.outdoors) {
+      const n = Math.min(4, Math.ceil(power * 2));
+      for (let i = 0; i < n; i++) {
+        fw.push({ x: rnd(0.14, 0.86), y: 0.95, ty: rnd(0.12, 0.34), t: 0, c: ['#ff5a6a', '#ffd84a', '#6af0ff', '#9aff6a', '#ff8af0'][(Math.random() * 5) | 0], burst: false, parts: [] });
+      }
+    }
+  }
 
   function setWorld(name, levelW) {
     Scenery.setWorld(name);
@@ -137,7 +158,7 @@ const BG = (() => {
         c.beginPath(); c.arc(x, y, s.s * 0.8, 0, TAU); c.fill();
       }
       c.globalAlpha = 1;
-      if (cfg.aurora) drawAurora(c, Wd, v.hY + H * 0.1, 0.3);
+      if (cfg.aurora) drawAurora(c, Wd, v.hY + H * 0.1, 0.3 + (Scenery.comboGlow || 0) * 0.16);
       for (const e of events) if (e.type === 'shoot') {
         const k = e.t / e.dur, x = (e.x + k * 0.25) * Wd, y = (e.y + k * 0.25 * e.a) * v.hY;
         const g = c.createLinearGradient(x, y, x - 160, y - 160 * e.a); g.addColorStop(0, 'rgba(255,255,255,' + (1 - k) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -398,7 +419,9 @@ const BG = (() => {
         const u = j / 8, x = i * seg + u * seg, y = 2 * u * (1 - u) * sag * 2;
         const on = 0.38 + 0.62 * Math.abs(Math.sin(t * 2.2 + (i * 8 + j) * 0.9));
         const col = ['#ff4a5a', '#ffd84a', '#5ad8ff', '#7aff7a'][(i * 8 + j) % 4];
-        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = on * 0.52; const g = c.createRadialGradient(x, y + 10, 0, x, y + 10, 28); g.addColorStop(0, col); g.addColorStop(1, 'transparent'); c.fillStyle = g; c.fillRect(x - 28, y - 18, 56, 56); c.restore();
+        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = on * 0.52;
+        c.drawImage(getBulbSprite(col), x - 28, y - 18);
+        c.restore();
         c.fillStyle = '#243c24'; c.fillRect(x - 2.5, y + 1, 5, 4);
         c.fillStyle = col; c.globalAlpha = 0.55 + on * 0.45; c.beginPath(); c.ellipse(x, y + 10, 5, 8, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
       }
@@ -409,5 +432,5 @@ const BG = (() => {
   }
   function clampShift(v, lim) { return Math.max(-lim, Math.min(lim, v)); }
 
-  return { WORLDS, setWorld, update, drawFar, drawWorldBack, drawGround, drawWorldFront, drawOverlay, get world() { return W; }, get time() { return t; } };
+  return { WORLDS, setWorld, update, celebrate, drawFar, drawWorldBack, drawGround, drawWorldFront, drawOverlay, get world() { return W; }, get time() { return t; } };
 })();

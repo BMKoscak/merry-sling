@@ -53,6 +53,7 @@ const Phys = (() => {
 
   const Body = {
     setVelocity(b, v) { if (b.rb && !b.isStatic) b.rb.setLinvel({ x: v.x * STEP, y: v.y * STEP }, true); },
+    setPosition(b, p) { b._x = p.x; b._y = p.y; if (b.rb) b.rb.setTranslation({ x: p.x, y: p.y }, true); },
     setDensity(b, d) { b.opts.density = d; if (b.col) b.col.setDensity(d); },
     setInertia(b, v) { if (v === Infinity) { b._lockRot = true; if (b.rb) b.rb.lockRotations(true, true); } },
     setAngularVelocity(b, w) { if (b.rb) b.rb.setAngvel(w * STEP, true); },
