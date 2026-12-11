@@ -149,7 +149,7 @@ const Game = (() => {
     document.getElementById('boss-bar')?.classList.remove('show', 'danger');
     document.getElementById('btn-ff')?.classList.remove('on');
     if (typeof Post !== 'undefined' && Post.setUrgency) Post.setUrgency(0);
-    FX.clear(); pendingRemove = []; timers = []; debris = []; ghosts = [];
+    FX.clear(); pendingRemove = []; timers = []; debris = []; rubble = []; ghosts = [];
     document.getElementById('skip').classList.remove('show');
     const ground = Bodies.rectangle(level.width / 2, GROUND + 250, level.width + 8000, 500, { isStatic: true, friction: 0.9, label: 'ground' });
     ground.plugin = { ent: { type: 'ground', hp: Infinity } }; Composite.add(engine.world, ground);
@@ -172,7 +172,7 @@ const Game = (() => {
     turn = 0; lastShooter = 0; vsScores = [0, 0];
     simT = 0; wind = level.wind || 0; windStreaks = []; shotsUsed = 0; maxCombo = 0; goalShown = false;
     giftsTotal = ents.filter(e => e.mat === 'gift').length; goal = mode === 'versus' ? null : goalFor(idx, level, giftsTotal);
-    decals = []; cineK = 0;
+    decals = []; cineK = 0; rockets = [];
     score = 0; combo = { n: 0, t: 0 }; comboShow = { n: 0, t: 0, bump: 0 }; time = 0; levelTime = 0; acc = 0; hitStop = 0; slowmo = 0; endTimer = 0; outcome = null; cheerCrowd = 0; gaspCrowd = 0; shotKills = 0;
     raidCount = 0; raidTimer = level.boss ? 8.0 : rnd(6.5, 9.5);
     lastTrail[0] = []; lastTrail[1] = [];
@@ -291,6 +291,7 @@ const Game = (() => {
             // heavy hit: radial punch blur, a brief lens kick and a puff of dust at the contact point
             const sp = toScreen(pt.x, pt.y); Post.zoomBlur(sp.x, sp.y, Math.min(0.7, (rv - 12) / 14)); Post.kick(Math.min(0.3, rv / 60));
             FX.burst(pt.x, pt.y, 'smoke', 4, { color: indoorHit ? '#e8c9a0' : '#eef4ff', max: 2.5, g: -0.02, lmin: 0.7, lmax: 1.3, smin: 12, smax: 22 });
+            if (pt.y > GROUND - 30) { addDecal(pt.x, GROUND, Math.min(70, 20 + rv * 2.2), 'dent'); FX.burst(pt.x, GROUND - 4, indoorHit ? 'crumb' : 'snow', 10, { max: rv * 0.5, up: rv * 0.35, colors: indoorHit ? ['#ffd99a', '#d99b52'] : undefined, color: '#fff' }); }
           }
           if (hero.k === 'santa' && hero.slam && !hero.slammed) { hero.slammed = true; shockwave(hero.body.position.x, hero.body.position.y, 220, 230); }
           if (hero.k === 'ornament' && !hero.exploded && rv > 7) { hero.exploded = true; later(0.04, () => detonate(hero, 230, 260)); }
@@ -437,9 +438,59 @@ const Game = (() => {
       debris.push({ b, w: s, life: rnd(2.2, 3.4), t: 0, col: cols[i % cols.length], mat: T.mat });
     }
   }
+  let rubble = [];
   function updateDebris(dt) {
-    for (const d of debris) { d.t += dt; if (d.t > d.life && d.b) { Composite.remove(engine.world, d.b); d.b = null; } }
+    for (const d of debris) {
+      d.t += dt; if (!d.b) continue;
+      // a chunk resting on the floor when its time is up becomes static rubble (no physics cost) instead of vanishing
+      if (d.t > d.life - 0.6 && !d.rest) {
+        const b = d.b, sp = Math.hypot(b.velocity.x, b.velocity.y);
+        if (sp < 1.2 && b.position.y > GROUND - 40) {
+          rubble.push({ x: b.position.x, y: b.position.y, a: b.angle, w: b.shape.w, h: b.shape.h, col: d.col, mat: d.mat, t: 0 });
+          if (rubble.length > 160) rubble.shift();
+          Composite.remove(engine.world, b); d.b = null; continue;
+        }
+        d.rest = true;
+      }
+      if (d.t > d.life) { Composite.remove(engine.world, d.b); d.b = null; }
+    }
     debris = debris.filter(d => d.b);
+  }
+  function drawRubble() {
+    for (const r of rubble) {
+      r.t += 1 / 60;
+      const k = r.t > 40 ? Math.max(0, 1 - (r.t - 40) / 4) : 1; if (k <= 0) continue;
+      c.save(); c.translate(r.x, r.y); c.rotate(r.a); c.globalAlpha = k;
+      const hw = r.w / 2, hh = r.h / 2;
+      c.fillStyle = r.col; c.beginPath();
+      if (r.mat === 'ice') { c.moveTo(-hw, hh); c.lineTo(-r.w * 0.15, -hh); c.lineTo(hw, -r.h * 0.1); c.lineTo(r.w * 0.35, hh); }
+      else c.rect(-hw, -hh, r.w, r.h);
+      c.closePath(); c.fill();
+      c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(-hw, hh * 0.3, r.w, hh * 0.7);
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-hw, -hh, r.w, Math.min(3, r.h * 0.25));
+      c.restore();
+    }
+    if (rubble.length && rubble[0].t > 44) rubble = rubble.filter(r => r.t <= 44);
+  }
+  // mirror-like floors (the frozen lake) reflect whatever stands near the ground
+  const REFLECT = { forest: 0.34 };
+  function drawReflections() {
+    const ra = REFLECT[BG.world]; if (!ra) return;
+    const R = 110;
+    c.save();
+    c.beginPath(); c.rect(cam.x - 1e4, GROUND + 1, 2e4, R); c.clip();
+    c.translate(0, 2 * GROUND + 2); c.scale(1, -1);
+    c.globalAlpha = ra;
+    for (const e of ents) if (e.type === 'block' && !e.removed && e.body.bounds.max.y > GROUND - R) drawBlock(e);
+    for (const e of ents) if (e.type === 'enemy' && !e.dead && !e.removed && e.body.bounds.max.y > GROUND - R) Art.draw(c, e.def.art, e.body.position.x, e.body.position.y, e.r, { t: time });
+    for (const e of ents) if (e.type === 'hero' && !e.removed && e.body.bounds.max.y > GROUND - R) Art.draw(c, e.k, e.body.position.x, e.body.position.y, e.r, { t: time });
+    c.restore();
+    // the reflection dissolves with depth into the frosted ice
+    c.save();
+    const g = c.createLinearGradient(0, GROUND, 0, GROUND + R);
+    g.addColorStop(0, 'rgba(214,236,250,0.05)'); g.addColorStop(0.6, 'rgba(214,236,250,0.55)'); g.addColorStop(1, 'rgba(214,236,250,0.85)');
+    c.globalAlpha = 0.9; c.fillStyle = g; c.fillRect(cam.x - 1e4, GROUND + 1, 2e4, R);
+    c.restore();
   }
   function drawDebris() {
     for (const d of debris) {
@@ -475,6 +526,37 @@ const Game = (() => {
     if (mode === 'versus') vsScores[lastShooter] += pts; else score += pts;
     if (p) FX.popup(p.x, p.y - 30, pts.toLocaleString(), { color: color || '#fff', size: pts >= 5000 ? 44 : 30 });
     UI.updateHud(true);
+  }
+  // ---- victory celebration: fireworks over the fort outdoors, confetti cannons from the rafters indoors ----
+  const FW_COLS = [['#ff3b3b', '#ff8a5a'], ['#ffc21a', '#ff8a1a'], ['#2ee0ff', '#4a8cff'], ['#6dff4a', '#1fd38a'], ['#ff4ae0', '#a24aff']];
+  let rockets = [];
+  function celebrate() {
+    if (mode === 'versus') return;
+    const n = level.boss ? 9 : 5, indoor = !!BG.WORLDS[BG.world]?.indoors;
+    for (let i = 0; i < n; i++) rockets.push({ wait: 0.05 + i * (level.boss ? 0.2 : 0.24) + Math.random() * 0.1, fire: () => {
+      const vw = W / cam.zoom, vh = H / cam.zoom, x = cam.x + (Math.random() - 0.5) * vw * 0.75;
+      const cols = FW_COLS[(Math.random() * FW_COLS.length) | 0];
+      if (indoor) { FX.burst(x, cam.y - vh * 0.48, 'confetti', 36, { colors: FX.PALETTE.confetti, angle: Math.PI / 2, spread: 0.9, min: 3, max: 9, lmax: 2.6, g: 0.12 }); return; }
+      const ty = cam.y - vh * (0.18 + Math.random() * 0.22), dist = Math.max(200, GROUND - ty);
+      rockets.push({ x, y: GROUND, vx: (Math.random() - 0.5) * 1.5, vy: -Math.sqrt(2 * 0.3 * dist), cols, hk: 0.22 + Math.random() * 0.2 });
+    } });
+  }
+  function updateRockets() {
+    for (const r of rockets.slice()) {
+      if (r.fire) { r.wait -= 1 / 60; if (r.wait <= 0) { r.done = true; r.fire(); } continue; }
+      r.x += r.vx; r.y += r.vy; r.vy += 0.3;
+      FX.burst(r.x, r.y, 'spark', 1, { colors: ['#ffe9b0', '#fff'], max: 1.2, lmin: 0.25, lmax: 0.45, g: 0.04, smin: 3, smax: 5 });
+      // burst in the upper part of whatever the camera shows right now (it keeps moving during the finale)
+      if (r.vy > -0.6 || r.y < cam.y - H / 2 / cam.zoom * (1 - r.hk * 2) + 40) {
+        r.done = true;
+        FX.burst(r.x, r.y, 'spark', 56, { colors: r.cols, min: 6, max: 13, g: 0.07, drag: 0.955, lmin: 1.0, lmax: 1.8, smin: 4, smax: 7 });
+        FX.burst(r.x, r.y, 'star', 10, { colors: r.cols, min: 2, max: 6, g: 0.05, lmin: 1.2, lmax: 2, smin: 5, smax: 9 });
+        FX.burst(r.x, r.y, 'glow', 1, { color: r.cols[0], max: 0.2, g: 0, smin: 26, smax: 34, lmin: 0.25, lmax: 0.35 });
+        const m = r.cols[0].match(/#(..)(..)(..)/); FX.light(r.x, r.y, 140, `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},A)`, 0.7);
+        FX.ring(r.x, r.y, 120, r.cols[0], 2.5, 0.45);
+      }
+    }
+    rockets = rockets.filter(r => !r.done);
   }
   function addDecal(x, y, r, kind) {
     const h = Math.max(0, GROUND - y), reach = r * 2.4;
@@ -1052,7 +1134,7 @@ const Game = (() => {
 
   function checkEnd(dt) {
     if (outcome) { endTimer -= dt; if (endTimer <= 0) finish(); return; }
-    if (enemiesLeft() === 0) { outcome = 'win'; endTimer = level.boss ? 3.2 : 1.8; Scenery.cheer(); later(level.boss ? 2.4 : 0.5, () => Snd.voice('win', { prio: 3, minGap: 0 })); return; }
+    if (enemiesLeft() === 0) { celebrate(); outcome = 'win'; endTimer = level.boss ? 3.2 : 1.8; Scenery.cheer(); later(level.boss ? 2.4 : 0.5, () => Snd.voice('win', { prio: 3, minGap: 0 })); return; }
     const out = players.every(p => !p.queue.length && !p.loaded);
     if (out && heroesInPlay().length === 0) {
       // wait for the world to settle so late collapses still count
@@ -1244,7 +1326,10 @@ const Game = (() => {
     c.translate(W / 2 + sh.x + hx, H / 2 + sh.y + hy); if (sh.r) c.rotate(sh.r); c.scale(cam.zoom, cam.zoom); c.translate(-cam.x, -cam.y);
     BG.drawWorldBack(c, cam, level.width);
     BG.drawGround(c, cam, level.width);
+    updateRockets();
+    drawReflections();
     drawDecals();
+    drawRubble();
     drawGroundShadows();
     drawEscapePortal();
     drawCrowd();
@@ -1340,11 +1425,13 @@ const Game = (() => {
       if (a <= 0) continue;
       c.save(); c.translate(d.x, GROUND + 3); c.scale(1, 0.2);
       const g = c.createRadialGradient(0, 0, 0, 0, 0, d.r);
-      if (indoor) { g.addColorStop(0, `rgba(18,8,2,${0.72 * a})`); g.addColorStop(0.55, `rgba(40,16,4,${0.45 * a})`); g.addColorStop(1, 'rgba(40,16,4,0)'); }
+      if (d.kind === 'dent' && indoor) { g.addColorStop(0, `rgba(40,18,6,${0.3 * a})`); g.addColorStop(1, 'rgba(40,18,6,0)'); }
+      else if (d.kind === 'dent') { g.addColorStop(0, `rgba(60,80,120,${0.32 * a})`); g.addColorStop(0.6, `rgba(90,110,150,${0.16 * a})`); g.addColorStop(0.85, `rgba(255,255,255,${0.35 * a})`); g.addColorStop(1, 'rgba(255,255,255,0)'); }
+      else if (indoor) { g.addColorStop(0, `rgba(18,8,2,${0.72 * a})`); g.addColorStop(0.55, `rgba(40,16,4,${0.45 * a})`); g.addColorStop(1, 'rgba(40,16,4,0)'); }
       else { g.addColorStop(0, `rgba(30,22,26,${0.62 * a})`); g.addColorStop(0.45, `rgba(70,60,70,${0.35 * a})`); g.addColorStop(0.75, `rgba(190,210,235,${0.18 * a})`); g.addColorStop(1, 'rgba(190,210,235,0)'); }
       c.fillStyle = g; c.beginPath(); c.arc(0, 0, d.r, 0, TAU); c.fill();
       // embers glowing in the scorch for a few seconds
-      if (d.t < 6) {
+      if (d.t < 6 && d.kind !== 'dent') {
         c.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 7; i++) {
           const ex = Math.sin(d.seed + i * 2.3) * d.r * 0.5, ey = Math.cos(d.seed * 1.7 + i * 1.9) * d.r * 0.4;
@@ -1888,6 +1975,16 @@ const Game = (() => {
         bev.addColorStop(1, 'rgba(14,34,74,0.25)');
       }
       c.fillStyle = bev; c.fillRect(-w, -h, w * 2, h * 2);
+      // glossy materials catch a slow specular glint that ripples across the whole fort (phase follows world x)
+      if (e.mat === 'ice' || e.mat === 'candy') {
+        const ph = ((time * 0.22 - p.x * 0.00055) % 1 + 1) % 1, sx = (ph * 3 - 1) * (w + h);
+        if (sx > -w - h && sx < w + h) {
+          const gl = c.createLinearGradient(sx - 30, -h / 2, sx + 30, h / 2);
+          const a0 = e.mat === 'ice' ? 0.55 : 0.32;
+          gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(0.5, `rgba(255,255,255,${a0})`); gl.addColorStop(1, 'rgba(255,255,255,0)');
+          c.globalCompositeOperation = 'lighter'; c.fillStyle = gl; c.fillRect(-w, -h, w * 2, h * 2); c.globalCompositeOperation = 'source-over';
+        }
+      }
       c.restore();
 
       // Crisp material borders & context-aware toppings (snow pillows outdoors, piped royal icing indoors!)
@@ -2098,6 +2195,6 @@ const Game = (() => {
     get state() { return state; }, set state(s) { state = s; },
     get score() { return score; }, get mode() { return mode; }, get goal() { return goal && { text: goalText(goal) }; }, get levelIdx() { return levelIdx; }, get level() { return level; },
     get players() { return players; }, get dpr() { return dpr; }, adaptRes, get resScale() { return resScale; }, get vsScores() { return vsScores; }, get turn() { return turn; },
-    debug: { get ents() { return ents; }, get decals() { return decals; }, get raiders() { return raiders; }, get getaway() { return getaway; }, get bossEnt() { return bossEnt; }, get portalX() { return portalX; }, spawnRaider, foilRaider, kill, enemiesLeft, ability, launch, get engine() { return engine; } },
+    debug: { get ents() { return ents; }, get decals() { return decals; }, get rockets() { return rockets; }, get cam() { return cam; }, get raiders() { return raiders; }, get getaway() { return getaway; }, get bossEnt() { return bossEnt; }, get portalX() { return portalX; }, spawnRaider, foilRaider, kill, enemiesLeft, ability, launch, get engine() { return engine; } },
   };
 })();
