@@ -1168,6 +1168,12 @@ const Game = (() => {
     }
     return { enemyPts, blockPts };
   }
+  // score needed for 2 and 3 stars (1 star is simply clearing the level); used by the HUD meter, pause and results
+  function starTargets() {
+    if (!level || level.custom) return null;
+    const { enemyPts, blockPts } = potential(), n = level.heroes.length;
+    return [Math.round(enemyPts * 1.1 + blockPts * 0.55 + 10000 * Math.floor(n / 3)), Math.round(enemyPts * 1.35 + blockPts * 0.85 + 10000 * Math.ceil(n / 2))];
+  }
   function starsFor(s) {
     const { enemyPts, blockPts } = potential(), n = level.heroes.length;
     // 2★: clear it with a decent chunk of the fort smashed. 3★: big combos and heroes to spare.
@@ -2195,6 +2201,8 @@ const Game = (() => {
     get state() { return state; }, set state(s) { state = s; },
     get score() { return score; }, get mode() { return mode; }, get goal() { return goal && { text: goalText(goal) }; }, get levelIdx() { return levelIdx; }, get level() { return level; },
     get players() { return players; }, get dpr() { return dpr; }, adaptRes, get resScale() { return resScale; }, get vsScores() { return vsScores; }, get turn() { return turn; },
+    starTargets, enemiesLeft,
+    goalPreview(idx) { const L = Levels.list[idx]; return L ? goalText(goalFor(idx, L, L.items.filter(it => it.t === 'gift').length)) : ''; },
     debug: { get ents() { return ents; }, get decals() { return decals; }, get rockets() { return rockets; }, get cam() { return cam; }, get raiders() { return raiders; }, get getaway() { return getaway; }, get bossEnt() { return bossEnt; }, get portalX() { return portalX; }, spawnRaider, foilRaider, kill, enemiesLeft, ability, launch, get engine() { return engine; } },
   };
 })();

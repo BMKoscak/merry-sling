@@ -11,17 +11,28 @@ const UI = (() => {
   let focusIdx = 0;
   let onAction = null;
 
-  function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('show')); $(id).classList.add('show'); stack = [id]; focusIdx = 0; refocus(); }
+  function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('show')); $(id).classList.add('show'); stack = [id]; focusIdx = 0; refocus(); if (id === 'title') updatePlayNext(); }
   function modal(id) { navBlockUntil = performance.now() + 180; $('toast').classList.remove('show'); $(id).classList.add('show'); stack.push(id); focusIdx = 0; refocus(); }
   function closeModal() { const id = stack.pop(); if (id) $(id).classList.remove('show'); focusIdx = 0; refocus(); }
   function hideAll() { document.querySelectorAll('.screen').forEach(s => s.classList.remove('show')); stack = []; }
   const top = () => stack[stack.length - 1];
-  function focusables() { const el = top() && $(top()); return el ? [...el.querySelectorAll('button:not([disabled]), .lvl:not(.locked)')].filter(b => b.offsetParent !== null) : []; }
-  function refocus() { document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus')); if (Input.lastDevice === 'mouse') return; const f = focusables(); if (f.length) f[Math.min(focusIdx, f.length - 1)].classList.add('focus'); }
+  function focusables() { const el = top() && $(top()); return el ? [...el.querySelectorAll('button:not([disabled]), .lvl:not(.locked), input.switch, input[type=range]')].filter(b => b.offsetParent !== null) : []; }
+  function setFocus(f, i) { document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus')); const el = f[Math.min(i, f.length - 1)]; if (!el) return; el.classList.add('focus'); el.dispatchEvent(new Event('navfocus')); if (Input.lastDevice !== 'mouse') el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  function refocus() { document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus')); if (Input.lastDevice === 'mouse') return; const f = focusables(); if (f.length) setFocus(f, focusIdx); }
   let navBlockUntil = 0;
   function nav(dt) {
     if (!top() || Cutscene.active || performance.now() < navBlockUntil) return;
     const n = Input.menuNav(dt), f = focusables(); if (!f.length) return;
+    const curEl = f[Math.min(focusIdx, f.length - 1)];
+    if (n.dx && curEl && curEl.type === 'range' && Input.lastDevice !== 'mouse') {
+      curEl.value = Math.max(+curEl.min, Math.min(+curEl.max, +curEl.value + n.dx * 10)); curEl.dispatchEvent(new Event('input')); Snd.play('click', { vol: 0.3, rate: 1 + curEl.value / 200 }); return;
+    }
+    // settings is a vertical list: step through it in order rather than spatially
+    if ((n.dx || n.dy) && top() === 'settings' && Input.lastDevice !== 'mouse') {
+      const wasShown = !!document.querySelector('#settings .focus');
+      if (wasShown) focusIdx = (Math.min(focusIdx, f.length - 1) + (n.dy || n.dx) + f.length) % f.length;
+      Snd.play('click', { vol: 0.3, rate: 1.3 }); setFocus(f, focusIdx); return;
+    }
     if (n.dx || n.dy) {
       if (Input.lastDevice === 'mouse') { focusIdx = 0; }
       // spatial navigation
@@ -35,7 +46,7 @@ const UI = (() => {
         if (d < bd) { bd = d; best = i; }
       });
       if (best >= 0) { focusIdx = best; Snd.play('click', { vol: 0.3, rate: 1.3 }); }
-      document.querySelectorAll('.focus').forEach(e => e.classList.remove('focus')); f[Math.min(focusIdx, f.length - 1)].classList.add('focus');
+      setFocus(f, focusIdx);
     }
     if (n.ok && Input.lastDevice !== 'mouse') { const b = f[Math.min(focusIdx, f.length - 1)]; b && b.click(); }
     if (n.back || (n.start && top() === 'pause')) back();
@@ -63,6 +74,7 @@ const UI = (() => {
     const box = $('worlds'); box.innerHTML = '';
     let total = 0; save.stars.slice(0, 24).forEach(s => total += s || 0); $('total-stars').textContent = total;
     const SCENE_FOR = ['intro', 'w2', 'w3', 'w4'];
+    const nextIdx = nextLevel();
     Levels.worlds.forEach((w, wi) => {
       const d = document.createElement('div'); d.className = 'world';
       const im = Assets.img['bg_' + w.id];
@@ -85,13 +97,43 @@ const UI = (() => {
         const st = save.stars[idx] || 0;
         if (locked) b.classList.add('locked');
         b.innerHTML = `<span>${L.boss ? '👑' : wi + 1 + '-' + (i + 1)}</span><div class="st">${'<b>★</b>'.repeat(st)}${'★'.repeat(3 - st)}</div>${(save.goals || {})[idx] ? '<span class="gb">🎁</span>' : ''}`;
-        b.title = L.name;
+        b.dataset.idx = idx;
+        if (idx === nextIdx && mode === 'story') { b.classList.add('next'); b.insertAdjacentHTML('beforeend', '<em class="next-tag">NEXT</em>'); }
+        const det = () => lvlDetail(idx, locked, worldLocked);
+        b.addEventListener('mouseenter', det); b.addEventListener('navfocus', det);
         if (!locked) b.onclick = () => { Snd.play('click', { vol: 0.5 }); act('level', { idx }); };
         lv.appendChild(b);
       }
       box.appendChild(d);
     });
     show('map');
+    lvlDetail(nextIdx, false, false);
+    // start keyboard / pad focus on the level you are most likely to play next
+    const f = focusables(), ni = f.findIndex(b => +b.dataset.idx === nextIdx); if (ni >= 0) { focusIdx = ni; refocus(); }
+  }
+  // first unlocked story level without stars, else the furthest unlocked one
+  function nextLevel() {
+    const top = Math.min(23, Math.max(0, (save.unlocked || 1) - 1));
+    for (let i = 0; i <= top; i++) if (!save.stars[i]) return i;
+    return top;
+  }
+  function lvlDetail(idx, locked, worldLocked) {
+    const L = Levels.list[idx], el = $('lvl-detail'); if (!L || !el) return;
+    const code = L.boss ? 'BOSS' : (L.world + 1) + '-' + (idx % 6 + 1), st = save.stars[idx] || 0, best = save.best[idx] || 0;
+    const prev = idx > 0 ? (Levels.list[idx - 1].boss ? `the ${Levels.worlds[Levels.list[idx - 1].world].name} boss` : (Levels.list[idx - 1].world + 1) + '-' + ((idx - 1) % 6 + 1)) : '';
+    const goal = Game.goalPreview(idx), gotGift = (save.goals || {})[idx];
+    el.className = 'lvl-detail show' + (locked ? ' locked' : '');
+    el.innerHTML = locked
+      ? `<span class="ld-code">${code}</span><span class="ld-name">🔒 Locked</span><span class="ld-meta">Clear ${prev} to unlock${worldLocked ? ' this world' : ''}</span>`
+      : `<span class="ld-code">${code}</span><span class="ld-name">${esc(L.name)}</span>`
+        + `<span class="ld-stars">${'<b>★</b>'.repeat(st)}${'<i>★</i>'.repeat(3 - st)}</span>`
+        + `<span class="ld-meta">${best ? 'Best ' + best.toLocaleString() : 'Not played yet'}${goal ? ` · <span class="${gotGift ? 'got' : ''}">🎁 ${goal}${gotGift ? ' ✓' : ''}</span>` : ''}</span>`
+        + `<span class="ld-go">${Input.lastDevice === 'pad' ? 'Ⓐ' : Input.lastDevice === 'keys' ? '⏎' : ''} PLAY</span>`;
+  }
+  function updatePlayNext() {
+    const el = $('play-next'); if (!el) return;
+    const played = save.stars.some(s => s) ; const i = nextLevel(), L = Levels.list[i];
+    el.textContent = played && L ? `Continue · ${L.boss ? 'Boss' : (L.world + 1) + '-' + (i % 6 + 1)} ${L.name}` : '';
   }
 
   // ---------- HUD ----------
@@ -133,6 +175,16 @@ const UI = (() => {
       $('score').innerHTML = `<span style="color:#ff6a7a">${a.toLocaleString()}</span> <small style="font-size:.5em">vs</small> <span style="color:#6ab4ff">${b.toLocaleString()}</span>`;
     } else { $('score-label').textContent = 'SCORE'; if (G.score !== lastScore) { $('score').textContent = G.score.toLocaleString(); lastScore = G.score; if (bump) { const s = $('score'); s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); } } }
     $('best').textContent = (save.best[idx] || 0).toLocaleString();
+    const t = G.mode !== 'versus' && G.starTargets(), sm = $('star-meter');
+    sm.style.display = t ? '' : 'none';
+    if (t) {
+      $('sm-fill').style.width = Math.min(100, G.score / t[1] * 100) + '%';
+      $('sm-p2').style.left = (t[0] / t[1] * 100) + '%';
+      $('sm-p2').classList.toggle('on', G.score >= t[0]); $('sm-p3').classList.toggle('on', G.score >= t[1]);
+    }
+    const nf = G.enemiesLeft(), fe = $('foes');
+    if (+$('foes-n').textContent !== nf) { $('foes-n').textContent = nf; fe.classList.remove('hit'); void fe.offsetWidth; fe.classList.add('hit'); }
+    fe.classList.toggle('last', nf === 1); fe.style.display = G.mode === 'versus' ? 'none' : '';
     const q = (el, p, tag) => {
       if (!p) { el.innerHTML = ''; return; }
       const list = [...(p.loaded ? [p.loaded] : []), ...p.queue];
@@ -225,10 +277,21 @@ const UI = (() => {
     if (Levels.list[idx].advent) $('btn-next').style.display = 'none';
     if (cust) { $('btn-next').style.display = Editor.testing ? 'none' : ''; $('btn-next').textContent = 'REMIX ✏️'; }
     $('res-title').textContent = title; $('res-sub').textContent = sub;
+    const rn = $('res-next'), tg = mode !== 'versus' && !cust && Game.starTargets();
+    rn.className = 'res-next'; rn.textContent = '';
+    if (r.win && tg && mode !== 'versus') {
+      if (r.stars < 3) { const need = tg[r.stars - 1] - r.score; if (need > 0) { rn.textContent = `${need.toLocaleString()} more points for ${'★'.repeat(r.stars + 1)}. Spare heroes and big combos score most.`; rn.classList.add('show'); } }
+      else { rn.textContent = 'Perfect run!'; rn.classList.add('show', 'perfect'); }
+    } else if (!r.win && mode !== 'versus') {
+      const tips = ['Aim for the supports at the bottom of a tower: the whole thing comes down.', 'Tap mid-flight to trigger each hero\'s special.', 'Coal sprites and TNT chain-react; hit them first.', 'Ice shatters easily, candy cane is tough. Pick your hero for the material.'];
+      rn.textContent = '💡 ' + tips[(idx + (r.score | 0)) % tips.length]; rn.classList.add('show', 'tip');
+    }
     // count-up
     const el = $('res-score'), t0 = performance.now(), dur = 1100;
     (function tick() { const k = Math.min(1, (performance.now() - t0) / dur); el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))).toLocaleString(); if (k < 1) requestAnimationFrame(tick); })();
     modal('results');
+    // pad / keyboard focus starts on the most likely choice: NEXT after a win, RETRY after a loss
+    { const f = focusables(), want = $('btn-next').style.display !== 'none' ? $('btn-next') : $('btn-retry'), i = f.indexOf(want); if (i >= 0) { focusIdx = i; refocus(); } }
   }
 
   // ---------- global leaderboard ----------
@@ -270,18 +333,38 @@ const UI = (() => {
     if (typeof Scenery !== 'undefined') Scenery.setLite(!['high', 'auto'].includes(Post.supported ? s.fx : 'off'));
     Game.settings.shake = s.shake; Game.settings.aim = s.aim;
     Snd.setVolumes(s.music / 100, s.sfx / 100); persist();
+    syncSettingsUI();
+  }
+  const FX_NOTE = { high: 'Bloom, dynamic lights, light shafts and distortion.', auto: 'Full effects, trimming resolution to hold 60 FPS.', medium: 'Lighter effects for older GPUs.', off: 'Plain rendering, fastest.' };
+  function syncSettingsUI() {
+    $('out-music').textContent = $('set-music').value + '%'; $('out-sfx').textContent = $('set-sfx').value + '%';
+    for (const id of ['set-music', 'set-sfx']) $(id).style.setProperty('--p', $(id).value + '%');
+    const v = $('set-fx').value;
+    document.querySelectorAll('#seg-fx .seg-b').forEach(b => { b.classList.toggle('on', b.dataset.v === v); b.disabled = !Post.supported && b.dataset.v !== 'off'; });
+    $('fx-note').textContent = Post.supported ? FX_NOTE[v] || '' : 'Your browser has no WebGL, so effects are off.';
   }
   function loadSettings() {
     const s = save.settings;
     $('set-music').value = s.music; $('set-sfx').value = s.sfx; $('set-shake').checked = s.shake; $('set-aim').checked = s.aim; $('set-fx').value = s.fx || 'high'; $('set-voice').checked = s.voice !== false;
     if (!Post.supported) { $('set-fx').value = 'off'; $('set-fx').disabled = true; }
     ['set-music', 'set-sfx', 'set-shake', 'set-aim', 'set-fx', 'set-voice'].forEach(id => $(id).addEventListener('input', applySettings));
+    document.querySelectorAll('#seg-fx .seg-b').forEach(b => b.addEventListener('click', e => { e.preventDefault(); $('set-fx').value = b.dataset.v; Snd.play('click', { vol: 0.5 }); applySettings(); }));
     applySettings();
   }
   function heroesList() {
     $('heroes-list').innerHTML = Object.entries(Game.HEROES).map(([k, h]) => `<div class="hero-chip"><i style="background-image:url(${Art.portrait(k, 72)})"></i><span><b>${h.name}</b><br>${h.desc}</span></div>`).join('');
   }
-  function pause() { if (Game.state !== 'play') return; Game.pause(true); modal('pause'); Snd.duck(0.3, 9999); }
+  function pause() {
+    if (Game.state !== 'play') return; Game.pause(true);
+    const L = Game.level, idx = Game.levelIdx, t = Game.mode !== 'versus' && Game.starTargets(), sc = Game.score;
+    const code = L.custom ? '🛠' : L.advent ? '🎄' : (L.world + 1) + '-' + (idx % 6 + 1);
+    const goal = $('goal') && $('goal').classList.contains('show') ? $('goal').innerHTML : '';
+    $('pause-info').innerHTML = `<div class="pi-name"><b>${code}</b> ${esc(L.name)}</div>`
+      + (t ? `<div class="pi-stars">${[0, t[0], t[1]].map((v, i) => `<span class="${i === 0 || sc >= v ? 'on' : ''}">${'★'.repeat(i + 1)} <small>${i ? v.toLocaleString() : 'clear'}</small></span>`).join('')}</div>` : '')
+      + (goal ? `<div class="pi-goal">${goal}</div>` : '')
+      + `<div class="pi-foes">👹 ${Game.enemiesLeft()} enemies left · score ${sc.toLocaleString()}</div>`;
+    modal('pause'); Snd.duck(0.3, 9999);
+  }
   function padStatus() { const n = Input.connectedCount(); $('pad-status').textContent = n ? `🎮 ${n} controller${n > 1 ? 's' : ''} connected` : '🎮 Plug in controllers for Wii-style couch play'; }
 
   return { introCard,

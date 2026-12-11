@@ -60,7 +60,7 @@
 <div id="title" class="screen">
   <div class="logo"><span class="l1">MERRY</span><span class="l2">SLING!</span></div>
   <div class="menu">
-    <button class="btn green big" data-act="play">PLAY</button>
+    <button class="btn green big" data-act="play">PLAY<span class="play-next" id="play-next"></span></button>
     <button class="btn advent-btn" data-act="advent">🎄 ADVENT CALENDAR <small id="advent-badge"></small></button>
     <div class="menu-row"><button class="btn" data-act="coop">CO-OP <small>2P</small></button><button class="btn" data-act="versus">VERSUS <small>2P</small></button></div>
     <div class="menu-dock">
@@ -164,6 +164,7 @@
     <div class="total-stars">★ <span id="total-stars">0</span>/72</div>
   </div>
   <div class="worlds" id="worlds"></div>
+  <div class="lvl-detail" id="lvl-detail"></div>
 </div>
 
 <!-- HUD -->
@@ -179,8 +180,10 @@
   <div class="hud-center" id="hud-center"></div>
   <div class="goal-chip" id="goal"></div>
   <div class="hud-right">
-    <div class="score-box"><div class="score-label" id="score-label">SCORE</div><div class="score" id="score">0</div></div>
+    <div class="score-box"><div class="score-label" id="score-label">SCORE</div><div class="score" id="score">0</div>
+      <div class="star-meter" id="star-meter"><div class="sm-fill" id="sm-fill"></div><i class="sm-pip" id="sm-p2">★</i><i class="sm-pip" id="sm-p3">★</i></div></div>
     <div class="best">BEST <span id="best">0</span></div>
+    <div class="foes" id="foes" title="Enemies left"><span class="foe-ico">👹</span><b id="foes-n">0</b> left</div>
   </div>
   <button class="hero-hint" id="hero-hint" data-act="hero-ability"></button>
   <div class="queue p1" id="queue-p1"></div>
@@ -199,9 +202,10 @@
 <div id="pause" class="screen modal">
   <div class="panel">
     <h2>PAUSED</h2>
+    <div class="pause-info" id="pause-info"></div>
     <button class="btn green" data-act="resume">RESUME</button>
-    <button class="btn" data-act="restart">RESTART</button>
-    <button class="btn" data-act="settings">SETTINGS</button>
+    <button class="btn blue" data-act="restart">RESTART</button>
+    <button class="btn blue" data-act="settings">SETTINGS</button>
     <button class="btn red" data-act="quit">QUIT TO MAP</button>
   </div>
 </div>
@@ -213,14 +217,15 @@
     <div class="stars" id="res-stars"><i>★</i><i>★</i><i>★</i></div>
     <div class="res-score" id="res-score">0</div>
     <div class="res-sub" id="res-sub"></div>
+    <div class="res-next" id="res-next"></div>
     <div class="res-goal" id="res-goal"></div>
     <div class="res-lb" id="res-lb"></div>
     <div class="row">
-      <button class="btn" data-act="quit" id="btn-quit">MAP</button>
-      <button class="btn" data-act="restart">RETRY</button>
+      <button class="btn blue" data-act="quit" id="btn-quit">MAP</button>
+      <button class="btn blue" data-act="restart" id="btn-retry">↻ RETRY</button>
       <button class="btn green" data-act="next" id="btn-next">NEXT ▶</button>
     </div>
-    <button class="btn small share-btn" data-act="share-score" id="btn-share">📸 SHARE SCORE CARD</button>
+    <button class="btn blue small share-btn" data-act="share-score" id="btn-share">📸 SHARE SCORE CARD</button>
     <button class="btn gold big" data-act="present" id="btn-present" style="display:none">🎁 OPEN YOUR PRESENT</button>
   </div>
 </div>
@@ -229,14 +234,27 @@
 <div id="settings" class="screen modal">
   <div class="panel">
     <h2>SETTINGS</h2>
-    <label class="slider">Music <input type="range" min="0" max="100" id="set-music"></label>
-    <label class="slider">Sound FX <input type="range" min="0" max="100" id="set-sfx"></label>
-    <label class="slider">Effects <select id="set-fx"><option value="high">High (bloom, lights, distortion)</option><option value="auto">Auto (60 FPS adaptive)</option><option value="medium">Medium (faster)</option><option value="off">Off</option></select></label>
-    <label class="check"><input type="checkbox" id="set-shake"> Screen shake</label>
-    <label class="check"><input type="checkbox" id="set-voice"> Character voices</label>
-    <label class="check"><input type="checkbox" id="set-aim"> Full aim guide (easy)</label>
-    <button class="btn" data-act="fullscreen">FULLSCREEN</button>
-    <button class="btn red small" data-act="reset-save">RESET PROGRESS</button>
+    <div class="set-group">
+      <div class="set-head">Audio</div>
+      <label class="set-row"><span>Music</span><span class="set-ctl"><input type="range" min="0" max="100" step="5" id="set-music"><output id="out-music">60%</output></span></label>
+      <label class="set-row"><span>Sound effects</span><span class="set-ctl"><input type="range" min="0" max="100" step="5" id="set-sfx"><output id="out-sfx">85%</output></span></label>
+      <label class="set-row"><span>Character voices</span><span class="set-ctl"><input type="checkbox" class="switch" id="set-voice"></span></label>
+    </div>
+    <div class="set-group">
+      <div class="set-head">Graphics</div>
+      <div class="set-row"><span>Effects quality</span><span class="set-ctl seg" id="seg-fx"><button class="seg-b" data-v="high">High</button><button class="seg-b" data-v="auto">Auto</button><button class="seg-b" data-v="medium">Medium</button><button class="seg-b" data-v="off">Off</button></span></div>
+      <div class="set-note" id="fx-note"></div>
+      <select id="set-fx" hidden><option value="high">High</option><option value="auto">Auto</option><option value="medium">Medium</option><option value="off">Off</option></select>
+      <label class="set-row"><span>Screen shake</span><span class="set-ctl"><input type="checkbox" class="switch" id="set-shake"></span></label>
+    </div>
+    <div class="set-group">
+      <div class="set-head">Gameplay</div>
+      <label class="set-row"><span>Full aim guide <em>easier</em></span><span class="set-ctl"><input type="checkbox" class="switch" id="set-aim"></span></label>
+    </div>
+    <div class="row set-actions">
+      <button class="btn blue small" data-act="fullscreen">⛶ FULLSCREEN</button>
+      <button class="btn danger small" data-act="reset-save">RESET PROGRESS</button>
+    </div>
     <button class="btn green" data-act="close">DONE</button>
   </div>
 </div>
