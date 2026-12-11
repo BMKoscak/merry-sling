@@ -599,3 +599,44 @@ input.switch:checked::after{transform:translateX(22px)}
   #settings .set-actions{flex-wrap:nowrap;gap:8px}
   #settings .set-actions .btn{font-size:15px;padding:6px 12px}
 }
+
+/* ---------- instant replay ---------- */
+.res-replay{display:flex;align-items:center;gap:12px;margin:10px auto 2px;padding:8px 10px 8px 8px;border-radius:16px;background:rgba(8,18,44,.55);border:1px solid rgba(255,255,255,.18);max-width:520px;animation:rrIn .45s cubic-bezier(.2,1.4,.4,1) both}
+.res-replay[hidden]{display:none}
+.res-replay video{width:150px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#000;box-shadow:0 4px 14px rgba(0,0,0,.45);flex:none}
+.rr-info{display:flex;flex-direction:column;align-items:flex-start;flex:1;min-width:0;text-align:left}
+.rr-info b{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:18px;letter-spacing:.5px;color:#fff}
+.rr-info span{font-weight:800;color:var(--gold);font-size:15px}
+@keyframes rrIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+
+.screen.replay{background:#020409;z-index:60;padding:0;display:none}
+.screen.replay.show{display:block}
+.rp-stage{position:absolute;inset:0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.rp-stage video{width:100%;height:100%;object-fit:contain;transform-origin:50% 50%;will-change:transform}
+.screen.replay::before,.screen.replay::after{content:'';position:absolute;left:0;right:0;height:8vh;background:#000;z-index:2;pointer-events:none}
+.screen.replay::before{top:0}.screen.replay::after{bottom:0}
+.rp-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
+.rp-flash.go{animation:rpFlash .45s ease-out}
+@keyframes rpFlash{0%{opacity:.55}100%{opacity:0}}
+.rp-top{position:absolute;top:calc(8vh + 14px);left:22px;display:flex;align-items:center;gap:12px;z-index:4}
+.rp-badge{display:inline-flex;align-items:center;gap:8px;font-family:'Lilita One',Impact,sans-serif;font-size:22px;letter-spacing:2px;color:#fff;padding:4px 14px;border-radius:8px;background:rgba(200,16,46,.9);box-shadow:0 0 18px rgba(255,60,80,.5)}
+.rp-badge i{width:10px;height:10px;border-radius:50%;background:#fff;animation:rpRec 1s steps(2) infinite}
+@keyframes rpRec{50%{opacity:.15}}
+.rp-cam{font-weight:900;font-size:14px;letter-spacing:3px;color:#cfe2ff;padding:5px 12px;border-radius:8px;background:rgba(8,18,44,.7);border:1px solid rgba(255,255,255,.25)}
+.rp-cam.swap{animation:rpCam .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes rpCam{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.rp-meta{position:absolute;top:calc(8vh + 14px);right:22px;z-index:4;text-align:right;color:#fff;font-weight:800;text-shadow:0 2px 6px #000}
+.rp-meta span{display:block;font-size:14px;opacity:.85;letter-spacing:1px}
+.rp-meta b{font-family:'Lilita One',Impact,sans-serif;font-weight:400;font-size:34px;color:var(--gold);-webkit-text-stroke:2px #0a1a3a;paint-order:stroke fill}
+.rp-prog{position:absolute;left:0;right:0;bottom:8vh;height:4px;background:rgba(255,255,255,.12);z-index:4}
+.rp-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ff7a3c);transform-origin:0 50%;transform:scaleX(0)}
+.rp-actions{position:absolute;left:50%;bottom:calc(8vh + 18px);transform:translateX(-50%);display:flex;gap:10px;z-index:5;opacity:.0;transition:opacity .3s;white-space:nowrap}
+.screen.replay:hover .rp-actions,.screen.replay.ended .rp-actions,.screen.replay .rp-actions:has(.focus){opacity:1}
+.screen.replay.ended .rp-stage video{filter:saturate(.85) brightness(.8);transition:filter .6s}
+body.replaying #hud{visibility:hidden}
+@media (max-height:520px){.res-replay video{width:110px}.rr-info b{font-size:15px}.rp-badge{font-size:16px}.rp-meta b{font-size:24px}.rp-actions .btn{font-size:13px;padding:6px 10px}}
+@media (prefers-reduced-motion:reduce){.rp-flash.go,.rp-cam.swap,.res-replay{animation:none}}
+@media (max-height:520px) and (min-width:700px){
+  #settings .panel>.set-group:nth-of-type(1){grid-row:span 2}
+  #settings .panel>.set-group:nth-of-type(3){grid-column:2}
+}

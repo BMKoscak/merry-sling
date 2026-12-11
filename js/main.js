@@ -83,6 +83,10 @@
       case 'fast-fwd': UI.toast(Game.toggleFastFwd() ? '⏩ Fast-Forward 2× ON' : '▶ Normal Speed 1×', 1200); break;
       case 'hero-ability': if (Game.triggerActiveAbility()) UI.updateHeroHint(); break;
       case 'cutscene': if (el && el.scene) { const backMode = UI.mapMode; UI.hideAll(); Game.stop(); phase = 'cutscene'; Cutscene.play(el.scene, () => toMap(backMode)); } break;
+      case 'replay-watch': case 'replay-again': if (Replay.playing) Replay.close(); Replay.open(); break;
+      case 'replay-close': Replay.close(); break;
+      case 'replay-save': Replay.download(); UI.toast('🎬 Clip saved to your downloads!'); break;
+      case 'replay-share': Replay.share(); break;
       case 'resume': UI.closeModal(); Game.pause(false); Snd.duck(1, 0); break;
       case 'restart': UI.hideAll(); Game.pause(false); Snd.duck(1, 0); Game.restart(); break;
       case 'quit': Snd.duck(1, 0);
@@ -148,6 +152,7 @@
     }
     Post.setGrade((phase === 'game' || phase === 'editor') && Game.level ? Levels.worlds[Game.level.world].id : phase === 'cutscene' ? BG.world : 'menu');
     Post.render(dt);
+    Replay.frame();
     Input.endFrame();
     requestAnimationFrame(frame);
   }

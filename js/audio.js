@@ -198,6 +198,9 @@ const Snd = (() => {
     if (!curVoice) return 0;
     return Math.max(0, curVoice.end - ctx.currentTime);
   }
+  // tap of the final mix for recording replay clips (created on first use)
+  let sdest = null;
+  function stream() { if (!sdest) { sdest = ctx.createMediaStreamDestination(); comp.connect(sdest); } return sdest.stream; }
   function setVoices(v) { voicesOn = !!v; if (!v) stopVoice(); }
   function duck(amount = 0.35, dur = 1.2) {
     const t = ctx.currentTime; musicGain.gain.cancelScheduledValues(t);
@@ -205,7 +208,7 @@ const Snd = (() => {
     musicGain.gain.setTargetAtTime(settings.music, t + dur, 0.4);
   }
   return {
-    ctx, play, voice, stopVoice, voiceRemaining, setVoices, music, setVolumes, resume, duck,
+    ctx, play, voice, stopVoice, voiceRemaining, setVoices, music, setVolumes, resume, duck, stream,
     get voiceActive() { return !!(curVoice && ctx.currentTime >= curVoice.start && ctx.currentTime < curVoice.end); },
     get current() { return cur && cur.name; },
   };

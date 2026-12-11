@@ -141,6 +141,7 @@ const Game = (() => {
   }
 
   function load(idx, m, opts = {}) {
+    Replay.reset();
     levelIdx = idx; mode = m || mode; level = Levels.list[idx];
     if (engine) Engine.free(engine);
     engine = Engine.create({ velocityIterations: 8 });
@@ -525,6 +526,7 @@ const Game = (() => {
   function addScore(pts, p, color) {
     if (mode === 'versus') vsScores[lastShooter] += pts; else score += pts;
     if (p) FX.popup(p.x, p.y - 30, pts.toLocaleString(), { color: color || '#fff', size: pts >= 5000 ? 44 : 30 });
+    if (p && Replay.recording) { const s = toScreen(p.x, p.y); Replay.hit(s.x / W, s.y / H); }
     UI.updateHud(true);
   }
   // ---- victory celebration: fireworks over the fort outdoors, confetti cannons from the rafters indoors ----
@@ -612,6 +614,7 @@ const Game = (() => {
     p.prevPull = { x: pull.x, y: pull.y };
     p.last = h; p.loaded = null; p.pull = null; p.aiming = false; p.cooldown = mode === 'coop' ? 1.6 : 0;
     lastShooter = p.i; combo.n = 0; shotKills = 0; shotsUsed++; Meta.ev('launch'); Meta.launchBurst(a.x, a.y, v);
+    if (mode !== 'edit' && !Replay.recording) Replay.shotStart({ score: totalScore(), level: (level.custom ? '' : level.advent ? 'Advent ' : (level.world + 1) + '-' + (levelIdx % 6 + 1) + ' ') + (level.name || '') });
     lastTrail[p.i] = [];
     if (quick) {
       addScore(1500, null);
@@ -675,6 +678,7 @@ const Game = (() => {
 
   // ---------- turns ----------
   function heroesInPlay() { return ents.filter(e => e.type === 'hero' && !e.removed); }
+  function totalScore() { return mode === 'versus' ? vsScores[0] + vsScores[1] : score; }
   function nextShooterVs() { const p = players[turn % 2]; if (!p) return players[0]; if (!p.queue.length && !p.loaded) return players[(turn + 1) % 2] || p; return p; }
   function reload(dt) {
     for (const p of players) {
@@ -708,6 +712,7 @@ const Game = (() => {
   function update(dt) {
     if (state === 'edit') { time += dt; BG.update(dt); FX.update(dt); for (const e of ents) if (e.type === 'enemy') { e.blinkT -= dt; if (e.blinkT < 0) { e.blink = 1; e.blinkT = rnd(2, 5); } e.blink = Math.max(0, e.blink - dt * 8); e.bob += dt * 3; } return; }
     if (state !== 'play') { BG.update(dt); FX.update(dt); return; }
+    if (Replay.recording) Replay.tick(heroesInPlay().every(h => h.done), totalScore(), shotKills);
     const shiftFF = Input.keys['ShiftLeft'] || Input.keys['ShiftRight'];
     const ff = ((fastFwd || shiftFF) && !pointerOwner && hitStop <= 0 && slowmo <= 0 && !outcome) ? 2.1 : 1;
     const sdt = dt * ff;
@@ -1144,6 +1149,7 @@ const Game = (() => {
     }
   }
   function finish() {
+    Replay.end();
     state = 'done'; document.getElementById('goal')?.classList.remove('show');
     const win = outcome === 'win' || (mode === 'versus');
     if (outcome === 'win') {
@@ -1324,6 +1330,7 @@ const Game = (() => {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, W, H);
     if (!level) return;
+    if (Replay.recording) { const h = ents.find(e => e.type === 'hero' && !e.done && !e.removed); if (h) { const s = toScreen(h.body.position.x, h.body.position.y); Replay.mark(s.x / W, s.y / H); } }
     BG.drawFar(c, W, H, cam);
     const sh = FX.shakeOffset();
     c.save();
@@ -2189,7 +2196,7 @@ const Game = (() => {
   }
 
   function restart() { load(levelIdx, mode); }
-  function stop() { state = 'idle'; level = null; ents = []; raiders = []; getaway = null; fastFwd = false; if (Post.setUrgency) Post.setUrgency(0); UI.hud(false); }
+  function stop() { Replay.reset(); state = 'idle'; level = null; ents = []; raiders = []; getaway = null; fastFwd = false; if (Post.setUrgency) Post.setUrgency(0); UI.hud(false); }
   function pause(v) { if (v) { if (state === 'play') state = 'paused'; } else if (state === 'paused') state = 'play'; }
 
   return {

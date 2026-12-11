@@ -9,6 +9,8 @@
 <a href="https://github.com/BMKoscak/merry-sling/releases/latest"><img src="https://img.shields.io/badge/%E2%AC%87%20DOWNLOAD-for%20Windows-1b5e20?style=for-the-badge&labelColor=c8102e" alt="Download Merry Sling for Windows" height="42"></a>
 &nbsp;
 <a href="media/merry-sling-trailer.mp4"><img src="https://img.shields.io/badge/%F0%9F%8E%AC%20WATCH-the%20trailer-d4a017?style=for-the-badge&labelColor=7a1020" alt="Watch the Merry Sling trailer" height="42"></a>
+&nbsp;
+<a href="#-share-merry-sling"><img src="https://img.shields.io/badge/%F0%9F%93%A3%20SHARE-in%20one%20click-2b6cb0?style=for-the-badge&labelColor=1b3a6b" alt="Share Merry Sling in one click" height="42"></a>
 
 <br><br>
 
@@ -33,22 +35,35 @@ and send them to friends as a link, and chase the top spot on the **world leader
 
 <br>
 
-<a href="media/merry-sling-trailer.mp4"><img src="media/trailer.webp" alt="Merry Sling! v1.4 trailer: animated voiced cutscenes, Krampus sleigh and balloon imp raids, urgent Boss Escape portal fights, Nano Banana 3 living 2.5D worlds, 2P co-op, Advent calendar, level editor presets and world leaderboard" width="88%"></a>
+<a href="media/merry-sling-trailer.mp4"><img src="media/trailer.webp" alt="Merry Sling! trailer: Krampus steals Christmas, Santa's team topples gingerbread forts in huge combos, coal chain explosions, slow-motion instant replays, Krampus and Yeti boss intros and two-player couch co-op" width="88%"></a>
 
-<sub>🎬 <a href="media/merry-sling-trailer.mp4"><b>Watch the full one-minute v1.4 trailer with sound</b></a></sub>
+<sub>🎬 <a href="media/merry-sling-trailer.mp4"><b>Watch the full trailer in 1080p60 with sound</b></a> (34 seconds, recorded straight from the game)</sub>
 
 <br><br>
 
 <table>
 <tr><td>
 
-**🆕 New in v1.5 &amp; v1.4: Orchestral Soundtrack, Full Character Voice Acting, Krampus Raids &amp; Portal Bosses**
+**🆕 New: the big AAA update**
+
+⚡ **Rebuilt for speed**: the renderer was reworked from the ground up, so the game that used to crawl at about 10 fps on a gaming PC now runs smoothly, with an Auto mode that holds 60 fps on weaker machines.<br>
+🎬 **Instant replays**: every shot is recorded, and the best one of each level plays back from three cameras: live, super slow-mo tracking the hero, and a sweeping crane. **Save the clip or share it** straight from the results screen.<br>
+💡 **Lit, living worlds**: characters lit by the scene, volumetric light shafts, layered falling snow, reflections on frozen lakes, glints on ice and candy, and background crowds that react to your shots.<br>
+💥 **Impacts that land**: knockout pops, hit-stop, scorch marks and landing dents, rubble that stays where it falls, and fireworks when you clear a level.<br>
+🎥 **Cinematic camera**: boss intros with name cards, letterbox slow-motion finishers, a gentle handheld sway, a target reticle while aiming and ribbon trails behind every hero.<br>
+🧭 **Smarter UI**: a star meter that shows how close you are to ★★★, an enemy counter, level details on the map, a NEXT marker, tips after a loss, a rebuilt settings screen you can drive with a controller, and layouts that fit phones in landscape.
+
+<details><summary><b>Earlier updates (v1.5 and v1.4)</b></summary><br>
+
+**New in v1.5 &amp; v1.4: Orchestral Soundtrack, Full Character Voice Acting, Krampus Raids &amp; Portal Bosses**
 
 🗣️ **66 character-matched voiced lines &amp; full cutscene narration**: fireside storybook narration plus distinct, acoustically sculpted voices for **Santa**, **Krampus**, **Elf**, **The Toy King**, **Nutcracker**, **Ornament**, **Frost Giant**, **Abominable Yeti**, **Snowman**, **Penguin**, **Reindeer**, **Gingerbread**, **Candy Cane** and **Imps** — covering every cutscene shot, varied hero launches &amp; mid-air specials, sleigh raids and portal taunts!<br>
 🎼 **17-track dynamic orchestral &amp; holiday soundtrack**: real concert-band &amp; symphonic recordings (*Carol of the Bells* for Krampus, *Hall of the Mountain King* dynamic urgency escalation when bosses near the Escape Portal, *Dance of the Sugar Plum Fairy* in the Advent Calendar, *Up on a Housetop* in the Level Editor, plus alternating world themes *Jingle Bells*, *Nutcracker Russian Dance*, *Waltz of the Flowers* and *Deck the Halls*)!<br>
 🎈 **Krampus &amp; Saboteur Raiders**: airborne **Balloon Imps** and **Krampus Sleigh fly-by raids** snatch presents, drop ice &amp; candy shields, toss explosive coal and whip up raid gusts — snipe them mid-air (**RAID FOILED!** / **KRAMPUS WINGED!**) to drop bonus bombs &amp; gifts onto the fort!<br>
 🌀 **Urgent Boss Escape Battles &amp; Getaways**: bosses actively march with their stolen gift sacks toward a swirling **Escape Portal** (tracked on a dual HP + Escape HUD meter) — land heavy combos to **stagger &amp; knock them back**, and foil last-minion getaway balloons before extraction!<br>
 ⚡ **Engine Speed, UX &amp; Redesigned Windows `.exe`**: zero-alloc WebGL `texSubImage2D` &amp; `O(1)` particle engine with **Auto (60 FPS)** governor, HUD **`2×` Fast-Forward**, **Quick-Restart**, interactive **Hero Special Hint pill**, World Map cutscene replay, plus a redesigned **Windows NSIS `.exe` installer**!
+
+</details>
 
 </td></tr>
 </table>
@@ -85,6 +100,8 @@ and send them to friends as a link, and chase the top spot on the **world leader
 🎮 **Plug in and play.** Xbox, PlayStation and Switch Pro controllers work with rumble, as do keyboard, mouse and touch.
 
 🌌 **A world that's alive — and truly grounded.** Seamless **Nano Banana 3** multiplane 2.5D worlds with painted midground terrains, sculpted stage cutaways, volumetric light rays, contact shadows and foreground pine boughs: background elves have snowball fights, birds burst out of shaken pines, overhead workshop conveyors roll toys past the hearth, forest aurora wisps drift by, cocoa stalls steam, and huge combos set off fireworks in the sky.
+
+🎞️ **Instant replays.** Your best shot of every level plays back in super slow-mo from three cameras, ready to save or share as a video clip.
 
 🎬 **Theatrical animated cutscenes.** Fully choreographed voiced scenes from Krampus's portal heist and the first slingshot launch to erupting ice colossi and Christmas morning, replayable anytime from the World Map.
 
@@ -245,6 +262,8 @@ Hit **📸 SHARE SCORE CARD** on the results screen to turn the moment into a pi
 
 | 🎥 **Camera** | Mouse wheel, pinch, **−/=** or the right stick zoom · hold **Tab** for an overview | |
 
+After a level, hit **▶ WATCH REPLAY** for your best shot, then **⬇ SAVE CLIP** or **↗ SHARE CLIP**. You can switch replays off under *Settings → Gameplay*.
+
 **Esc / P / Start** pauses, **R** (or **↻**) restarts instantly, and **⏩** (or holding **Shift**) toggles **`2×` Fast-Forward** while shots settle.
 
 **Modes:** 📖 **Story** (24 levels and cutscenes) · 🎄 **Advent** (a new level every day in December) · 🤝 **Co-op** (two slingshots, one fort, shared score) · ⚔️ **Versus** (take turns, highest score wins) · 🛠️ **Editor** (build, test and share)
@@ -267,6 +286,7 @@ Hit **📸 SHARE SCORE CARD** on the results screen to turn the moment into a pi
 <details><summary><b>How do I share a level I built?</b></summary>Open <b>Level Editor</b> from the title screen, build your fort, press <b>▶ TEST</b> to make sure it's beatable, then <b>🔗 SHARE</b>. You get a link with the whole level packed inside it, so there's nothing to upload. Anyone who opens the link plays your level straight away and can remix it.</details>
 <details><summary><b>Why are the Advent doors locked?</b></summary>Each door opens on its date in December (your device's clock), and everything stays open through January. The rest of the year, the story, the editor and shared levels are all still there.</details>
 <details><summary><b>What does the leaderboard store?</b></summary>Only the name you type, your best score and stars per level. There are no accounts, no email and no tracking. Scores are only posted after a solo story win (versus, co-op and your own editor tests don't count).</details>
+<details><summary><b>How do I save or share a replay?</b></summary>The game records each shot while it's in the air and keeps the best one. On the results screen, press <b>▶ WATCH REPLAY</b>, then <b>⬇ SAVE CLIP</b> for an MP4 (WebM in Firefox) or <b>↗ SHARE CLIP</b>, which opens your phone's share sheet where it's supported and otherwise saves the clip and copies a caption. Clips only exist on your device until you share them.</details>
 <details><summary><b>Is my progress saved?</b></summary>Yes. Stars, unlocked levels, Advent presents, trophies and your editor draft are saved in your browser (or in the desktop app) automatically.</details>
 
 ## 🛠️ Under the hood
@@ -275,6 +295,7 @@ Merry Sling! is written in **plain JavaScript, with no game engine**.
 
 - **Scenery & stage blending:** Nano Banana 3 painted multiplane layers placed at true depths behind and in front of the action (perspective scale, seamless midground terrains, sculpted gameplay stage cutaways, parallax foreground boughs, volumetric light shafts, contact shadows, fog and depth of field), with procedural placement, NPC behaviours and reactions to explosions.
 - **Rendering & performance:** Canvas 2D plus a zero-allocation **WebGL post-processing** pass (`texSubImage2D` streaming + pre-allocated uniform buffers + `O(1)` swap-pop particle compaction with frustum culling), featuring HDR bloom, 24 real-time 2D point lights, shockwave distortion, chromatic aberration, per-world ACES colour grading, crimson boss-escape urgency vignette and film grain. Choose High, Auto (60 FPS adaptive), Medium or Off under Settings.
+- **Instant replays:** while a shot is live, the finished WebGL frame is copied to a 1280-pixel canvas each frame and recorded with `MediaRecorder` (hardware H.264 where available) together with a tap of the Web Audio mix. The three replay cameras re-frame that one clip using the hero's recorded screen path, and the MP4's duration boxes are patched before saving so every player shows the clip's length.
 - **Physics:** [Rapier](https://rapier.rs) 2D, compiled to **WebAssembly**, with a fixed timestep, continuous collision detection, physical debris and hit-stop.
 - **Animation:** 18 characters with 6 expression poses each, driven by a state machine (aim → yell → fly → dizzy → cheer), and lip-flap in the cutscenes.
 - **Camera:** a cinematic state machine (intro sweep → aim framing → flight follow → impact punch-in → collapse watch) with player zoom on top.
@@ -306,13 +327,61 @@ The bundled fonts (SIL OFL) and Rapier (Apache-2.0) keep their own licenses.
 
 <img src="media/lights.svg" alt="" width="100%">
 
-### 🎁 Enjoying it? Help Santa spread the word!
+</div>
 
-⭐ **Star this repo**, which helps other people find it &nbsp;·&nbsp; 🎮 **Send it to someone** you'd play co-op with
+## 📣 Share Merry Sling
 
-<a href="https://twitter.com/intent/tweet?text=I%20just%20saved%20Christmas%20in%20Merry%20Sling!%20%F0%9F%8E%85%F0%9F%8E%84%20A%20free%20Christmas%20slingshot%20game%20with%20couch%20co-op&url=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F"><img src="https://img.shields.io/badge/Share%20on%20X-000000?style=for-the-badge&logo=x&logoColor=white" alt="Share on X"></a>
-<a href="https://www.reddit.com/submit?url=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F&title=Merry%20Sling!%20%E2%80%93%20a%20free%20Christmas%20slingshot%20game%20with%20couch%20co-op"><img src="https://img.shields.io/badge/Share%20on%20Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white" alt="Share on Reddit"></a>
-<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F"><img src="https://img.shields.io/badge/Share%20on%20Facebook-1877F2?style=for-the-badge&logo=facebook&logoColor=white" alt="Share on Facebook"></a>
+Every button opens a ready-to-post message with the link filled in. Just press **Post**.
+
+<div align="center">
+
+<a href="https://twitter.com/intent/tweet?text=I%20just%20saved%20Christmas%20in%20Merry%20Sling%21%20%F0%9F%8E%85%F0%9F%8E%84%20A%20free%20Christmas%20slingshot%20game%20with%20couch%20co-op%20and%20slow-mo%20replays&url=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F"><img src="https://img.shields.io/badge/X-000000?style=for-the-badge&logo=x&logoColor=white" alt="Share on X"></a>
+<a href="https://bsky.app/intent/compose?text=Merry%20Sling%21%20%F0%9F%8E%85%F0%9F%8E%84%20A%20free%20Christmas%20slingshot%20game%3A%20fling%20Santa%27s%20team%20at%20Krampus%27s%20forts%2C%204%20boss%20fights%2C%20couch%20co-op%20and%20slow-mo%20instant%20replays.%20Play%20in%20your%20browser%3A%20https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F"><img src="https://img.shields.io/badge/Bluesky-0285FF?style=for-the-badge&logo=bluesky&logoColor=white" alt="Share on Bluesky"></a>
+<a href="https://www.threads.net/intent/post?text=Merry%20Sling%21%20%F0%9F%8E%85%F0%9F%8E%84%20A%20free%20Christmas%20slingshot%20game%3A%20fling%20Santa%27s%20team%20at%20Krampus%27s%20forts%2C%204%20boss%20fights%2C%20couch%20co-op%20and%20slow-mo%20instant%20replays.%20Play%20in%20your%20browser%3A%20https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F"><img src="https://img.shields.io/badge/Threads-000000?style=for-the-badge&logo=threads&logoColor=white" alt="Share on Threads"></a>
+<a href="https://www.reddit.com/submit?url=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F&title=Merry%20Sling%21%20%E2%80%93%20a%20free%20Christmas%20slingshot%20game%20with%20couch%20co-op"><img src="https://img.shields.io/badge/Reddit-FF4500?style=for-the-badge&logo=reddit&logoColor=white" alt="Share on Reddit"></a>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F"><img src="https://img.shields.io/badge/Facebook-1877F2?style=for-the-badge&logo=facebook&logoColor=white" alt="Share on Facebook"></a>
+<a href="https://wa.me/?text=Merry%20Sling%21%20%F0%9F%8E%85%F0%9F%8E%84%20A%20free%20Christmas%20slingshot%20game%3A%20fling%20Santa%27s%20team%20at%20Krampus%27s%20forts%2C%204%20boss%20fights%2C%20couch%20co-op%20and%20slow-mo%20instant%20replays.%20Play%20in%20your%20browser%3A%20https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F"><img src="https://img.shields.io/badge/WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Share on WhatsApp"></a>
+<a href="https://t.me/share/url?url=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F&text=Merry%20Sling%21%20%F0%9F%8E%85%F0%9F%8E%84%20A%20free%20Christmas%20slingshot%20game%3A%20fling%20Santa%27s%20team%20at%20Krampus%27s%20forts%2C%204%20boss%20fights%2C%20couch%20co-op%20and%20slow-mo%20instant%20replays.%20Play%20in%20your%20browser%3A"><img src="https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Share on Telegram"></a>
+<a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="Share on LinkedIn"></a>
+<a href="https://www.tumblr.com/widgets/share/tool?canonicalUrl=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F&title=Merry%20Sling%21%20%E2%80%93%20a%20free%20Christmas%20slingshot%20game%20with%20couch%20co-op&caption=Merry%20Sling%21%20%F0%9F%8E%85%F0%9F%8E%84%20A%20free%20Christmas%20slingshot%20game%3A%20fling%20Santa%27s%20team%20at%20Krampus%27s%20forts%2C%204%20boss%20fights%2C%20couch%20co-op%20and%20slow-mo%20instant%20replays.%20Play%20in%20your%20browser%3A"><img src="https://img.shields.io/badge/Tumblr-36465D?style=for-the-badge&logo=tumblr&logoColor=white" alt="Share on Tumblr"></a>
+<a href="https://pinterest.com/pin/create/button/?url=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F&media=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2Fmedia%2Fsocial-card.jpg&description=Merry%20Sling%21%20%E2%80%93%20a%20free%20Christmas%20slingshot%20game%20with%20couch%20co-op"><img src="https://img.shields.io/badge/Pinterest-BD081C?style=for-the-badge&logo=pinterest&logoColor=white" alt="Share on Pinterest"></a>
+<a href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F&t=Merry%20Sling%21%20%E2%80%93%20a%20free%20Christmas%20slingshot%20game%20with%20couch%20co-op"><img src="https://img.shields.io/badge/Hacker%20News-F0652F?style=for-the-badge&logo=ycombinator&logoColor=white" alt="Share on Hacker News"></a>
+<a href="mailto:?subject=Play%20Merry%20Sling%20with%20me%21&body=Merry%20Sling%21%20%F0%9F%8E%85%F0%9F%8E%84%20A%20free%20Christmas%20slingshot%20game%3A%20fling%20Santa%27s%20team%20at%20Krampus%27s%20forts%2C%204%20boss%20fights%2C%20couch%20co-op%20and%20slow-mo%20instant%20replays.%20Play%20in%20your%20browser%3A%20https%3A%2F%2Fthebenn.me%2Fmerry-sling%2F"><img src="https://img.shields.io/badge/Email-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Share by email"></a>
+
+</div>
+
+**💬 Discord, Slack, Messenger or anywhere else:** press the copy button on the box below and paste. The link unfurls into the game's card with the trailer.
+
+```text
+🎅 Merry Sling! is a free Christmas slingshot game: fling Santa's team at Krampus's gingerbread forts, beat 4 bosses, play couch co-op and watch your best shots in slow-mo replays. It plays right in the browser, nothing to install:
+https://thebenn.me/merry-sling/
+```
+
+<details><summary><b>More copy-paste posts</b> (Reddit, short post, store blurb)</summary>
+
+**Reddit title** (r/WebGames, r/IndieGaming, r/christmas):
+
+```text
+I made Merry Sling!, a free Christmas slingshot game with couch co-op, boss fights and slow-mo instant replays (plays in the browser)
+```
+
+**Short post** (X, Bluesky, Threads, Mastodon):
+
+```text
+Krampus stole Christmas, so I built a slingshot 🎅🎄 Merry Sling! is free in your browser: 24 levels, 4 bosses, couch co-op and slow-mo replays of your best shots. https://thebenn.me/merry-sling/
+```
+
+**Store or listing blurb** (itch.io, Newgrounds, game directories):
+
+```text
+Krampus stole every present from the North Pole. Load the candy-cane slingshot and fling Santa, the elves, the reindeer and six more heroes at his wobbly gingerbread forts. Topple towers, set off coal chain reactions, beat four bosses before they escape through the portal, and relive your best shots in slow-motion instant replays. Play alone or with a friend on the same couch, open a new Advent calendar level every day of December, and build your own forts to share as a link. Free, no ads, no sign-up. Works with mouse, touch, keyboard and gamepads.
+```
+
+</details>
+
+<div align="center">
+
+⭐ **Star this repo** so other people can find it &nbsp;·&nbsp; 🎮 **Send it to someone** you'd play co-op with
 
 <br>
 

@@ -20,6 +20,11 @@
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Merry Sling! logo with Santa, an elf, a reindeer and friends in front of a candy-cane slingshot">
+<meta property="og:video" content="https://thebenn.me/merry-sling/media/merry-sling-trailer.mp4">
+<meta property="og:video:secure_url" content="https://thebenn.me/merry-sling/media/merry-sling-trailer.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1920">
+<meta property="og:video:height" content="1080">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:creator" content="@the999benn">
 <meta name="twitter:title" content="Merry Sling! – Free Christmas Slingshot Game">
@@ -225,8 +230,28 @@
       <button class="btn blue" data-act="restart" id="btn-retry">↻ RETRY</button>
       <button class="btn green" data-act="next" id="btn-next">NEXT ▶</button>
     </div>
+    <div class="res-replay" id="res-replay" hidden>
+      <video id="res-rv" muted loop playsinline></video>
+      <div class="rr-info"><b>🎬 BEST SHOT</b><span id="rr-score"></span></div>
+      <button class="btn gold small" data-act="replay-watch">▶ WATCH REPLAY</button>
+    </div>
     <button class="btn blue small share-btn" data-act="share-score" id="btn-share">📸 SHARE SCORE CARD</button>
     <button class="btn gold big" data-act="present" id="btn-present" style="display:none">🎁 OPEN YOUR PRESENT</button>
+  </div>
+</div>
+
+<!-- Instant replay theatre -->
+<div id="replay" class="screen modal replay">
+  <div class="rp-stage"><video id="rp-video" playsinline></video></div>
+  <div class="rp-flash" id="rp-flash"></div>
+  <div class="rp-top"><span class="rp-badge"><i></i>REPLAY</span><span class="rp-cam" id="rp-cam">CAM 1</span></div>
+  <div class="rp-meta"><span id="rp-level"></span><b id="rp-score"></b></div>
+  <div class="rp-prog"><i id="rp-prog"></i></div>
+  <div class="rp-actions">
+    <button class="btn blue small" data-act="replay-again">↻ AGAIN</button>
+    <button class="btn blue small" data-act="replay-save">⬇ SAVE CLIP</button>
+    <button class="btn gold small" data-act="replay-share">↗ SHARE CLIP</button>
+    <button class="btn green small" data-act="replay-close">✓ DONE</button>
   </div>
 </div>
 
@@ -250,6 +275,7 @@
     <div class="set-group">
       <div class="set-head">Gameplay</div>
       <label class="set-row"><span>Full aim guide <em>easier</em></span><span class="set-ctl"><input type="checkbox" class="switch" id="set-aim"></span></label>
+      <label class="set-row"><span>Instant replays <em>records your best shot</em></span><span class="set-ctl"><input type="checkbox" class="switch" id="set-replay"></span></label>
     </div>
     <div class="row set-actions">
       <button class="btn blue small" data-act="fullscreen">⛶ FULLSCREEN</button>
@@ -303,6 +329,7 @@
 <script src="js/input.js"></script>
 <script src="js/cutscenes.js"></script>
 <script src="js/post.js"></script>
+<script src="js/replay.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/meta.js"></script>

@@ -2,7 +2,7 @@
 const UI = (() => {
   const $ = id => document.getElementById(id);
   const SAVE_KEY = 'merrysling_save_v1';
-  let save = { stars: [], best: [], unlocked: 1, seen: {}, goals: {}, settings: { music: 50, sfx: 85, shake: true, aim: false, fx: 'high', voice: true } };
+  let save = { stars: [], best: [], unlocked: 1, seen: {}, goals: {}, settings: { music: 50, sfx: 85, shake: true, aim: false, fx: 'high', voice: true, replay: true } };
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = { ...save, ...s, settings: { ...save.settings, ...(s.settings || {}) } }; } catch (e) { }
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
 
@@ -55,6 +55,7 @@ const UI = (() => {
     const t = top();
     if (['settings', 'howto', 'credits'].includes(t)) { closeModal(); applySettings(); }
     else if (t === 'pause') act('resume');
+    else if (t === 'replay') act('replay-close');
     else if (t === 'map') show('title');
   }
 
@@ -290,6 +291,11 @@ const UI = (() => {
     const el = $('res-score'), t0 = performance.now(), dur = 1100;
     (function tick() { const k = Math.min(1, (performance.now() - t0) / dur); el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))).toLocaleString(); if (k < 1) requestAnimationFrame(tick); })();
     modal('results');
+    // best-shot replay card (the clip finishes encoding a moment after the level ends)
+    { const rr = $('res-replay'); rr.hidden = true;
+      Replay.ready().then(() => { const b = Replay.best; if (!b || b.score <= 0 || top() !== 'results') return;
+        const rv = $('res-rv'); rv.src = b.url; rv.defaultPlaybackRate = 0.6; rv.playbackRate = 0.6; rv.play().catch(() => { });
+        $('rr-score').textContent = '+' + b.score.toLocaleString() + (b.kills ? ` · ${b.kills} KO` : ''); rr.hidden = false; }); }
     // pad / keyboard focus starts on the most likely choice: NEXT after a win, RETRY after a loss
     { const f = focusables(), want = $('btn-next').style.display !== 'none' ? $('btn-next') : $('btn-retry'), i = f.indexOf(want); if (i >= 0) { focusIdx = i; refocus(); } }
   }
@@ -328,7 +334,7 @@ const UI = (() => {
   // ---------- settings ----------
   function applySettings() {
     const s = save.settings;
-    s.music = +$('set-music').value; s.sfx = +$('set-sfx').value; s.shake = $('set-shake').checked; s.aim = $('set-aim').checked; s.fx = $('set-fx').value; s.voice = $('set-voice').checked; Snd.setVoices(s.voice);
+    s.music = +$('set-music').value; s.sfx = +$('set-sfx').value; s.shake = $('set-shake').checked; s.aim = $('set-aim').checked; s.fx = $('set-fx').value; s.voice = $('set-voice').checked; Snd.setVoices(s.voice); s.replay = $('set-replay').checked; Replay.enabled = s.replay;
     if (Post.supported) { Post.setQuality(s.fx); Game.resize(); }
     if (typeof Scenery !== 'undefined') Scenery.setLite(!['high', 'auto'].includes(Post.supported ? s.fx : 'off'));
     Game.settings.shake = s.shake; Game.settings.aim = s.aim;
@@ -345,9 +351,9 @@ const UI = (() => {
   }
   function loadSettings() {
     const s = save.settings;
-    $('set-music').value = s.music; $('set-sfx').value = s.sfx; $('set-shake').checked = s.shake; $('set-aim').checked = s.aim; $('set-fx').value = s.fx || 'high'; $('set-voice').checked = s.voice !== false;
+    $('set-music').value = s.music; $('set-sfx').value = s.sfx; $('set-shake').checked = s.shake; $('set-aim').checked = s.aim; $('set-fx').value = s.fx || 'high'; $('set-voice').checked = s.voice !== false; $('set-replay').checked = s.replay !== false && Replay.supported; $('set-replay').disabled = !Replay.supported; Replay.enabled = s.replay !== false;
     if (!Post.supported) { $('set-fx').value = 'off'; $('set-fx').disabled = true; }
-    ['set-music', 'set-sfx', 'set-shake', 'set-aim', 'set-fx', 'set-voice'].forEach(id => $(id).addEventListener('input', applySettings));
+    ['set-music', 'set-sfx', 'set-shake', 'set-aim', 'set-fx', 'set-voice', 'set-replay'].forEach(id => $(id).addEventListener('input', applySettings));
     document.querySelectorAll('#seg-fx .seg-b').forEach(b => b.addEventListener('click', e => { e.preventDefault(); $('set-fx').value = b.dataset.v; Snd.play('click', { vol: 0.5 }); applySettings(); }));
     applySettings();
   }
