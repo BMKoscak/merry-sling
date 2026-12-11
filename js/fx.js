@@ -1,7 +1,25 @@
 // Visual effects (O(1) compaction + frustum-culled edition): particles, shockwaves, score popups, banners, screen shake, flashes.
 const FX = (() => {
   const P = [], rings = [], pops = [], banners = [], lights = [];
-  let shake = 0, flash = 0, flashColor = '#fff', overwriteIdx = 0;
+  // Camera shake uses the "trauma" model: hits add trauma (0..1), shake = trauma^2 sampled from
+  // smooth noise (translation + a little roll), so small knocks are subtle and big blasts are violent.
+  let trauma = 0, shakeT = 0, flash = 0, flashColor = '#fff', overwriteIdx = 0;
+  const nz = (() => { const g = new Float32Array(512); for (let i = 0; i < 512; i++) g[i] = Math.random() * 2 - 1; return (seed, x) => { x += seed * 97.13; const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return g[(i & 511)] * (1 - u) + g[((i + 1) & 511)] * u; }; })();
+  // Soft round sprites per colour (cached): particles become glowing blobs instead of flat vector dots.
+  const softCache = new Map();
+  function soft(col, hard = 0.25) {
+    const key = col + hard; let cv = softCache.get(key);
+    if (!cv) {
+      cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d');
+      const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, col); g.addColorStop(hard, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+      x.globalAlpha = 1; x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+      // a transparent end-stop in black can grey the edge: redraw with the colour's own alpha falloff
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, 64, 64);
+      softCache.set(key, cv);
+    }
+    return cv;
+  }
   const rnd = (a, b) => a + Math.random() * (b - a);
   const TAU = Math.PI * 2;
   const MAXP = 1400;
@@ -38,7 +56,7 @@ const FX = (() => {
   function ring(x, y, r, color = '#fff', w = 18, dur = 0.5) { rings.push({ x, y, r, color, w, t: 0, dur }); }
   function popup(x, y, text, o = {}) { pops.push({ x, y, text, t: 0, color: o.color || '#fff', size: o.size || 34, stroke: o.stroke || '#0a1a3a', dur: o.dur || 1.1 }); }
   function banner(text, o = {}) { banners.length = 0; banners.push({ text, t: 0, dur: o.dur || 1.6, color: o.color || '#ffc93c', size: o.size || 110, sub: o.sub }); }
-  function addShake(v) { if (Game.settings.shake) shake = Math.min(40, shake + v); }
+  function addShake(v) { if (Game.settings.shake) trauma = Math.min(1, trauma + v / 30); }
   function doFlash(v, c = '#fff') { flash = Math.max(flash, v); flashColor = c; }
   function light(x, y, r, color, dur) { lights.push({ x, y, r, color, t: 0, dur }); }
 
@@ -67,9 +85,12 @@ const FX = (() => {
     for (let i = pops.length - 1; i >= 0; i--) { pops[i].t += dt; if (pops[i].t > pops[i].dur) pops.splice(i, 1); }
     for (let i = banners.length - 1; i >= 0; i--) { banners[i].t += dt; if (banners[i].t > banners[i].dur) banners.splice(i, 1); }
     for (let i = lights.length - 1; i >= 0; i--) { lights[i].t += dt; if (lights[i].t > lights[i].dur) lights.splice(i, 1); }
-    shake *= Math.pow(0.86, k); flash *= Math.pow(0.88, k);
+    trauma = Math.max(0, trauma - dt * 1.35); shakeT += dt; flash *= Math.pow(0.88, k);
   }
-  function shakeOffset() { return { x: rnd(-shake, shake), y: rnd(-shake, shake) }; }
+  function shakeOffset() {
+    const s = trauma * trauma, f = shakeT * 24;
+    return { x: 34 * s * nz(1, f), y: 30 * s * nz(2, f), r: 0.018 * s * nz(3, f * 0.8) };
+  }
 
   function drawWorld(c) {
     // Viewport frustum bounds in world space
@@ -90,15 +111,34 @@ const FX = (() => {
       if (p.x < xMin || p.x > xMax || p.y < yMin || p.y > yMax) continue;
       const a = 1 - p.life / p.max;
       c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.globalAlpha = Math.min(1, a * 1.6);
+      const sp = Math.hypot(p.vx, p.vy);
       switch (p.kind) {
-        case 'shard': c.fillStyle = p.color; c.beginPath(); c.moveTo(0, -p.size); c.lineTo(p.size * 0.5, p.size * 0.6); c.lineTo(-p.size * 0.5, p.size * 0.4); c.fill(); break;
-        case 'crumb': case 'candy': c.fillStyle = p.color; c.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.8); break;
+        case 'shard': {
+          // tumbling ice shard with a bright facet edge
+          c.scale(Math.cos(p.life * 9 + p.rot * 3), 1);
+          c.fillStyle = p.color; c.beginPath(); c.moveTo(0, -p.size); c.lineTo(p.size * 0.5, p.size * 0.6); c.lineTo(-p.size * 0.5, p.size * 0.4); c.closePath(); c.fill();
+          c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -p.size); c.lineTo(p.size * 0.5, p.size * 0.6); c.stroke();
+          break;
+        }
+        case 'crumb': case 'candy':
+          c.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(p.life * 7 + p.rot)));
+          c.fillStyle = p.color; c.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.8);
+          c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(-p.size / 2, p.size * 0.1, p.size, p.size * 0.2);
+          break;
         case 'confetti': c.fillStyle = p.color; c.scale(1, Math.cos(p.life * 10 + p.rot)); c.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2); break;
-        case 'spark': c.globalCompositeOperation = 'lighter'; c.fillStyle = p.color; c.beginPath(); c.arc(0, 0, p.size * a, 0, TAU); c.fill(); break;
-        case 'fire': c.globalCompositeOperation = 'lighter'; c.fillStyle = p.color; c.beginPath(); c.arc(0, 0, p.size * (0.4 + a), 0, TAU); c.fill(); break;
-        case 'smoke': c.globalAlpha = a * 0.5; c.fillStyle = p.color; c.beginPath(); c.arc(0, 0, p.size * (2 - a), 0, TAU); c.fill(); break;
-        case 'dark': c.globalAlpha = a * 0.72; c.fillStyle = p.color; c.beginPath(); c.arc(0, 0, p.size * (1.5 - a * 0.5), 0, TAU); c.fill(); break;
-        case 'glow': c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * 0.6; c.fillStyle = p.color; c.beginPath(); c.arc(0, 0, p.size, 0, TAU); c.fill(); break;
+        case 'spark': {
+          // velocity-aligned streak (cheap motion blur) with a hot core
+          c.rotate(-p.rot + Math.atan2(p.vy, p.vx)); c.globalCompositeOperation = 'lighter';
+          const len = Math.min(26, Math.max(p.size * a, sp * 1.5)), w = Math.max(1, p.size * a * 0.45);
+          c.globalAlpha *= 0.55; c.drawImage(soft(p.color, 0.35), -len, -w * 1.2, len * 2, w * 2.4);
+          c.fillStyle = p.color; c.globalAlpha = Math.min(1, a * 1.6); c.fillRect(-len * 0.7, -w * 0.25, len * 1.4, w * 0.5);
+          break;
+        }
+        case 'fire': { c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * a * 0.8; const r = p.size * (0.4 + a) * 1.1; c.drawImage(soft(p.color, 0.2), -r, -r, r * 2, r * 2); break; }
+        case 'smoke': { c.globalAlpha = a * 0.45; const r = p.size * (2.4 - a * 1.2); c.rotate(p.life * 0.6); c.drawImage(soft(p.color, 0.45), -r, -r, r * 2, r * 2); break; }
+        case 'dark': { c.globalAlpha = a * 0.72; const r = p.size * (1.9 - a * 0.6); c.drawImage(soft(p.color, 0.4), -r, -r, r * 2, r * 2); break; }
+        case 'glow': { c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * 0.4; const r = p.size * 1.3; c.drawImage(soft(p.color, 0.1), -r, -r, r * 2, r * 2); break; }
+        case 'snow': { const r = p.size * 0.75; c.drawImage(soft(p.color, 0.5), -r, -r, r * 2, r * 2); break; }
         case 'flake': {
           c.strokeStyle = p.color; c.lineWidth = 2;
           for (let j = 0; j < 3; j++) { const an = j * Math.PI / 3; c.beginPath(); c.moveTo(-Math.cos(an) * p.size, -Math.sin(an) * p.size); c.lineTo(Math.cos(an) * p.size, Math.sin(an) * p.size); c.stroke(); }
@@ -139,7 +179,7 @@ const FX = (() => {
     }
     if (flash > 0.01) { c.save(); c.globalAlpha = flash; c.fillStyle = flashColor; c.fillRect(0, 0, W, H); c.restore(); }
   }
-  function clear() { P.length = 0; rings.length = 0; pops.length = 0; banners.length = 0; lights.length = 0; shake = 0; flash = 0; overwriteIdx = 0; }
+  function clear() { P.length = 0; rings.length = 0; pops.length = 0; banners.length = 0; lights.length = 0; trauma = 0; flash = 0; overwriteIdx = 0; }
 
   function breakFx(x, y, mat, size = 1) {
     const n = Math.round(14 * size);
@@ -149,10 +189,15 @@ const FX = (() => {
     else if (mat === 'gift') { burst(x, y, 'confetti', 40, { colors: PALETTE.confetti, max: 12, up: 4, lmax: 2.4, g: 0.2 }); burst(x, y, 'star', 6, { colors: PALETTE.gold, max: 8, up: 3, smin: 8, smax: 14 }); }
     else burst(x, y, 'crumb', n, { colors: PALETTE.wood, max: 8 });
     burst(x, y, 'snow', 8, { color: '#fff', max: 4, smin: 3, smax: 7 });
+    // billowing dust and a quick hot glint at the point of breakage
+    burst(x, y, 'smoke', Math.round(3 + size * 3), { color: mat === 'ginger' || mat === 'wood' ? '#e2c49c' : '#eef4ff', max: 2.2, g: -0.02, lmin: 0.8, lmax: 1.6, smin: 10, smax: 22, rx: 14, ry: 10 });
+    burst(x, y, 'glow', 2, { color: mat === 'ice' ? '#bfe9ff' : '#ffe2a8', max: 0.5, g: 0, lmin: 0.1, lmax: 0.2, smin: 12 * size, smax: 18 * size });
   }
   function explode(x, y, r = 220) {
-    burst(x, y, 'fire', 45, { colors: PALETTE.fire, max: 14, g: -0.05, lmax: 0.9, smin: 10, smax: 26 });
-    burst(x, y, 'smoke', 18, { color: '#3a3040', max: 4, g: 0, lmin: 1, lmax: 2.2, smin: 14, smax: 30 });
+    burst(x, y, 'fire', 30, { colors: PALETTE.fire, max: 13, g: -0.05, lmax: 0.75, smin: 8, smax: 18 });
+    burst(x, y, 'smoke', 22, { color: '#2e2834', max: 4.5, g: 0, lmin: 1.1, lmax: 2.6, smin: 14, smax: 32 });
+    burst(x, y, 'glow', 3, { color: '#ffd38a', max: 0.6, g: 0, lmin: 0.15, lmax: 0.25, smin: r * 0.16, smax: r * 0.24 });
+    burst(x, y, 'spark', 16, { colors: PALETTE.fire, max: 9, g: 0.06, drag: 0.97, lmin: 1.2, lmax: 2.6, smin: 3, smax: 6 }); // lingering embers
     burst(x, y, 'spark', 40, { colors: PALETTE.gold, max: 18, lmax: 0.8 });
     burst(x, y, 'confetti', 20, { colors: PALETTE.confetti, max: 14, up: 4, lmax: 2 });
     ring(x, y, r, '#fff3c0', 26, 0.45); ring(x, y, r * 0.7, '#ff9a3c', 16, 0.6);

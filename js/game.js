@@ -283,7 +283,12 @@ const Game = (() => {
           Snd.play('thud', { vol: Math.min(1, rv / 18), pan, minGap: 0.06 });
           const indoorHit = BG.WORLDS[BG.world]?.indoors;
           FX.burst(pt.x, pt.y, indoorHit ? 'crumb' : 'snow', Math.min(14, rv | 0), { max: rv * 0.4, colors: indoorHit ? ['#ffd99a', '#d99b52', '#fff3d0'] : undefined, color: '#fff' });
-          if (rv > 12) { FX.addShake(rv * 0.35); Input.rumble(hero.owner ?? 0, Math.min(1, rv / 25), 100); }
+          if (rv > 12) {
+            FX.addShake(rv * 0.35); Input.rumble(hero.owner ?? 0, Math.min(1, rv / 25), 100);
+            // heavy hit: radial punch blur, a brief lens kick and a puff of dust at the contact point
+            const sp = toScreen(pt.x, pt.y); Post.zoomBlur(sp.x, sp.y, Math.min(0.7, (rv - 12) / 14)); Post.kick(Math.min(0.3, rv / 60));
+            FX.burst(pt.x, pt.y, 'smoke', 4, { color: indoorHit ? '#e8c9a0' : '#eef4ff', max: 2.5, g: -0.02, lmin: 0.7, lmax: 1.3, smin: 12, smax: 22 });
+          }
           if (hero.k === 'santa' && hero.slam && !hero.slammed) { hero.slammed = true; shockwave(hero.body.position.x, hero.body.position.y, 220, 230); }
           if (hero.k === 'ornament' && !hero.exploded && rv > 7) { hero.exploded = true; later(0.04, () => detonate(hero, 230, 260)); }
         } else if (rv > 6) {
@@ -1217,7 +1222,7 @@ const Game = (() => {
     BG.drawFar(c, W, H, cam);
     const sh = FX.shakeOffset();
     c.save();
-    c.translate(W / 2 + sh.x, H / 2 + sh.y); c.scale(cam.zoom, cam.zoom); c.translate(-cam.x, -cam.y);
+    c.translate(W / 2 + sh.x, H / 2 + sh.y); if (sh.r) c.rotate(sh.r); c.scale(cam.zoom, cam.zoom); c.translate(-cam.x, -cam.y);
     BG.drawWorldBack(c, cam, level.width);
     BG.drawGround(c, cam, level.width);
     drawGroundShadows();
@@ -1264,6 +1269,7 @@ const Game = (() => {
       if (r.r < 140) continue;
       const s = toScreen(r.x, r.y), k = r.t / r.dur;
       Post.shock(s.x, s.y, r.r * z * (1 - Math.pow(1 - k, 3)), (1 - k) * 0.9);
+      if (r.r >= 150 && k < 0.35) Post.zoomBlur(s.x, s.y, 0.9 * (1 - k / 0.35));
     }
     for (const e of ents) {
       const p = e.body.position, s = toScreen(p.x, p.y);

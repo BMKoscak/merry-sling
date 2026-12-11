@@ -7,9 +7,9 @@ const Post = (() => {
   let gl = null, glc = null, src = null, enabled = false, quality = 'high';
   let prog = {}, tex = {}, fbo = {}, quad = null, W = 0, H = 0, bw = 0, bh = 0, srcW = 0, srcH = 0;
   let sunK = 0, sunPos = null;
-  let lights = [], shocks = [], ca = 0, urgency = 0, time = 0, emaDt = 1 / 60, autoScale = 1;
+  let zbs = [0, 0, 0], lights = [], shocks = [], ca = 0, urgency = 0, time = 0, emaDt = 1 / 60, autoScale = 1;
   const lpBuf = new Float32Array(MAX_L * 4), lcBuf = new Float32Array(MAX_L * 3), spBuf = new Float32Array(MAX_S * 4);
-  let grade = { lift: [0, 0, 0], gain: [1, 1, 1], sat: 1.05, bloom: 0.9, thresh: 0.62 };
+  let grade = { lift: [0, 0, 0], gain: [1, 1, 1], sat: 1.05, bloom: 0.9, thresh: 0.62, con: 0.2, shT: [0, 0, 0.02], hiT: [0.02, 0.01, 0] };
   let target = grade;
 
   const VS = `attribute vec2 p; varying vec2 uv; void main(){ uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`;
@@ -43,7 +43,7 @@ const Post = (() => {
   const COMP = `precision mediump float; varying vec2 uv;
     uniform sampler2D scene, b1, b2, rays, streak; uniform vec2 res, spx; uniform float bloomK, ca, time, grain, vig, sat, urg, rayK, streakK, sharp;
     uniform vec3 rayCol;
-    uniform vec3 lift, gain;
+    uniform vec3 lift, gain, shT, hiT; uniform float con; uniform vec4 zb;
     uniform vec4 sh[${MAX_S}]; uniform int nS;
     uniform vec4 lp[${MAX_L}]; uniform vec3 lc[${MAX_L}]; uniform int nL;
     void main(){
@@ -60,6 +60,12 @@ const Post = (() => {
       vec2 ss = vec2(st.x, 1.0 - st.y);
       if (ca > 0.002) { vec2 o = (ss - 0.5) * ca * 0.018; c = vec3(texture2D(scene, ss + o).r, texture2D(scene, ss).g, texture2D(scene, ss - o).b); }
       else c = texture2D(scene, ss).rgb;
+      if (zb.z > 0.002) {
+        // radial zoom blur toward the impact point (punchy hit feel)
+        vec2 zc = vec2(zb.x, 1.0 - zb.y), dz = (ss - zc) * zb.z * 0.035; vec3 acc = c;
+        for (int i = 1; i < 8; i++) acc += texture2D(scene, ss - dz * float(i)).rgb;
+        c = mix(c, acc / 8.0, smoothstep(0.02, 0.25, length((ss - zc) * vec2(asp, 1.0))));
+      }
       if (sharp > 0.0) {
         vec3 n = texture2D(scene, ss + vec2(spx.x, 0.0)).rgb + texture2D(scene, ss - vec2(spx.x, 0.0)).rgb
                + texture2D(scene, ss + vec2(0.0, spx.y)).rgb + texture2D(scene, ss - vec2(0.0, spx.y)).rgb;
@@ -83,6 +89,10 @@ const Post = (() => {
       vec3 x = max(c, 0.0);
       vec3 fil = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
       c = mix(x / (1.0 + max(x - 0.84, 0.0) * 0.62), fil * 1.04, 0.4);
+      // contrast S-curve + split toning (cool shadows / warm highlights, per world)
+      vec3 cc = clamp(c, 0.0, 1.0); c = mix(c, cc * cc * (3.0 - 2.0 * cc), con);
+      float lum = dot(c, vec3(0.299, 0.587, 0.114));
+      c += shT * (1.0 - smoothstep(0.0, 0.45, lum)) + hiT * smoothstep(0.55, 1.0, lum);
       vec2 q = uv - 0.5;
       float r2 = dot(q, q);
       c *= 1.0 - r2 * vig;
@@ -179,13 +189,14 @@ const Post = (() => {
   function lightUV(u, v, r, col, k = 1) { if (lights.length < MAX_L) lights.push([u, 1 - v, r, k, col]); }
   function shock(x, y, rPx, k = 1) { if (shocks.length < MAX_S) shocks.push([x / innerWidth, 1 - y / innerHeight, rPx / innerHeight, k]); }
   function kick(v) { ca = Math.min(0.9, ca + v); }
+  function zoomBlur(x, y, k) { if (k > zbs[2]) zbs = [x / innerWidth, 1 - y / innerHeight, Math.min(1, k)]; }
   function setUrgency(v) { urgency = Math.max(0, Math.min(1, v)); }
   const GRADES = {
-    village: { lift: [0.0, 0.002, 0.012], gain: [0.97, 1.0, 1.04], sat: 1.12, bloom: 0.56, thresh: 0.82 },
-    workshop: { lift: [0.014, 0.006, 0.0], gain: [1.04, 0.99, 0.93], sat: 1.08, bloom: 0.78, thresh: 0.71 },
-    forest: { lift: [0.0, 0.009, 0.016], gain: [0.94, 1.01, 1.04], sat: 1.08, bloom: 0.62, thresh: 0.8 },
-    square: { lift: [0.012, 0.002, 0.018], gain: [1.04, 0.99, 1.02], sat: 1.12, bloom: 0.78, thresh: 0.71 },
-    menu: { lift: [0.005, 0.005, 0.015], gain: [1.01, 1.0, 1.03], sat: 1.08, bloom: 0.78, thresh: 0.72 },
+    village: { lift: [0.0, 0.002, 0.012], gain: [0.97, 1.0, 1.04], sat: 1.12, bloom: 0.56, thresh: 0.82, con: 0.22, shT: [-0.012, 0.0, 0.03], hiT: [0.03, 0.018, -0.01] },
+    workshop: { lift: [0.014, 0.006, 0.0], gain: [1.04, 0.99, 0.93], sat: 1.08, bloom: 0.78, thresh: 0.71, con: 0.26, shT: [0.0, -0.006, 0.02], hiT: [0.04, 0.02, -0.02] },
+    forest: { lift: [0.0, 0.009, 0.016], gain: [0.94, 1.01, 1.04], sat: 1.08, bloom: 0.62, thresh: 0.8, con: 0.22, shT: [-0.015, 0.008, 0.03], hiT: [0.012, 0.02, 0.0] },
+    square: { lift: [0.012, 0.002, 0.018], gain: [1.04, 0.99, 1.02], sat: 1.12, bloom: 0.78, thresh: 0.71, con: 0.24, shT: [0.0, -0.008, 0.03], hiT: [0.045, 0.02, -0.015] },
+    menu: { lift: [0.005, 0.005, 0.015], gain: [1.01, 1.0, 1.03], sat: 1.08, bloom: 0.78, thresh: 0.72, con: 0.18, shT: [-0.006, 0.0, 0.02], hiT: [0.025, 0.014, -0.006] },
   };
   function setGrade(name) { target = GRADES[name] || GRADES.menu; }
 
@@ -204,9 +215,11 @@ const Post = (() => {
       lift: [lerp(grade.lift[0], target.lift[0]), lerp(grade.lift[1], target.lift[1]), lerp(grade.lift[2], target.lift[2])],
       gain: [lerp(grade.gain[0], target.gain[0]), lerp(grade.gain[1], target.gain[1]), lerp(grade.gain[2], target.gain[2])],
       sat: lerp(grade.sat, target.sat), bloom: lerp(grade.bloom, target.bloom), thresh: lerp(grade.thresh, target.thresh),
+      con: lerp(grade.con, target.con), shT: grade.shT.map((v, i) => lerp(v, target.shT[i])), hiT: grade.hiT.map((v, i) => lerp(v, target.hiT[i])),
     };
     ca *= Math.pow(0.06, dt);
     urgency *= Math.pow(0.2, dt);
+    zbs[2] *= Math.pow(0.0005, dt);
     resize();
     gl.bindTexture(gl.TEXTURE_2D, tex.scene);
     // Upload the opaque 2D canvas as-is (no FLIP_Y, no un-premultiply; the shaders flip v instead)
@@ -239,14 +252,16 @@ const Post = (() => {
       gl.uniform1f(u.rayK, sunK > 0.01 && sunPos ? sunK : 0); gl.uniform3fv(u.rayCol, sunPos ? sunPos[2] : [1, 1, 1]);
       gl.uniform1f(u.streakK, hi ? 0.32 : 0); gl.uniform1f(u.sharp, hi ? 0.16 : 0.08);
       gl.uniform2f(u.spx, 1 / src.width, 1 / src.height);
-      gl.uniform2f(u.res, W, H); gl.uniform1f(u.bloomK, grade.bloom); gl.uniform1f(u.ca, ca); gl.uniform1f(u.time, time);
+      gl.uniform2f(u.res, W, H); gl.uniform1f(u.bloomK, grade.bloom * (1 + ca * 0.9)); gl.uniform1f(u.ca, ca); gl.uniform1f(u.time, time);
       gl.uniform1f(u.grain, (quality === 'high' || quality === 'auto') ? 0.026 : 0.014);
       gl.uniform1f(u.vig, 0.52); gl.uniform1f(u.sat, grade.sat); gl.uniform1f(u.urg, urgency);
       gl.uniform3fv(u.lift, grade.lift); gl.uniform3fv(u.gain, grade.gain);
+      gl.uniform3fv(u.shT, grade.shT); gl.uniform3fv(u.hiT, grade.hiT); gl.uniform1f(u.con, grade.con);
+      gl.uniform4f(u.zb, zbs[0], zbs[1], zbs[2], 0);
       gl.uniform4fv(u.sh, spBuf); gl.uniform1i(u.nS, nS);
       gl.uniform4fv(u.lp, lpBuf); gl.uniform3fv(u.lc, lcBuf); gl.uniform1i(u.nL, nL);
     });
     lights.length = 0; shocks.length = 0; sun = null;
   }
-  return { init, render, light, lightUV, setSun, shock, kick, setUrgency, setGrade, setQuality, get enabled() { return enabled; }, get supported() { return !!gl; }, get fps() { return Math.round(1 / Math.max(0.001, emaDt)); } };
+  return { init, render, light, lightUV, setSun, shock, kick, zoomBlur, setUrgency, setGrade, setQuality, get enabled() { return enabled; }, get supported() { return !!gl; }, get fps() { return Math.round(1 / Math.max(0.001, emaDt)); } };
 })();
