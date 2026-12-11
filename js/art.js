@@ -182,6 +182,62 @@ const Art = (() => {
   // sprite scale tweaks for generated images (how big the image is relative to physics radius)
   const IMG_SCALE = { candycane: 2.5, nutcracker: 2.5, gingerbread: 2.5, snowman: 2.5, imp: 2.6, jack: 2.6, yeti: 2.5, yetiboss: 2.6, toyking: 2.6, krampus: 2.8, coal: 2.5, golem: 2.6, frostgiant: 2.7 };
 
+  // ---- Scene lighting for sprites ----
+  // Each sprite frame gets cached masks (built once, ~200px): a white silhouette (hit flash), a rim-light
+  // band on the edge facing the world's key light (moon / window) and a soft shade band on the far side.
+  // The light direction is worked out per draw in the sprite's own space, so rotated, flipped and
+  // tumbling characters stay lit from the right side.
+  const LIGHT = {
+    village: { rim: '#dceaff', shade: '#16244e', rk: 0.62, sk: 0.34 },
+    forest: { rim: '#b8fff0', shade: '#0a2c46', rk: 0.6, sk: 0.34 },
+    square: { rim: '#ffd8b4', shade: '#2a1640', rk: 0.62, sk: 0.34 },
+    workshop: { rim: '#ffcf96', shade: '#3c1606', rk: 0.66, sk: 0.32 },
+  };
+  const NB = 16, maskCache = new Map();
+  let maskOrder = [];
+  function mask(img, mode, b, col) {
+    const id = img.__mid || (img.__mid = Math.random().toString(36).slice(2));
+    const key = id + mode + b + col; let cv = maskCache.get(key);
+    if (cv) return cv;
+    const R = Math.min(1, 200 / Math.max(img.width, img.height)), w = Math.max(2, Math.round(img.width * R)), h = Math.max(2, Math.round(img.height * R));
+    cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
+    x.drawImage(img, 0, 0, w, h);
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, w, h);
+    if (mode !== 'sil') {
+      const a = b / NB * TAU, d = (mode === 'rim' ? 0.05 : 0.2) * Math.max(w, h), lx = Math.cos(a), ly = Math.sin(a);
+      x.globalCompositeOperation = 'destination-out'; x.filter = `blur(${(d * (mode === 'rim' ? 0.35 : 0.5)).toFixed(1)}px)`;
+      // rim: keep pixels whose neighbour toward the light is empty; shade: the same on the far side
+      const s = mode === 'rim' ? -1 : 1;
+      x.drawImage(img, s * lx * d, s * ly * d, w, h);
+      x.filter = 'none';
+    }
+    maskCache.set(key, cv); maskOrder.push(key);
+    if (maskOrder.length > 240) maskCache.delete(maskOrder.shift());
+    return cv;
+  }
+  // which of the NB directions the key light comes from, in the sprite's local space
+  function lightBucket(c) {
+    const kl = typeof Scenery !== 'undefined' && Scenery.keyLight;
+    if (!kl) return -1;
+    const m = c.getTransform(), dpr = (typeof Game !== 'undefined' && Game.dpr) || 1;
+    const vx = kl.x - m.e / dpr, vy = kl.y - m.f / dpr;
+    const det = m.a * m.d - m.b * m.c; if (!det) return -1;
+    const lx = (m.d * vx - m.c * vy) / det, ly = (-m.b * vx + m.a * vy) / det;
+    return ((Math.round(Math.atan2(ly, lx) / TAU * NB) % NB) + NB) % NB;
+  }
+  function lightSprite(c, img, x, y, w, h, st) {
+    if (st.lit) {
+      const L = LIGHT[typeof BG !== 'undefined' && BG.world] || LIGHT.village, b = lightBucket(c);
+      if (b >= 0) {
+        const ga = c.globalAlpha;
+        c.globalAlpha = ga * L.sk; c.drawImage(mask(img, 'shade', b, L.shade), x, y, w, h);
+        c.globalAlpha = ga * L.rk * (st.litK ?? 1); c.drawImage(mask(img, 'rim', b, L.rim), x, y, w, h);
+        c.globalAlpha = ga;
+      }
+    }
+    if (st.flash > 0) { const ga = c.globalAlpha; c.globalAlpha = ga * Math.min(1, st.flash); c.drawImage(mask(img, 'sil', 0, '#fff'), x, y, w, h); c.globalAlpha = ga; }
+  }
+
   // Draw a character centered at (x,y) with radius r. st: {t, blink, look, mood, squash:{x,y}, rot, flash, alpha, flip}
   function draw(c, key, x, y, r, st = {}) {
     c.save(); c.translate(x, y);
@@ -206,12 +262,16 @@ const Art = (() => {
       // frames share one crop box per character: size them so the idle body matches the old sprite width
       const k = IMG_SCALE[key] || 2.35, w = k / meta.bodyW, h = w * meta.h / meta.w;
       c.drawImage(fr, -w * meta.cx, -h * meta.cy - k * 0.04, w, h);
+      lightSprite(c, fr, -w * meta.cx, -h * meta.cy - k * 0.04, w, h, st);
     } else if (im) {
       const k = IMG_SCALE[key] || 2.35, w = k, h = k * im.height / im.width;
       c.drawImage(im, -w / 2, -h / 2 - (h - k) * 0.25, w, h);
+      lightSprite(c, im, -w / 2, -h / 2 - (h - k) * 0.25, w, h, st);
       if (st.blink > 0.5 && !st.noBlink) { /* generated art can't blink; a quick squint squash sells it instead */ }
-    } else (V[key] || V.imp)(c, st);
-    if (st.flash > 0) { c.globalCompositeOperation = 'source-atop'; c.globalAlpha = st.flash; c.fillStyle = '#fff'; c.fillRect(-2, -2, 4, 4); }
+    } else {
+      (V[key] || V.imp)(c, st);
+      if (st.flash > 0) { c.globalAlpha *= Math.min(1, st.flash) * 0.8; c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 0.95, 0, TAU); c.fill(); }
+    }
     c.restore();
   }
   // Portrait for DOM (data URL), cached

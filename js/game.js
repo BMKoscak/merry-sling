@@ -1533,7 +1533,7 @@ const Game = (() => {
       if (mode === 'versus' && p.i === 1 && players[0].sling === p.sling) return;
       const x = p.sling.x - 70 - i * 52 - (mode === 'coop' && p.i === 0 ? 0 : 0), hr = HEROES[k].r * 0.85;
       const hop = Math.max(0, Math.sin(time * 3 + i * 1.3)) * 10;
-      Art.draw(c, k, x, GROUND - hr - hop, hr, { t: time, pose: cheerCrowd > 0 ? 'cheer' : undefined, blink: Math.sin(time * 0.9 + i * 2) > 0.97 ? 1 : 0, look: { x: 1, y: 0 }, squash: { x: 1 + (hop < 2 ? 0.08 : -0.04), y: 1 - (hop < 2 ? 0.08 : -0.06) } });
+      Art.draw(c, k, x, GROUND - hr - hop, hr, { t: time, lit: true, pose: cheerCrowd > 0 ? 'cheer' : undefined, blink: Math.sin(time * 0.9 + i * 2) > 0.97 ? 1 : 0, look: { x: 1, y: 0 }, squash: { x: 1 + (hop < 2 ? 0.08 : -0.04), y: 1 - (hop < 2 ? 0.08 : -0.06) } });
     });
     if (mode === 'versus' && p.i === 1) {
       // in versus, show P2's queue mirrored on the left edge
@@ -1549,7 +1549,7 @@ const Game = (() => {
       // faint previous-shot ghost arc + live predictive aim arc
       if (p.prevPull && (p.pull || shotsUsed > 0)) drawGhostAim(p, a);
       if (p.pull && Vector.magnitude(p.pull) > 22) drawAim(p, a);
-      Art.draw(c, p.loaded, hx, hy, hr, { t: time, pose: pullK > 0.3 ? 'yell' : (Math.sin(time * 0.8 + p.i) > 0.97 ? 'blink' : 'idle'), look: { x: 1, y: -0.2 }, squash: { x: 1 + pullK * 0.18, y: 1 - pullK * 0.14 }, rot: p.pull ? Math.atan2(-p.pull.y, -p.pull.x) * 0.3 : 0 });
+      Art.draw(c, p.loaded, hx, hy, hr, { t: time, lit: true, pose: pullK > 0.3 ? 'yell' : (Math.sin(time * 0.8 + p.i) > 0.97 ? 'blink' : 'idle'), look: { x: 1, y: -0.2 }, squash: { x: 1 + pullK * 0.18, y: 1 - pullK * 0.14 }, rot: p.pull ? Math.atan2(-p.pull.y, -p.pull.x) * 0.3 : 0 });
       // front leather band + stitched pouch attached to left fork collar
       const fx = Assets.img.slingshot ? 52 : 36, fy = Assets.img.slingshot ? -2 : -10;
       c.save(); c.lineCap = 'round';
@@ -1620,7 +1620,7 @@ const Game = (() => {
     const alpha = e.fade != null ? Math.max(0, e.fade / 0.5) : 1;
     c.save(); c.translate(b.position.x, b.position.y); c.rotate(e.firstHit ? 0 : ang); c.scale(1 + st, 1 - st * 0.7); c.rotate(e.firstHit ? 0 : -ang);
     const hpose = e.firstHit ? 'dizzy' : (e.slam || e.dash > 0 || e.chomp > 0 || (e.used && e.flight - (e.usedAt || 0) < 0.5)) ? 'yell' : 'fly';
-    Art.draw(c, e.k, 0, 0, e.r, { t: time, pose: hpose, rot: e.firstHit ? b.angle : 0, look: { x: Math.sign(v.x) || 1, y: 0 }, alpha });
+    Art.draw(c, e.k, 0, 0, e.r, { t: time, lit: true, pose: hpose, rot: e.firstHit ? b.angle : 0, look: { x: Math.sign(v.x) || 1, y: 0 }, alpha });
     if (e.chomp > 0 || e.dash > 0 || e.slam) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35; c.fillStyle = e.chomp > 0 ? '#ffd84a' : e.slam ? '#ff6a6a' : '#ffe8a0'; c.beginPath(); c.arc(0, 0, e.r * 1.5, 0, TAU); c.fill(); }
     c.restore();
     // "TAP!" hint while special is available
@@ -1671,7 +1671,7 @@ const Game = (() => {
     const near = fly && Vector.magnitude(Vector.sub(fly.body.position, p)) < 520;
     const vpose = e.flash > 0.35 ? 'hurt' : e.talk > 0.05 ? (Math.sin(time * 16) > -0.2 ? 'laugh' : 'idle') : near ? 'scared' : (e.blink > 0.5 ? 'blink' : 'idle');
     Art.draw(c, e.def.art, p.x + rnd(-sh, sh), p.y + rnd(-sh, sh) - laugh * 6, e.r, {
-      t: time, pose: vpose, blink: e.blink, look, mood: 'angry', talk: laugh, flash: e.flash * 0.5, rot: e.def.boss ? 0 : b.angle,
+      t: time, lit: true, pose: vpose, blink: e.blink, look, mood: 'angry', talk: laugh, flash: e.flash * 0.5, rot: e.def.boss ? 0 : b.angle,
       squash: { x: 1 + bob + laugh * 0.08 - sqA, y: 1 - bob - laugh * 0.05 + sqA }, flip: look.x > 0 && Assets.img[e.def.art] ? true : false,
     });
     if (e.def.boss && e.staggerT > 0) {
@@ -1735,7 +1735,9 @@ const Game = (() => {
       }
       // 3D tactile bevel + world-matched ambient bounce & rim tint so forts blend into each painting!
       c.save(); path(); c.clip();
-      const bev = c.createLinearGradient(0, -h / 2, 0, h / 2);
+      // light always comes from above in world space, so a toppled block keeps its lit top / dark underside
+      const ua = b.angle, L = Math.max(w, h) / 2, ux = -Math.sin(ua) * L, uy = -Math.cos(ua) * L;
+      const bev = c.createLinearGradient(ux, uy, -ux, -uy);
       if (BG.world === 'workshop') {
         bev.addColorStop(0, 'rgba(255,235,195,0.18)');
         bev.addColorStop(0.55, 'rgba(0,0,0,0)');

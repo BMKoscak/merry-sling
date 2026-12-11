@@ -9,6 +9,7 @@ const Scenery = (() => {
   let cfg = null, world = null, t = 0;
   let layers = [], walkers = [], flyers = [], parts = [], smoke = [];
   let snowballs = [], birds = [], wisps = [], notes = [], nextBall = 1.8, nextNote = 1.2, comboGlow = 0;
+  const keyLight = { x: 1200, y: 80 };   // screen position of the world's key light, for sprite rim lighting
   let flocks = [], nextFlock = 5, nextSled = 4;
   let flick = 0, nextFly = 4, lastCam = null, view = null, clear = null, lite = false;
   const cache = new Map();
@@ -396,6 +397,7 @@ const Scenery = (() => {
       const x0 = sx(v, (cam.levelW || 3000) / 2, d) - tileW / 2;
       // Seamless Nano Banana 3 workshop wall tiling (zero mirror seams!)
       tileStrip(c, sky, x0, base - h, tileW, h, Wd, 1);
+      keyLight.x = Wd * 0.5; keyLight.y = base - h * 0.78;
       if (typeof Post !== 'undefined' && Post.enabled && Post.setSun) Post.setSun(Wd * 0.5, base - h * 0.78, [1, 0.8, 0.55], 0.5 + 0.05 * Math.sin(t * 0.7));
       // Warm rafters vignette above wall
       const rg = c.createLinearGradient(0, Math.max(0, base - h - 30), 0, base - h + h * 0.22);
@@ -413,6 +415,7 @@ const Scenery = (() => {
         let mx = (Wd - sw) / 2 + px + bs.u * sw, my = bottom - sh + bs.v * sh;
         // On wide screens the painted moon is cropped off the top: hang a real one in view instead.
         if (my < H * 0.02 && cfg.moon !== false) { mx = Math.min(Wd * 0.86, Math.max(Wd * 0.62, mx)); my = Math.max(H * 0.1, Math.min(v.hY * 0.32, H * 0.14)); drawMoon(c, mx, my, Math.min(Wd, H) * 0.048); }
+        keyLight.x = mx; keyLight.y = my;
         if (typeof Post !== 'undefined' && Post.enabled && Post.setSun) {
           const col = cfg.sun || [0.75, 0.88, 1];
           Post.setSun(mx, my, col, (cfg.sunK ?? 0.55) * (0.92 + 0.08 * Math.sin(t * 0.6)) * (1 + comboGlow * 0.25));
@@ -790,5 +793,5 @@ const Scenery = (() => {
 
   function setLite(v) { lite = !!v; }
   function setClear(a, b) { clear = a < b ? [a, b] : null; }
-  return { WORLDS, init, setClear, setLite, imgList, spr, meta, ready, setWorld, update, drawBack, drawFarAndLayers, drawFlyers, lightsForPost, react, cheer, comboSurge, get comboGlow() { return comboGlow; }, get view() { return view; }, get stats() { return { walkers: walkers.length, sleds: walkers.filter(w => w.mode === 'sled').length, flocks: flocks.length, parts: parts.length }; } };
+  return { WORLDS, init, setClear, setLite, imgList, spr, meta, ready, setWorld, update, drawBack, drawFarAndLayers, drawFlyers, lightsForPost, react, cheer, comboSurge, get comboGlow() { return comboGlow; }, get view() { return view; }, get keyLight() { return keyLight; }, get stats() { return { walkers: walkers.length, sleds: walkers.filter(w => w.mode === 'sled').length, flocks: flocks.length, parts: parts.length }; } };
 })();
