@@ -59,8 +59,24 @@ const Game = (() => {
     cv = canvas; c = cv.getContext('2d', { alpha: false }); // opaque: cheaper compositing and upload
     resize(); addEventListener('resize', resize);
   }
+  // Dynamic resolution: if frames run long, render the 2D canvas at a lower internal resolution
+  // (post-processing upscales it); creep back up once there is headroom again.
+  let resScale = 1, resT = 0, emaDt = 1 / 60, calmT = 0, trial = null, blockT = 0;
+  function adaptRes(dt) {
+    if (!(dt > 0.002 && dt < 0.049)) return;           // ignore hitches (level loads, tab switches)
+    emaDt = emaDt * 0.95 + dt * 0.05; resT += dt; blockT -= dt;
+    calmT = emaDt < 1 / 57 ? calmT + dt : 0;
+    if (trial && resT > 2) {
+      // keep the lower resolution only if it actually bought frame time; otherwise put it back
+      if (emaDt > trial.before * 0.88) { resScale = trial.prev; resize(); blockT = 45; }
+      trial = null; resT = 0; return;
+    }
+    if (!trial && blockT <= 0 && resT > 2 && emaDt > 1 / 52 && resScale > 0.7) {
+      trial = { prev: resScale, before: emaDt }; resScale = Math.max(0.7, resScale - 0.15); resT = 0; calmT = 0; resize();
+    } else if (!trial && resT > 2 && calmT > 8 && resScale < 1) { resScale = Math.min(1, resScale + 0.15); resT = 0; calmT = 0; resize(); }
+  }
   function resize() {
-    dpr = Math.min(Post.enabled ? 1.5 : 2, devicePixelRatio || 1);
+    dpr = Math.min(Post.enabled ? 1.5 : 2, devicePixelRatio || 1) * (Post.enabled ? resScale : Math.max(0.75, resScale));
     W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
     if (level) fitCamera(true);
   }
@@ -1642,11 +1658,15 @@ const Game = (() => {
     const fly = ents.find(h => h.type === 'hero' && !h.done);
     if (fly) { const d = Vector.sub(fly.body.position, p); const m = Vector.magnitude(d) || 1; look = { x: d.x / m, y: d.y / m }; }
     const laugh = e.talk > 0 ? Math.abs(Math.sin(time * 18)) * e.talk : 0;
+    // damped squash-and-stretch spring kicked by each hit
+    if (e.flash > (e.lastFlash || 0) + 0.15) e.sqV = (e.sqV || 0) - 5 - e.flash * 4;
+    e.lastFlash = e.flash; e.sqV = (e.sqV || 0) + (-(e.sqA || 0) * 220 - e.sqV * 11) / 60; e.sqA = (e.sqA || 0) + e.sqV / 60;
+    const sqA = Math.max(-0.3, Math.min(0.3, e.sqA || 0));
     const near = fly && Vector.magnitude(Vector.sub(fly.body.position, p)) < 520;
     const vpose = e.flash > 0.35 ? 'hurt' : e.talk > 0.05 ? (Math.sin(time * 16) > -0.2 ? 'laugh' : 'idle') : near ? 'scared' : (e.blink > 0.5 ? 'blink' : 'idle');
     Art.draw(c, e.def.art, p.x + rnd(-sh, sh), p.y + rnd(-sh, sh) - laugh * 6, e.r, {
       t: time, pose: vpose, blink: e.blink, look, mood: 'angry', talk: laugh, flash: e.flash * 0.5, rot: e.def.boss ? 0 : b.angle,
-      squash: { x: 1 + bob + laugh * 0.08, y: 1 - bob - laugh * 0.05 }, flip: look.x > 0 && Assets.img[e.def.art] ? true : false,
+      squash: { x: 1 + bob + laugh * 0.08 - sqA, y: 1 - bob - laugh * 0.05 + sqA }, flip: look.x > 0 && Assets.img[e.def.art] ? true : false,
     });
     if (e.def.boss && e.staggerT > 0) {
       c.save();
@@ -1937,7 +1957,7 @@ const Game = (() => {
     set onEnd(f) { onEnd = f; },
     get state() { return state; }, set state(s) { state = s; },
     get score() { return score; }, get mode() { return mode; }, get goal() { return goal && { text: goalText(goal) }; }, get levelIdx() { return levelIdx; }, get level() { return level; },
-    get players() { return players; }, get dpr() { return dpr; }, get vsScores() { return vsScores; }, get turn() { return turn; },
+    get players() { return players; }, get dpr() { return dpr; }, adaptRes, get resScale() { return resScale; }, get vsScores() { return vsScores; }, get turn() { return turn; },
     debug: { get ents() { return ents; }, get raiders() { return raiders; }, get getaway() { return getaway; }, get bossEnt() { return bossEnt; }, get portalX() { return portalX; }, spawnRaider, foilRaider, kill, enemiesLeft, ability, launch, get engine() { return engine; } },
   };
 })();

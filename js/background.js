@@ -10,7 +10,7 @@ const BG = (() => {
     forest: { img: 'bg_forest', sky: ['#020a1e', '#0b2a4a', '#1d5a6a'], aurora: true, snow: 1.6, outdoors: true, wolves: true, ground: 'snow', music: 'forest', subFill: ['#09253d', '#030e1a'] },
     square: { img: 'bg_square', sky: ['#0c0f2e', '#2a1f5a', '#a0507a'], snow: 0.8, fireworks: true, sleigh: true, outdoors: true, lights: true, ground: 'cobble', music: 'square', subFill: ['#231d33', '#0e0b18'] },
   };
-  let W = 'village', t = 0;
+  let W = 'village', t = 0, gust = 0, gustT = 6, gustV = 0, driftX = 0;
   let stars = [], snow = [], events = [], trees = [], walkers = [], fw = [], motes = [], tufts = [];
   let nextSleigh = 6, nextShoot = 3, nextFw = 2, nextWalker = 1;
   let lastCam = { x: 1500, y: 600, zoom: 0.5, levelW: 3000 };
@@ -40,7 +40,11 @@ const BG = (() => {
     Scenery.setWorld(name);
     W = name; t = 0; events = []; fw = []; walkers = [];
     stars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random() * 0.6, s: rnd(0.6, 2.2), p: rnd(0, TAU), sp: rnd(1, 3) }));
-    snow = Array.from({ length: 260 }, () => ({ x: Math.random(), y: Math.random(), d: Math.random() < 0.6 ? 0 : Math.random() < 0.7 ? 1 : 2, p: rnd(0, TAU), sp: rnd(0.6, 1.4) }));
+    // three depths: 0 = far powder (behind the stage), 1 = mid flakes, 2 = big out-of-focus flakes near the lens
+    snow = [];
+    for (let i = 0; i < 150; i++) snow.push({ x: Math.random(), y: Math.random(), d: 1, p: rnd(0, TAU), sp: rnd(0.7, 1.3), s: rnd(0.8, 1.6), r: rnd(0, TAU) });
+    for (let i = 0; i < 16; i++) snow.push({ x: Math.random(), y: Math.random(), d: 2, p: rnd(0, TAU), sp: rnd(0.6, 1.1), s: rnd(0.6, 1.5) });
+    gust = 0; gustT = rnd(4, 9);
     motes = Array.from({ length: 85 }, () => ({ x: Math.random(), y: Math.random(), p: rnd(0, TAU), s: rnd(1.2, 3.2) }));
     trees = [];
     tufts = [];
@@ -55,6 +59,10 @@ const BG = (() => {
 
   function update(dt) {
     t += dt;
+    // wind gusts: a slow swell every few seconds that sweeps the snow sideways
+    if ((gustT -= dt) < 0) { gustV = rnd(0.6, 1.4) * (Math.random() < 0.75 ? 1 : -1); gustT = rnd(6, 13); }
+    gust += (gustV - gust) * Math.min(1, dt * 0.9); gustV *= Math.pow(0.55, dt);
+    driftX += (Math.sin(t * 0.3) * 0.35 + 0.3 + gust) * 60 * dt;
     Scenery.update(dt);
     const cfg = WORLDS[W];
     if (cfg.sleigh && (nextSleigh -= dt) < 0) { events.push({ type: 'sleigh', t: 0, dur: 11, y: rnd(0.08, 0.22), dir: Math.random() < 0.5 ? 1 : -1 }); nextSleigh = rnd(18, 32); Snd.play('sleigh', { vol: 0.25, verb: 0.6 }); }
@@ -249,16 +257,56 @@ const BG = (() => {
     if (w.gift) { c.globalAlpha = 0.9; c.fillStyle = ['#d6293a', '#2fae4e', '#ffc93c'][(w.y * 3) | 0]; c.fillRect(6, -26, 12, 12); c.fillStyle = '#fff'; c.fillRect(11, -26, 2, 12); }
     c.restore();
   }
+  // Snow. Far powder = two scrolling pre-rendered tiles (a couple of dozen draws instead of hundreds),
+  // mid flakes = individual soft sprites, near-lens flakes = big out-of-focus bokeh.
+  let flakeSpr = null, bokehSpr = null, powder = null;
+  function flakeSprites() {
+    const mk = (S, stops) => { const cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'); const g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); stops.forEach(([o, col]) => g.addColorStop(o, col)); x.fillStyle = g; x.fillRect(0, 0, S, S); return cv; };
+    flakeSpr = mk(32, [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,0.9)'], [0.6, 'rgba(235,245,255,0.35)'], [1, 'rgba(235,245,255,0)']]);
+    bokehSpr = mk(96, [[0, 'rgba(255,255,255,0.5)'], [0.55, 'rgba(240,248,255,0.42)'], [0.8, 'rgba(230,242,255,0.2)'], [1, 'rgba(230,242,255,0)']]);
+    const T = 512; powder = document.createElement('canvas'); powder.width = powder.height = T;
+    const px = powder.getContext('2d');
+    for (let i = 0; i < 170; i++) {
+      const x = Math.random() * T, y = Math.random() * T, r = 0.9 + Math.random() * 1.9;
+      px.globalAlpha = 0.45 + Math.random() * 0.55;
+      for (const ox of [-T, 0, T]) for (const oy of [-T, 0, T]) px.drawImage(flakeSpr, x + ox - r, y + oy - r, r * 2, r * 2);
+    }
+  }
+  function powderLayer(c, Wd, H, scale, ox, oy, alpha) {
+    const T = 512 * scale, x0 = ((ox % T) + T) % T - T, y0 = ((oy % T) + T) % T - T;
+    c.globalAlpha = alpha;
+    for (let y = y0; y < H; y += T) for (let x = x0; x < Wd; x += T) c.drawImage(powder, x, y, T + 0.5, T + 0.5);
+  }
   function drawSnow(c, Wd, H, layer, density) {
-    const wind = Math.sin(t * 0.3) * 0.6 + 0.4;
-    c.fillStyle = '#fff';
+    if (!flakeSpr) flakeSprites();
+    const gw = (typeof Game !== 'undefined' && Game.wind) ? Game.wind * 6 : 0;
+    const wind = Math.sin(t * 0.3) * 0.35 + 0.3 + gust + gw;
+    const camPx = (lastCam.x || 1500) * (lastCam.zoom || 0.5);
+    const dens = Math.min(1, density);
+    if (layer === 0) {
+      // two powder planes at different depths drifting with the wind and the camera
+      powderLayer(c, Wd, H, 0.75, driftX * 0.55 - camPx * 0.12, t * 26, 0.5 * dens);
+      powderLayer(c, Wd, H, 1.0, driftX - camPx * 0.22, t * 48, 0.6 * dens);
+      c.globalAlpha = 1; return;
+    }
+    const camX = camPx / Wd;
+    const area = Math.min(1.6, (Wd * H) / (1600 * 900));
+    const SP = [0, 0.075, 0.14], SZ = [0, 3.4, 26], AL = [0, 0.85, 0.55], PAR = [0, 0.45, 1.3];
+    const cap = (layer === 2 ? 14 : 110) * area * Math.min(1.4, density);
+    let i = 0;
     for (const s of snow) {
-      if (s.d !== layer && !(layer === 2 && s.d === 2)) continue;
-      if (layer === 0 && s.d !== 0) continue;
-      const sp = [0.035, 0.07, 0.13][s.d] * s.sp, sz = [1.4, 2.6, 4.5][s.d];
-      const y = ((s.y + t * sp) % 1.05) * H, x = (((s.x + t * sp * 0.4 * wind + Math.sin(t * 0.8 + s.p) * 0.01) % 1) + 1) % 1 * Wd;
-      c.globalAlpha = [0.6, 0.8, 0.85][s.d] * Math.min(1, density);
-      c.beginPath(); c.arc(x, y, sz, 0, TAU); c.fill();
+      if (s.d !== layer) continue;
+      if (++i > cap) break;
+      const d = s.d, sp = SP[d] * s.sp;
+      const y = ((s.y + t * sp) % 1.08) * H - H * 0.04;
+      const sway = Math.sin(t * (0.9 + d * 0.3) + s.p) * (0.006 + d * 0.004);
+      const x = (((s.x + t * sp * 0.5 * wind + sway - camX * PAR[d]) % 1) + 1) % 1 * (Wd + 80) - 40;
+      const sz = SZ[d] * s.s;
+      c.globalAlpha = AL[d] * dens * (d === 2 ? 0.55 + 0.45 * Math.sin(t * 0.5 + s.p) : 1);
+      if (d === 2) { c.drawImage(bokehSpr, x - sz, y - sz, sz * 2, sz * 2); continue; }
+      // gusts stretch the mid flakes sideways into short streaks
+      const st = Math.min(2.6, 1 + Math.max(0, Math.abs(wind) - 0.5) * 1.6);
+      c.drawImage(flakeSpr, x - sz * st, y - sz, sz * 2 * st, sz * 2);
     }
     c.globalAlpha = 1;
   }

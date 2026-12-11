@@ -187,7 +187,16 @@ const Art = (() => {
     c.save(); c.translate(x, y);
     if (st.rot) c.rotate(st.rot);
     const sq = st.squash || { x: 1, y: 1 };
-    c.scale(r * sq.x * (st.flip ? -1 : 1), r * sq.y);
+    // secondary motion: idle breathing + weight shift, nervous trembling when scared
+    let bx = 1, by = 1;
+    if (st.t != null && !st.still) {
+      const seed = (key.charCodeAt(0) * 7.3 + x * 0.013 + y * 0.007) % TAU;
+      const pose0 = st.pose || 'idle';
+      if (pose0 === 'idle' || pose0 === 'blink' || pose0 === 'laugh') { const b = Math.sin(st.t * 2.3 + seed); bx = 1 - b * 0.018; by = 1 + b * 0.028; c.rotate(Math.sin(st.t * 0.9 + seed) * 0.035); }
+      else if (pose0 === 'scared') { c.translate(Math.sin(st.t * 47 + seed) * 0.025, 0); by = 0.97; }
+      else if (pose0 === 'cheer') { const b = Math.abs(Math.sin(st.t * 8 + seed)); by = 1 + b * 0.06; bx = 1 - b * 0.04; }
+    }
+    c.scale(r * sq.x * bx * (st.flip ? -1 : 1), r * sq.y * by);
     if (st.alpha != null) c.globalAlpha *= st.alpha;
     const meta = Assets.animMeta[key];
     const pose = st.pose || (st.blink > 0.5 ? 'blink' : 'idle');

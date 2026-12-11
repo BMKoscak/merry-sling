@@ -9,6 +9,7 @@ const Scenery = (() => {
   let cfg = null, world = null, t = 0;
   let layers = [], walkers = [], flyers = [], parts = [], smoke = [];
   let snowballs = [], birds = [], wisps = [], notes = [], nextBall = 1.8, nextNote = 1.2, comboGlow = 0;
+  let flocks = [], nextFlock = 5, nextSled = 4;
   let flick = 0, nextFly = 4, lastCam = null, view = null, clear = null, lite = false;
   const cache = new Map();
 
@@ -21,7 +22,7 @@ const Scenery = (() => {
   const WORLDS = {
     village: {
       sky: 'village_sky', far: 'village_far', farD: 13, farShow: 0.45, mid: 'mid_village', stage: 'stage_village',
-      hor: 0.58, ground: ['#e4eefc', '#9eb6db'], fog: [118, 152, 210], fogK: 0.28, shadow: [14, 28, 68], mist: [195, 222, 255, 0.14],
+      hor: 0.58, ground: ['#e4eefc', '#9eb6db'], fog: [118, 152, 210], fogK: 0.28, sun: [0.8, 0.9, 1], sunK: 0.6, shadow: [14, 28, 68], mist: [195, 222, 255, 0.14],
       layers: [
         { d: 5.2, cell: 230, fill: 0.92, items: [['village_house', 530, 6, 2], ['village_prop', 520, [0, 1, 2, 3]]] },
         { d: 3.1, cell: 320, fill: 0.82, items: [['village_house', 550, 6, 2.6], ['village_prop', 610, [0, 1, 2, 3], 2], ['village_prop', 530, [4]], ['village_prop', 240, [5]]] },
@@ -44,7 +45,7 @@ const Scenery = (() => {
     },
     forest: {
       sky: 'forest_sky', far: 'forest_far', farD: 13, farShow: 0.78, mid: 'mid_forest', stage: 'stage_forest',
-      hor: 0.58, ground: ['#d4ebfa', '#84aed4'], fog: [54, 112, 162], fogK: 0.30, shadow: [8, 30, 58], mist: [130, 240, 220, 0.14],
+      hor: 0.58, ground: ['#d4ebfa', '#84aed4'], fog: [54, 112, 162], fogK: 0.30, sun: [0.5, 1, 0.88], sunK: 0.55, shadow: [8, 30, 58], mist: [130, 240, 220, 0.14],
       layers: [
         { d: 5.2, cell: 165, fill: 0.92, items: [['forest_prop', 570, [0, 1, 2, 3, 4, 6]]] },
         { d: 3.15, cell: 235, fill: 0.85, items: [['forest_prop', 670, [0, 1, 2, 3, 4, 6], 4], ['forest_prop', 155, [5, 7]]] },
@@ -56,7 +57,7 @@ const Scenery = (() => {
     },
     square: {
       sky: 'square_sky', skyDim: 0.16, far: 'square_far', farD: 13, farShow: 0.76, mid: 'mid_square', stage: 'stage_square',
-      hor: 0.58, ground: ['#e3dff2', '#7e7699'], fog: [138, 102, 162], fogK: 0.26, shadow: [24, 16, 46], mist: [245, 195, 220, 0.12],
+      hor: 0.58, ground: ['#e3dff2', '#7e7699'], fog: [138, 102, 162], fogK: 0.26, sun: [1, 0.78, 0.82], sunK: 0.5, shadow: [24, 16, 46], mist: [245, 195, 220, 0.12],
       layers: [
         { d: 5.1, cell: 260, fill: 0.96, items: [['square_house', 640, 6]] },
         { d: 3.1, cell: 330, fill: 0.92, items: [['square_house', 680, 6, 3], ['square_tree', 1320, [0], 0, 'center'], ['square_prop', 245, [0]], ['square_prop', 265, [1, 6]]] },
@@ -133,10 +134,52 @@ const Scenery = (() => {
     cache.set(ck, g); return g;
   }
 
+  // Brightest soft spot of a painted sky (the moon / glow), found once per image on a tiny
+  // offscreen copy. Drives the post-processing light shafts. Returns {u,v} in image space.
+  const brightCache = new Map();
+  function brightSpot(im) {
+    if (brightCache.has(im)) return brightCache.get(im);
+    let best = null;
+    try {
+      const w = 96, h = Math.max(8, Math.round(96 * im.height / im.width));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const x = cv.getContext('2d', { willReadFrequently: true });
+      x.filter = 'blur(3px)'; x.drawImage(im, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data; let bl = 0;
+      for (let j = 0; j < h * 0.7; j++) for (let i = 0; i < w; i++) {
+        const k = (j * w + i) * 4, l = d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11;
+        if (l > bl) { bl = l; best = { u: (i + 0.5) / w, v: (j + 0.5) / h, l: l / 255 }; }
+      }
+    } catch (e) { }
+    brightCache.set(im, best); return best;
+  }
+
+  // Moon with a soft multi-layer halo, craters and a faint rim (only when the painted one is out of frame).
+  let moonSpr = null;
+  function drawMoon(c, x, y, r) {
+    if (!moonSpr) {
+      const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const m = cv.getContext('2d'), R = S * 0.16, C = S / 2;
+      const halo = m.createRadialGradient(C, C, R * 0.8, C, C, C);
+      halo.addColorStop(0, 'rgba(225,238,255,0.55)'); halo.addColorStop(0.25, 'rgba(190,215,255,0.18)'); halo.addColorStop(1, 'rgba(160,190,255,0)');
+      m.fillStyle = halo; m.fillRect(0, 0, S, S);
+      const body = m.createRadialGradient(C - R * 0.35, C - R * 0.35, R * 0.1, C, C, R);
+      body.addColorStop(0, '#fffef6'); body.addColorStop(0.7, '#f1f0e4'); body.addColorStop(1, '#d9dcd8');
+      m.fillStyle = body; m.beginPath(); m.arc(C, C, R, 0, TAU); m.fill();
+      m.save(); m.beginPath(); m.arc(C, C, R, 0, TAU); m.clip();
+      for (const [u, w, rr, a] of [[-0.3, -0.2, 0.22, 0.13], [0.25, 0.1, 0.3, 0.1], [-0.05, 0.38, 0.16, 0.12], [0.35, -0.38, 0.12, 0.1], [-0.42, 0.25, 0.1, 0.09]]) {
+        m.fillStyle = `rgba(150,155,170,${a})`; m.beginPath(); m.arc(C + u * R, C + w * R, rr * R, 0, TAU); m.fill();
+      }
+      m.restore();
+      moonSpr = cv;
+    }
+    const s = r / (256 * 0.16);
+    c.drawImage(moonSpr, x - 128 * s, y - 128 * s, 256 * s, 256 * s);
+  }
+
   // ---------- setup ----------
   function setWorld(name) {
     world = name; cfg = WORLDS[name]; t = 0; walkers = []; flyers = []; parts = []; smoke = [];
-    snowballs = []; birds = []; notes = []; flick = 0; nextFly = 3; nextBall = 1.6; nextNote = 1.0; comboGlow = 0;
+    snowballs = []; birds = []; notes = []; flocks = []; nextFlock = 3 + Math.random() * 5; nextSled = 3 + Math.random() * 5; flick = 0; nextFly = 3; nextBall = 1.6; nextNote = 1.0; comboGlow = 0;
     wisps = name === 'forest' ? Array.from({ length: 24 }, (_, i) => ({ u: (i + Math.random()) / 24, y: Math.random(), ph: Math.random() * TAU, s: 1.8 + Math.random() * 2.6, sp: 0.04 + Math.random() * 0.05 })) : [];
     layers = cfg ? cfg.layers.map((L, i) => ({ ...L, id: i + 1, sway: new Map() })) : [];
   }
@@ -163,8 +206,25 @@ const Scenery = (() => {
     if (v && cfg.walkers) {
       const want = lite ? Math.ceil(cfg.walkers.n / 2) : cfg.walkers.n;
       while (walkers.length < want) spawnWalker(v, walkers.length < want * 0.6);
+      // sledders: kids whizzing across the snow on the near/mid layers
+      if (!cfg.indoor && !lite && (nextSled -= dt) < 0) {
+        nextSled = 7 + Math.random() * 10;
+        const kinds = cfg.walkers.kinds.filter(k => (k[3] || 'walk') === 'walk' && k[2] < 100);
+        if (kinds.length) {
+          const kind = pick(kinds, Math.random()), d = pick(cfg.walkers.layers, Math.random()), dir = Math.random() < 0.5 ? 1 : -1;
+          const halfW = v.Wd / 2 * d / v.zoom, cx = v.cx - v.drift * (d - 1), h = kind[2] * 1.22;
+          walkers.push({ k: kind[0] + '_' + pick(kind[1], Math.random()), d, x: cx - dir * halfW * 1.15, dir, face: dir, h, mode: 'sled', sp: h * (2.6 + Math.random() * 1.4), spd: 1, ph: 0, state: 'walk', st: 99, z: Math.random() * 0.6 });
+        }
+      }
       for (const w of walkers) {
+        if (w.face == null) w.face = w.dir;
+        w.face += (w.dir - w.face) * Math.min(1, dt * 7);
+        if (w.mode === 'sled') { w.x += w.dir * w.sp * dt; w.ph += dt; if (Math.random() < dt * 22) parts.push({ d: w.d, x: w.x - w.dir * w.h * 0.25, y: -2, vx: -w.dir * (30 + Math.random() * 50), vy: -40 - Math.random() * 50, g: 260, t: 0, life: 0.7, r: 3 + Math.random() * 4, kind: 'puff' }); continue; }
+        const prevStep = Math.sin(w.ph);
         w.ph += dt * (w.state === 'flee' ? 16 : w.state === 'cheer' ? 10 : w.mode === 'work' ? 6 : 8) * w.spd;
+        // a little puff of snow under each footfall
+        if (!cfg.indoor && !lite && (w.state === 'walk' || w.state === 'flee') && w.mode === 'walk' && Math.sign(prevStep) !== Math.sign(Math.sin(w.ph)) && Math.random() < 0.6)
+          parts.push({ d: w.d, x: w.x + w.dir * w.h * 0.08, y: -1, vx: (Math.random() - 0.5) * 16, vy: -12 - Math.random() * 14, g: 120, t: 0, life: 0.55, r: 2 + Math.random() * 2.5, kind: 'puff' });
         w.st -= dt;
         if (w.state === 'flee') { w.x += w.dir * w.sp * 3.2 * dt; if (w.st < 0) w.state = 'walk'; }
         else if (w.state === 'cheer') { if (w.st < 0) w.state = w.mode === 'walk' ? 'walk' : 'idle'; }
@@ -182,6 +242,14 @@ const Scenery = (() => {
       nextFly = 7 + Math.random() * 12;
     }
     for (const f of flyers) { f.x += f.dir * f.sp * dt; f.ph += dt; if (f.rise) f.y -= dt * 0.006; }
+    // flocks of small birds drifting across the sky in loose V formations
+    if (!cfg.indoor && !lite && (nextFlock -= dt) < 0) {
+      nextFlock = 10 + Math.random() * 14;
+      const dir = Math.random() < 0.5 ? 1 : -1, n = 5 + ((Math.random() * 6) | 0), y0 = 0.1 + Math.random() * 0.22, sp = 0.035 + Math.random() * 0.025, sz = 0.6 + Math.random() * 0.6;
+      flocks.push({ dir, sp, sz, x: dir > 0 ? -0.1 : 1.1, y: y0, birds: Array.from({ length: n }, (_, i) => { const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1; return { ox: -row * 0.018, oy: side * row * 0.011 + (Math.random() - 0.5) * 0.006, ph: Math.random() * TAU, fs: 9 + Math.random() * 3, wob: Math.random() * TAU }; }) });
+    }
+    for (const fl of flocks) { fl.x += fl.dir * fl.sp * dt; for (const b of fl.birds) { b.ph += dt * b.fs; b.wob += dt * 0.8; } }
+    flocks = flocks.filter(fl => fl.x > -0.35 && fl.x < 1.35);
     flyers = flyers.filter(f => f.x > -0.3 && f.x < 1.3);
     for (const p of parts) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     parts = parts.filter(p => p.t < p.life);
@@ -328,6 +396,7 @@ const Scenery = (() => {
       const x0 = sx(v, (cam.levelW || 3000) / 2, d) - tileW / 2;
       // Seamless Nano Banana 3 workshop wall tiling (zero mirror seams!)
       tileStrip(c, sky, x0, base - h, tileW, h, Wd, 1);
+      if (typeof Post !== 'undefined' && Post.enabled && Post.setSun) Post.setSun(Wd * 0.5, base - h * 0.78, [1, 0.8, 0.55], 0.5 + 0.05 * Math.sin(t * 0.7));
       // Warm rafters vignette above wall
       const rg = c.createLinearGradient(0, Math.max(0, base - h - 30), 0, base - h + h * 0.22);
       rg.addColorStop(0, 'rgba(16,7,3,0.96)'); rg.addColorStop(1, 'rgba(16,7,3,0)');
@@ -339,6 +408,16 @@ const Scenery = (() => {
       const s = Math.max(Wd * 1.12 / sky.width, bottom / sky.height), sw = sky.width * s, sh = sky.height * s;
       const px = -(v.cx - (cam.levelW || 3000) / 2) * v.zoom * 0.02 + v.drift * v.zoom * 0.1;
       c.drawImage(sky, (Wd - sw) / 2 + px, bottom - sh, sw, sh);
+      const bs = brightSpot(sky);
+      if (bs) {
+        let mx = (Wd - sw) / 2 + px + bs.u * sw, my = bottom - sh + bs.v * sh;
+        // On wide screens the painted moon is cropped off the top: hang a real one in view instead.
+        if (my < H * 0.02 && cfg.moon !== false) { mx = Math.min(Wd * 0.86, Math.max(Wd * 0.62, mx)); my = Math.max(H * 0.1, Math.min(v.hY * 0.32, H * 0.14)); drawMoon(c, mx, my, Math.min(Wd, H) * 0.048); }
+        if (typeof Post !== 'undefined' && Post.enabled && Post.setSun) {
+          const col = cfg.sun || [0.75, 0.88, 1];
+          Post.setSun(mx, my, col, (cfg.sunK ?? 0.55) * (0.92 + 0.08 * Math.sin(t * 0.6)) * (1 + comboGlow * 0.25));
+        }
+      }
       if (cfg.skyDim) { c.fillStyle = `rgba(28,10,48,${cfg.skyDim})`; c.fillRect(0, 0, Wd, bottom); }
       if (bottom < H) {
         const bg = c.createLinearGradient(0, v.hY - 10, 0, H);
@@ -556,16 +635,30 @@ const Scenery = (() => {
     const vr = variant(w.k, L.d, h * 1.3 * (window.devicePixelRatio || 1), L.dim || 1); if (!vr) return;
     const x = sx(v, w.x, L.d), gy = groundY(v, L.d) + w.z * 6 * s;
     let hop = 0, tilt = 0, sq = 1;
-    if (w.state === 'walk') { hop = Math.abs(Math.sin(w.ph)) * h * 0.07; tilt = Math.sin(w.ph) * 0.07; }
-    else if (w.state === 'flee') { hop = Math.abs(Math.sin(w.ph)) * h * 0.16; tilt = w.dir * 0.18; }
-    else if (w.state === 'cheer') { hop = Math.abs(Math.sin(w.ph)) * h * 0.25; sq = 1 + Math.sin(w.ph * 2) * 0.05; }
+    const step = Math.sin(w.ph), contact = Math.pow(1 - Math.abs(step), 6);
+    if (w.mode === 'sled') { tilt = w.dir * 0.1 + Math.sin(t * 11 + w.x) * 0.02; sq = 0.94; }
+    else if (w.state === 'walk') { hop = Math.abs(step) * h * 0.055; tilt = w.dir * 0.05 + step * 0.045; sq = 1 - contact * 0.07; }
+    else if (w.state === 'flee') { hop = Math.abs(step) * h * 0.16; tilt = w.dir * 0.2 + step * 0.05; sq = 1 - contact * 0.12; }
+    else if (w.state === 'cheer') { hop = Math.abs(step) * h * 0.25; sq = 1 + Math.sin(w.ph * 2) * 0.06; }
     else if (w.mode === 'work') { tilt = Math.sin(w.ph) * 0.09; sq = 1 + Math.abs(Math.sin(w.ph)) * 0.04; }
-    else { sq = 1 + Math.sin(w.ph * 0.4) * 0.018; }
+    else { sq = 1 + Math.sin(t * 1.9 + w.z * 9) * 0.02; tilt = Math.sin(t * 0.6 + w.z * 7) * 0.025; } // breathing, weight shifts
     const wd = h * m.w / m.h, pad = vr.pad * h / vr.h;
     const shCol = cfg.shadow || [10, 16, 40];
-    c.save(); c.translate(x, gy - hop); c.rotate(tilt); c.scale(w.dir * (1 / sq), sq);
-    c.globalAlpha = 0.24 * (1 - fogAmt(L.d)); c.fillStyle = `rgb(${shCol[0]},${shCol[1]},${shCol[2]})`;
-    c.beginPath(); c.ellipse(0, hop / sq, wd * 0.36, h * 0.055, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+    // turning: squeeze through edge-on instead of snapping round
+    const face = w.face == null ? w.dir : w.face, fx = Math.sign(face || 1) * Math.max(0.08, Math.abs(face));
+    c.save(); c.translate(x, gy);
+    c.globalAlpha = 0.24 * (1 - fogAmt(L.d)) * (1 - hop / (h * 0.5)); c.fillStyle = `rgb(${shCol[0]},${shCol[1]},${shCol[2]})`;
+    c.beginPath(); c.ellipse(0, 0, wd * 0.36 * (1 - hop / h), h * 0.05, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+    if (w.mode === 'sled') {
+      // little wooden sled under the rider
+      c.save(); c.rotate(tilt * 0.5); c.scale(w.dir, 1);
+      c.fillStyle = '#b3262f'; c.beginPath(); c.roundRect(-wd * 0.55, -h * 0.13, wd * 1.05, h * 0.1, h * 0.03); c.fill();
+      c.strokeStyle = '#d9a632'; c.lineWidth = Math.max(1, h * 0.022); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-wd * 0.58, -h * 0.015); c.lineTo(wd * 0.45, -h * 0.015); c.quadraticCurveTo(wd * 0.68, -h * 0.015, wd * 0.6, -h * 0.13); c.stroke();
+      c.restore();
+      c.translate(0, -h * 0.1);
+    }
+    c.translate(0, -hop); c.rotate(tilt); c.scale(fx * (1 / sq), sq);
     c.drawImage(vr.cv, -wd / 2 - pad, -h - pad, wd + pad * 2, h + pad * 2);
     c.restore();
   }
@@ -660,6 +753,17 @@ const Scenery = (() => {
 
   function drawFlyers(c) {
     const v = view; if (!v) return;
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const fl of flocks) {
+      c.strokeStyle = world === 'forest' ? 'rgba(20,40,60,0.75)' : 'rgba(22,30,60,0.72)';
+      for (const b of fl.birds) {
+        const x = (fl.x + b.ox * fl.dir) * v.Wd + Math.sin(b.wob) * 4, y = (fl.y + b.oy) * v.H + Math.sin(b.wob * 1.3) * 3;
+        const sz = v.H * 0.011 * fl.sz, wing = Math.sin(b.ph) * sz * 0.8;
+        c.lineWidth = Math.max(1.2, sz * 0.22);
+        c.beginPath(); c.moveTo(x - sz, y - wing); c.quadraticCurveTo(x - sz * 0.35, y - sz * 0.35 - wing * 0.3, x, y); c.quadraticCurveTo(x + sz * 0.35, y - sz * 0.35 - wing * 0.3, x + sz, y - wing); c.stroke();
+      }
+    }
+    c.restore();
     for (const f of flyers) {
       const im = spr(f.k), m = meta(f.k); if (!im || !m) continue;
       const h = v.H * f.h, w = h * m.w / m.h, x = f.x * v.Wd + v.drift * v.zoom * 0.05, y = f.y * v.H + Math.sin(f.ph * 1.7) * h * 0.12;
@@ -686,5 +790,5 @@ const Scenery = (() => {
 
   function setLite(v) { lite = !!v; }
   function setClear(a, b) { clear = a < b ? [a, b] : null; }
-  return { WORLDS, init, setClear, setLite, imgList, spr, meta, ready, setWorld, update, drawBack, drawFarAndLayers, drawFlyers, lightsForPost, react, cheer, comboSurge, get comboGlow() { return comboGlow; }, get view() { return view; } };
+  return { WORLDS, init, setClear, setLite, imgList, spr, meta, ready, setWorld, update, drawBack, drawFarAndLayers, drawFlyers, lightsForPost, react, cheer, comboSurge, get comboGlow() { return comboGlow; }, get view() { return view; }, get stats() { return { walkers: walkers.length, sleds: walkers.filter(w => w.mode === 'sled').length, flocks: flocks.length, parts: parts.length }; } };
 })();

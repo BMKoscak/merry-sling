@@ -101,6 +101,7 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     Input.pollPads();
+    Game.adaptRes(dt);
     if (window.__BOT) { requestAnimationFrame(frame); return; }
     if (phase === 'press' && (Input.keyPressed('Space') || Input.keyPressed('Enter') || [0, 1, 2, 3].some(i => Input.padPressed(i, 'A') || Input.padPressed(i, 'START')))) pressStart();
     const W = innerWidth, H = innerHeight, dpr = Game.dpr;
