@@ -414,3 +414,30 @@ i.cf{position:fixed;width:10px;height:14px;border-radius:2px;z-index:999;pointer
 @media (max-width:760px){.menu-dock{flex-wrap:wrap;max-width:94vw}.dock-btn{width:78px;height:66px}#title .btn.big{min-width:260px;font-size:34px}}
 .world h3{font-size:30px}
 .world .wsub{font-size:15px}
+/* cinematic finishers: HUD steps back while the letterbox is up */
+.hud .hud-left,.hud .hud-right,.hud .queue,.hud .goal-chip,.hud .hero-hint{transition:opacity .35s}
+body.cine .hud .hud-left,body.cine .hud .hud-right,body.cine .hud .queue,body.cine .hud .goal-chip,body.cine .hud .hero-hint{opacity:0}
+
+/* ---------- level intro title card ---------- */
+.intro-card{position:absolute;left:5vw;top:30%;opacity:0;pointer-events:none;display:flex;flex-direction:column;gap:2px;padding:14px 34px 16px 22px;
+  background:linear-gradient(90deg,rgba(6,12,30,.78),rgba(6,12,30,.45) 70%,rgba(6,12,30,0));clip-path:inset(0 100% 0 0)}
+.intro-card.show{animation:icIn 3.1s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes icIn{0%{opacity:1;clip-path:inset(0 100% 0 0);transform:translateX(-30px)}14%{clip-path:inset(0 0 0 0);transform:none}78%{opacity:1;clip-path:inset(0 0 0 0)}100%{opacity:0;clip-path:inset(0 0 0 0);transform:translateX(24px)}}
+.ic-world{font:900 15px 'Nunito',sans-serif;letter-spacing:5px;text-transform:uppercase;color:#bfe3ff;opacity:.9}
+.ic-row{display:flex;align-items:baseline;gap:16px}
+.ic-num{font-family:'Lilita One',Impact,sans-serif;font-size:30px;color:var(--gold);-webkit-text-stroke:2px #5b2a00;paint-order:stroke fill}
+.ic-name{font-family:'Lilita One',Impact,sans-serif;font-size:clamp(40px,5vw,66px);color:#fff;letter-spacing:1px;-webkit-text-stroke:3px #0a1a3a;paint-order:stroke fill;text-shadow:0 6px 18px rgba(0,0,0,.45)}
+.ic-line{height:3px;margin-top:6px;border-radius:2px;background:linear-gradient(90deg,var(--gold),rgba(255,201,60,0));transform-origin:left;animation:icLine 3.1s cubic-bezier(.2,.8,.2,1)}
+.intro-card.show .ic-line{animation:icLine 1s .25s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes icLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* ---------- loading screen ---------- */
+#loading{background:radial-gradient(ellipse at 50% 35%,#1b3266 0%,#0b1630 55%,#050a18 100%)}
+#loading::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 33% 72%,#fff,transparent),radial-gradient(2px 2px at 58% 28%,#fff,transparent),radial-gradient(1px 1px at 76% 64%,#fff,transparent),radial-gradient(1.5px 1.5px at 88% 22%,#fff,transparent),radial-gradient(1px 1px at 22% 48%,#fff,transparent);
+  background-size:420px 420px;animation:loadSnow 9s linear infinite}
+@keyframes loadSnow{to{background-position:60px 420px}}
+.load-title{font-size:clamp(56px,8vw,96px);-webkit-text-stroke:5px #0a1a3a;paint-order:stroke fill;text-shadow:0 8px 0 rgba(0,0,0,.35),0 0 40px rgba(255,140,140,.25);letter-spacing:2px}
+.load-bar{height:16px;border:2px solid rgba(255,255,255,.85);background:rgba(10,20,46,.8);box-shadow:0 0 24px rgba(255,201,60,.2),inset 0 2px 6px rgba(0,0,0,.5)}
+#load-fill{box-shadow:0 0 14px rgba(255,120,120,.7)}
+#load-text{letter-spacing:1px}

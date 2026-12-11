@@ -161,6 +161,18 @@ const UI = (() => {
     }
   }
   let toastT = null;
+  // cinematic level title card: world, number and name sweep in, hold, then clear (not repeated on quick restarts)
+  let introLast = -1, introAt = 0;
+  function introCard(idx) {
+    const L = Levels.list[idx], el = $('intro-card'); if (!L || !el || L.custom || L.boss) return;
+    if (idx === introLast && performance.now() - introAt < 120000) return;
+    introLast = idx; introAt = performance.now();
+    const w = Levels.worlds[L.world];
+    el.querySelector('.ic-world').textContent = L.advent ? 'Advent Calendar' : (w ? w.name : '');
+    el.querySelector('.ic-num').textContent = L.advent ? 'Day ' + L.advent : (L.world + 1) + '-' + (idx % 6 + 1);
+    el.querySelector('.ic-name').textContent = L.name;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  }
   function toast(msg, ms = 2000) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 
   // ---------- results ----------
@@ -272,7 +284,7 @@ const UI = (() => {
   function pause() { if (Game.state !== 'play') return; Game.pause(true); modal('pause'); Snd.duck(0.3, 9999); }
   function padStatus() { const n = Input.connectedCount(); $('pad-status').textContent = n ? `🎮 ${n} controller${n > 1 ? 's' : ''} connected` : '🎮 Plug in controllers for Wii-style couch play'; }
 
-  return {
+  return { introCard,
     get lastCtx() { return lastCtx; },
     act, show, modal, closeModal, hideAll, nav, buildMap, hud, updateHud, updateHeroHint, boss, toast, results, loadSettings, applySettings, heroesList, pause, padStatus, persist,
     get save() { return save; }, get top() { return top(); }, get mapMode() { return mapMode; },

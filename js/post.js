@@ -43,7 +43,7 @@ const Post = (() => {
   const COMP = `precision mediump float; varying vec2 uv;
     uniform sampler2D scene, b1, b2, rays, streak; uniform vec2 res, spx; uniform float bloomK, ca, time, grain, vig, sat, urg, rayK, streakK, sharp;
     uniform vec3 rayCol;
-    uniform vec3 lift, gain, shT, hiT; uniform float con; uniform vec4 zb;
+    uniform vec3 lift, gain, shT, hiT; uniform float con; uniform vec4 zb, foc;
     uniform vec4 sh[${MAX_S}]; uniform int nS;
     uniform vec4 lp[${MAX_L}]; uniform vec3 lc[${MAX_L}]; uniform int nL;
     void main(){
@@ -93,6 +93,11 @@ const Post = (() => {
       vec3 cc = clamp(c, 0.0, 1.0); c = mix(c, cc * cc * (3.0 - 2.0 * cc), con);
       float lum = dot(c, vec3(0.299, 0.587, 0.114));
       c += shT * (1.0 - smoothstep(0.0, 0.45, lum)) + hiT * smoothstep(0.55, 1.0, lum);
+      if (foc.z > 0.005) {
+        // cinematic focus: desaturate and dim everything away from the target
+        vec2 fd = (uv - foc.xy) * vec2(asp, 1.0); float fk = foc.z * smoothstep(0.12, 0.75, length(fd));
+        float fl = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(c, vec3(fl) * vec3(0.86, 0.9, 1.0) * 0.75, fk * 0.62);
+      }
       vec2 q = uv - 0.5;
       float r2 = dot(q, q);
       c *= 1.0 - r2 * vig;
@@ -189,6 +194,8 @@ const Post = (() => {
   function lightUV(u, v, r, col, k = 1) { if (lights.length < MAX_L) lights.push([u, 1 - v, r, k, col]); }
   function shock(x, y, rPx, k = 1) { if (shocks.length < MAX_S) shocks.push([x / innerWidth, 1 - y / innerHeight, rPx / innerHeight, k]); }
   function kick(v) { ca = Math.min(0.9, ca + v); }
+  let focV = [0, 0, 0];
+  function focus(x, y, k) { focV = [x / innerWidth, 1 - y / innerHeight, k]; }
   function zoomBlur(x, y, k) { if (k > zbs[2]) zbs = [x / innerWidth, 1 - y / innerHeight, Math.min(1, k)]; }
   function setUrgency(v) { urgency = Math.max(0, Math.min(1, v)); }
   const GRADES = {
@@ -258,10 +265,11 @@ const Post = (() => {
       gl.uniform3fv(u.lift, grade.lift); gl.uniform3fv(u.gain, grade.gain);
       gl.uniform3fv(u.shT, grade.shT); gl.uniform3fv(u.hiT, grade.hiT); gl.uniform1f(u.con, grade.con);
       gl.uniform4f(u.zb, zbs[0], zbs[1], zbs[2], 0);
+      gl.uniform4f(u.foc, focV[0], focV[1], focV[2], 0);
       gl.uniform4fv(u.sh, spBuf); gl.uniform1i(u.nS, nS);
       gl.uniform4fv(u.lp, lpBuf); gl.uniform3fv(u.lc, lcBuf); gl.uniform1i(u.nL, nL);
     });
-    lights.length = 0; shocks.length = 0; sun = null;
+    lights.length = 0; shocks.length = 0; sun = null; focV[2] = 0;
   }
-  return { init, render, light, lightUV, setSun, shock, kick, zoomBlur, setUrgency, setGrade, setQuality, get enabled() { return enabled; }, get supported() { return !!gl; }, get fps() { return Math.round(1 / Math.max(0.001, emaDt)); } };
+  return { init, render, light, lightUV, setSun, shock, kick, zoomBlur, focus, setUrgency, setGrade, setQuality, get enabled() { return enabled; }, get supported() { return !!gl; }, get fps() { return Math.round(1 / Math.max(0.001, emaDt)); } };
 })();

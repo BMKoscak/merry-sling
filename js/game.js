@@ -45,6 +45,7 @@ const Game = (() => {
   let cam = { x: 1500, y: 600, zoom: 0.5, levelW: 3000, baseZoom: 0.5, tx: 1500, tzoom: 0.5, focusT: 0, fx: 0, fy: 0 };
   let comboShow = { n: 0, t: 0, bump: 0 };
   let ghosts = [];
+  let decals = [], cineK = 0, cineCls = false;
   let endTimer = 0, outcome = null, loseReason = null, bossEnt = null, portalX = 0, bossStartX = 0, cheerCrowd = 0, gaspCrowd = 0, shotKills = 0, aimDots = [];
   let goalHudT = 0, simT = 0, wind = 0, raidWind = 0, raidWindT = 0, windStreaks = [], goal = null, shotsUsed = 0, maxCombo = 0, giftsTotal = 0, goalShown = false;
   let raiders = [], raidTimer = 8, raidCount = 0, getaway = null, fastFwd = false, bossUiT = 0;
@@ -171,6 +172,7 @@ const Game = (() => {
     turn = 0; lastShooter = 0; vsScores = [0, 0];
     simT = 0; wind = level.wind || 0; windStreaks = []; shotsUsed = 0; maxCombo = 0; goalShown = false;
     giftsTotal = ents.filter(e => e.mat === 'gift').length; goal = mode === 'versus' ? null : goalFor(idx, level, giftsTotal);
+    decals = []; cineK = 0;
     score = 0; combo = { n: 0, t: 0 }; comboShow = { n: 0, t: 0, bump: 0 }; time = 0; levelTime = 0; acc = 0; hitStop = 0; slowmo = 0; endTimer = 0; outcome = null; cheerCrowd = 0; gaspCrowd = 0; shotKills = 0;
     raidCount = 0; raidTimer = level.boss ? 8.0 : rnd(6.5, 9.5);
     lastTrail[0] = []; lastTrail[1] = [];
@@ -190,6 +192,7 @@ const Game = (() => {
     else if (level.tip) later(0.9, () => state === 'play' && UI.toast(level.tip, 4200));
     if (!level.boss && ents.some(e => e.type === 'enemy' && e.def.art === 'imp') && Math.random() < 0.6) later(1.8, () => state === 'play' && Snd.voice('imp_laugh', { prio: 0, minGap: 20 }));
     UI.hud(true); UI.updateHud();
+    if (mode !== 'versus') later(0.35, () => state === 'play' && UI.introCard(idx));
   }
 
   function baseMusicForLevel() {
@@ -472,8 +475,15 @@ const Game = (() => {
     if (p) FX.popup(p.x, p.y - 30, pts.toLocaleString(), { color: color || '#fff', size: pts >= 5000 ? 44 : 30 });
     UI.updateHud(true);
   }
+  function addDecal(x, y, r, kind) {
+    const h = Math.max(0, GROUND - y), reach = r * 2.4;
+    if (h > reach) return;                                  // only blasts reasonably close to the ground leave a mark
+    decals.push({ x, r: r * (0.4 + 0.6 * (1 - h / reach)), kind, t: 0, seed: Math.random() * 99 });
+    if (decals.length > 24) decals.shift();
+  }
   function detonate(src, r, power) {
     const p = src.body.position;
+    addDecal(p.x, p.y, r * 0.7, 'scorch');
     FX.explode(p.x, p.y, r); Scenery.react(p.x, p.y, Math.min(1.6, r / 200)); Snd.play('boom', { vol: 1, pan: clamp((p.x - cam.x) * cam.zoom / (W / 2), -1, 1) });
     Input.rumbleAll(0.9, 300); hitStop = Math.max(hitStop, 0.07);
     if (src.type === 'hero') { removeEnt(src); src.done = true; src.dead = true; }
@@ -529,6 +539,12 @@ const Game = (() => {
     if (!(Math.random() < 0.85 && Snd.voice([h.k, h.k + '_2'], { prio: 1, minGap: 5.5, group: 'hero_launch', delay: 0.05 })) && h.k === 'santa') later(0.15, () => Snd.play('hoho', { vol: 0.7 }));
     Input.rumble(p.i, 0.4, 90);
     FX.burst(a.x, a.y, 'snow', 12, { max: 6 });
+    // release punch: a burst of sparks along the shot, a little shake and the band snapping back
+    const pk = mag / MAXPULL, ang = Math.atan2(v.y, v.x);
+    FX.burst(a.x, a.y, 'spark', Math.round(6 + pk * 10), { colors: FX.PALETTE.gold, angle: ang, spread: 0.45, min: 6, max: 16 * pk + 6, lmax: 0.35, g: 0.05 });
+    FX.ring(a.x, a.y, 50 + pk * 40, '#fff6c8', 8, 0.28);
+    FX.addShake(3 + pk * 5); Post.kick(0.08 + pk * 0.12);
+    p.twang = 1;
     UI.updateHud();
   }
   function ability(h) {
@@ -1225,6 +1241,7 @@ const Game = (() => {
     c.translate(W / 2 + sh.x, H / 2 + sh.y); if (sh.r) c.rotate(sh.r); c.scale(cam.zoom, cam.zoom); c.translate(-cam.x, -cam.y);
     BG.drawWorldBack(c, cam, level.width);
     BG.drawGround(c, cam, level.width);
+    drawDecals();
     drawGroundShadows();
     drawEscapePortal();
     drawCrowd();
@@ -1248,6 +1265,14 @@ const Game = (() => {
     BG.drawWorldFront(c, cam, level.width);
     c.restore();
     BG.drawOverlay(c, W, H);
+    // slow-motion finishers get cinematic letterbox bars and the focus pulled to the target
+    cineK += ((slowmo > 0 && state === 'play' ? 1 : 0) - cineK) * Math.min(1, (slowmo > 0 ? 6 : 3) / 60);
+    const cineOn = cineK > 0.4; if (cineOn !== cineCls) { cineCls = cineOn; document.body.classList.toggle('cine', cineOn); }
+    if (cineK > 0.01) {
+      const bh = H * 0.085 * (1 - Math.pow(1 - cineK, 3));
+      c.fillStyle = '#05070c'; c.fillRect(0, 0, W, bh); c.fillRect(0, H - bh, W, bh);
+      if (Post.enabled && cam.focus) { const fs = toScreen(cam.focus.x, cam.focus.y); Post.focus(fs.x, fs.y, cineK); }
+    }
     emitPostFx();
     drawPlayerTags();
     drawCombo();
@@ -1291,6 +1316,29 @@ const Game = (() => {
     for (const r of raiders) {
       const rs = toScreen(r.x, r.y);
       Post.light(rs.x, rs.y, (r.kind === 'sleigh' ? 210 : 135) * z, r.kind === 'sleigh' ? [0.85, 0.3, 1.0] : [1.0, 0.65, 0.25], 0.65);
+    }
+  }
+  function drawDecals() {
+    const indoor = !!BG.WORLDS[BG.world]?.indoors;
+    for (const d of decals) {
+      d.t += 1 / 60;
+      const a = Math.min(1, d.t * 6) * (d.t > 25 ? Math.max(0, 1 - (d.t - 25) / 5) : 1);
+      if (a <= 0) continue;
+      c.save(); c.translate(d.x, GROUND + 3); c.scale(1, 0.2);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, d.r);
+      if (indoor) { g.addColorStop(0, `rgba(18,8,2,${0.72 * a})`); g.addColorStop(0.55, `rgba(40,16,4,${0.45 * a})`); g.addColorStop(1, 'rgba(40,16,4,0)'); }
+      else { g.addColorStop(0, `rgba(30,22,26,${0.62 * a})`); g.addColorStop(0.45, `rgba(70,60,70,${0.35 * a})`); g.addColorStop(0.75, `rgba(190,210,235,${0.18 * a})`); g.addColorStop(1, 'rgba(190,210,235,0)'); }
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, d.r, 0, TAU); c.fill();
+      // embers glowing in the scorch for a few seconds
+      if (d.t < 6) {
+        c.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 7; i++) {
+          const ex = Math.sin(d.seed + i * 2.3) * d.r * 0.5, ey = Math.cos(d.seed * 1.7 + i * 1.9) * d.r * 0.4;
+          const fl = (0.5 + 0.5 * Math.sin(time * (7 + i) + i)) * (1 - d.t / 6) * a;
+          c.fillStyle = `rgba(255,${120 + i * 12},40,${(0.6 * fl).toFixed(3)})`; c.beginPath(); c.arc(ex, ey, 6 + (i % 3) * 3, 0, TAU); c.fill();
+        }
+      }
+      c.restore();
     }
   }
   function drawGroundShadows() {
@@ -1566,8 +1614,11 @@ const Game = (() => {
     } else {
       const bx = Assets.img.slingshot ? 52 : 36, fy = Assets.img.slingshot ? -2 : -9;
       c.save(); c.lineCap = 'round';
-      c.strokeStyle = '#3b1908'; c.lineWidth = 9.5; c.beginPath(); c.moveTo(p.sling.x - bx, p.sling.y + fy); c.quadraticCurveTo(p.sling.x, p.sling.y + 18, p.sling.x + bx, p.sling.y + fy); c.stroke();
-      c.strokeStyle = '#85431c'; c.lineWidth = 5; c.beginPath(); c.moveTo(p.sling.x - bx, p.sling.y + fy); c.quadraticCurveTo(p.sling.x, p.sling.y + 18, p.sling.x + bx, p.sling.y + fy); c.stroke();
+      // the empty band wobbles after a shot (damped vibration)
+      p.twang = Math.max(0, (p.twang || 0) - 1 / 60 * 1.6);
+      const tw = Math.sin(time * 48) * p.twang * p.twang * 34, cy = p.sling.y + 18 + tw, cxw = p.sling.x + tw * 0.4;
+      c.strokeStyle = '#3b1908'; c.lineWidth = 9.5; c.beginPath(); c.moveTo(p.sling.x - bx, p.sling.y + fy); c.quadraticCurveTo(cxw, cy, p.sling.x + bx, p.sling.y + fy); c.stroke();
+      c.strokeStyle = '#85431c'; c.lineWidth = 5; c.beginPath(); c.moveTo(p.sling.x - bx, p.sling.y + fy); c.quadraticCurveTo(cxw, cy, p.sling.x + bx, p.sling.y + fy); c.stroke();
       c.restore();
     }
   }
@@ -1587,34 +1638,101 @@ const Game = (() => {
     }
     c.restore();
   }
+  // first solid thing the predicted arc would touch (block / enemy / platform), using cheap AABB tests
+  const HERO_TINT = { santa: '255,120,110', elf: '120,255,150', reindeer: '255,200,140', gingerbread: '255,190,120', snowman: '190,235,255', penguin: '170,210,255', nutcracker: '255,210,120', ornament: '140,255,230', candycane: '255,150,170' };
+  function aimHit(x, y) {
+    for (const e of ents) {
+      if (e.removed || !e.body || (e.type !== 'block' && e.type !== 'enemy' && e.type !== 'plat')) continue;
+      const bb = e.body.bounds;
+      if (x > bb.min.x && x < bb.max.x && y > bb.min.y && y < bb.max.y) return true;
+    }
+    return false;
+  }
   function drawAim(p, a) {
     const v = Vector.mult(p.pull, -VMAX / MAXPULL), wNow = effWind();
     let x = a.x, y = a.y, vx = v.x, vy = v.y;
-    const n = settings.aim ? 80 : 28, pts = [];
+    const n = settings.aim ? 80 : 30, pts = [[x, y, 0]];
+    let hit = null;
     for (let i = 0; i < n * 3; i++) {
       vy += GSTEP; vx += wNow * 0.75; x += vx; y += vy;
-      if (y > GROUND) break;
+      if (y > GROUND) { hit = { x, y: GROUND, ground: true }; break; }
+      if (i > 4 && aimHit(x, y)) { hit = { x, y }; break; }
       if (i % 3 === 0) pts.push([x, y, i / (n * 3)]);
     }
-    c.save();
-    if (pts.length > 1) {
-      c.strokeStyle = p.i ? 'rgba(90,180,255,0.28)' : 'rgba(255,222,110,0.28)';
-      c.lineWidth = 7; c.lineCap = 'round'; c.beginPath();
-      pts.forEach(([px, py], idx) => idx ? c.lineTo(px, py) : c.moveTo(px, py));
+    const col = p.i ? [90, 180, 255] : [255, 216, 74], cs = `${col[0]},${col[1]},${col[2]}`;
+    const pullK = Math.min(1, Vector.magnitude(p.pull) / MAXPULL);
+    const S = clamp(0.62 / cam.zoom, 1, 2.4);   // keep the guide a steady size on screen at any zoom
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    // glowing tapered ribbon: wide soft halo + bright thin core, fading with distance
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 1; i < pts.length; i++) {
+      const k = pts[i][2], fade = 1 - k;
+      c.strokeStyle = `rgba(${cs},${(0.16 * fade).toFixed(3)})`; c.lineWidth = 18 * S * (1 - k * 0.6);
+      c.beginPath(); c.moveTo(pts[i - 1][0], pts[i - 1][1]); c.lineTo(pts[i][0], pts[i][1]); c.stroke();
+      c.strokeStyle = `rgba(255,255,255,${(0.5 * fade).toFixed(3)})`; c.lineWidth = 2.6 * S * (1 - k * 0.5);
       c.stroke();
     }
-    for (const [px, py, k] of pts) {
-      const rr = 10.5 * (1 - k * 0.55);
-      c.globalAlpha = (1 - k) * 0.95; c.fillStyle = p.i ? '#4aa8ff' : '#ffd84a'; c.strokeStyle = '#1a1030'; c.lineWidth = 3.5;
-      c.beginPath(); c.arc(px, py, rr, 0, TAU); c.fill(); c.stroke();
+    c.globalCompositeOperation = 'source-over';
+    // beads that march along the arc toward the target
+    const ph = (time * 2.2) % 1;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1, k] = pts[i];
+      const bx = x0 + (x1 - x0) * ph, by = y0 + (y1 - y0) * ph;
+      if (i % 2) continue;
+      const rr = 7.5 * S * (1 - k * 0.55);
+      c.globalAlpha = (1 - k) * 0.95; c.fillStyle = `rgb(${cs})`; c.strokeStyle = '#1a1030'; c.lineWidth = 3;
+      c.beginPath(); c.arc(bx, by, rr, 0, TAU); c.fill(); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(bx - rr * 0.3, by - rr * 0.3, rr * 0.3, 0, TAU); c.fill();
     }
+    c.globalAlpha = 1;
+    // impact reticle where the shot would first connect
+    if (hit) {
+      const pulse = 1 + Math.sin(time * 9) * 0.08, R = (hit.ground ? 22 : 28) * pulse * S;
+      c.save(); c.translate(hit.x, hit.y);
+      if (hit.ground) c.scale(1, 0.35);
+      c.strokeStyle = 'rgba(10,16,40,.55)'; c.lineWidth = 7 * S; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke();
+      c.rotate(time * 1.6); c.strokeStyle = `rgb(${cs})`; c.lineWidth = 3.2 * S; c.setLineDash([11 * S, 8 * S]);
+      c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke(); c.setLineDash([]);
+      if (!hit.ground) for (let q = 0; q < 4; q++) { c.rotate(TAU / 4); c.beginPath(); c.moveTo(R * 0.45, 0); c.lineTo(R * 0.8, 0); c.stroke(); }
+      c.restore();
+    }
+    // launch power ring around the pouch: fills up and warms to red at full draw
+    const pr = 46, hot = `rgb(255,${Math.round(220 - pullK * 150)},${Math.round(90 - pullK * 60)})`;
+    c.lineWidth = 6; c.strokeStyle = 'rgba(10,16,40,.45)'; c.beginPath(); c.arc(a.x, a.y, pr, 0, TAU); c.stroke();
+    c.strokeStyle = hot; c.lineWidth = 4.5; c.beginPath(); c.arc(a.x, a.y, pr, -Math.PI / 2, -Math.PI / 2 + TAU * pullK); c.stroke();
+    if (pullK > 0.98) { c.globalAlpha = 0.5 + 0.5 * Math.sin(time * 20); c.lineWidth = 10; c.strokeStyle = 'rgba(255,120,60,.5)'; c.beginPath(); c.arc(a.x, a.y, pr + 5, 0, TAU); c.stroke(); c.globalAlpha = 1; }
     c.restore();
   }
   function drawHero(e) {
     const b = e.body, v = b.velocity, sp = Vector.magnitude(v);
     if (e.k === 'crumb') { c.fillStyle = '#c26b2a'; c.beginPath(); c.arc(b.position.x, b.position.y, e.r, 0, TAU); c.fill(); return; }
-    // motion streak
-    if (!e.firstHit && sp > 6) { c.save(); c.globalAlpha = 0.25; c.strokeStyle = '#fff'; c.lineWidth = e.r * 1.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(b.position.x, b.position.y); c.lineTo(b.position.x - v.x * 3, b.position.y - v.y * 3); c.stroke(); c.restore(); }
+    // tapered ribbon trail of recent positions + speed lines while the hero is flying fast
+    const tr = e.ribbon || (e.ribbon = []);
+    if (!e.firstHit && sp > 3) { tr.push(b.position.x, b.position.y); if (tr.length > 56) tr.splice(0, 2); }
+    else if (tr.length) tr.splice(0, 4);
+    if (tr.length >= 6) {
+      // drawn normally (not additively) so it still reads against bright snow: coloured body + white core
+      c.save(); c.lineCap = 'round';
+      const tint = HERO_TINT[e.k] || '255,240,210', nseg = tr.length / 2;
+      for (let i = 1; i < nseg; i++) {
+        const k = i / nseg;
+        c.strokeStyle = `rgba(${tint},${(0.5 * k * k).toFixed(3)})`; c.lineWidth = e.r * (0.2 + 1.1 * k);
+        c.beginPath(); c.moveTo(tr[i * 2 - 2], tr[i * 2 - 1]); c.lineTo(tr[i * 2], tr[i * 2 + 1]); c.stroke();
+        c.strokeStyle = `rgba(255,255,255,${(0.6 * k * k).toFixed(3)})`; c.lineWidth = e.r * (0.08 + 0.4 * k); c.stroke();
+      }
+      c.restore();
+    }
+    if (!e.firstHit && sp > 13) {
+      const ang0 = Math.atan2(v.y, v.x), k = Math.min(1, (sp - 13) / 12);
+      c.save(); c.translate(b.position.x, b.position.y); c.rotate(ang0); c.strokeStyle = 'rgba(70,95,150,.5)'; c.lineCap = 'round';
+      for (let i = 0; i < 5; i++) {
+        const seed = Math.sin(i * 91.7 + Math.floor(time * 24) * 13.1) * 0.5 + 0.5, oy = (i - 2) * e.r * 0.55 + (seed - 0.5) * e.r * 0.4;
+        const L = e.r * (1.6 + seed * 2.2) * k, x0 = -e.r * (1.3 + seed);
+        c.globalAlpha = 0.35 + seed * 0.4; c.lineWidth = 1.5 + seed * 1.5;
+        c.beginPath(); c.moveTo(x0, oy); c.lineTo(x0 - L, oy); c.stroke();
+      }
+      c.restore();
+    }
     const st = Math.min(0.25, sp / 120);
     const ang = Math.atan2(v.y, v.x);
     const alpha = e.fade != null ? Math.max(0, e.fade / 0.5) : 1;
@@ -1966,6 +2084,6 @@ const Game = (() => {
     get state() { return state; }, set state(s) { state = s; },
     get score() { return score; }, get mode() { return mode; }, get goal() { return goal && { text: goalText(goal) }; }, get levelIdx() { return levelIdx; }, get level() { return level; },
     get players() { return players; }, get dpr() { return dpr; }, adaptRes, get resScale() { return resScale; }, get vsScores() { return vsScores; }, get turn() { return turn; },
-    debug: { get ents() { return ents; }, get raiders() { return raiders; }, get getaway() { return getaway; }, get bossEnt() { return bossEnt; }, get portalX() { return portalX; }, spawnRaider, foilRaider, kill, enemiesLeft, ability, launch, get engine() { return engine; } },
+    debug: { get ents() { return ents; }, get decals() { return decals; }, get raiders() { return raiders; }, get getaway() { return getaway; }, get bossEnt() { return bossEnt; }, get portalX() { return portalX; }, spawnRaider, foilRaider, kill, enemiesLeft, ability, launch, get engine() { return engine; } },
   };
 })();
