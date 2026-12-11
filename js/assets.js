@@ -68,7 +68,8 @@ const Assets = (() => {
   function loadImg(key, path) {
     return new Promise(res => {
       const im = new Image();
-      im.onload = () => { img[key] = im; res(); };
+      // decode during the loading screen so the first frame of each world does not stall decoding big backdrops
+      im.onload = () => { img[key] = im; (im.decode ? im.decode().catch(() => { }) : Promise.resolve()).then(res); };
       im.onerror = () => res();
       im.src = 'assets/img/' + path;
     });

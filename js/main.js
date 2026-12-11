@@ -26,7 +26,16 @@
   function startLevel(idx, mode) {
     UI.hideAll();
     const scene = WORLD_SCENES[idx];
-    const go = () => { phase = 'game'; Game.load(idx, mode); };
+    // fade through a dark curtain: the level loads and paints its first (slow, first-visit) frame while covered
+    const go = () => {
+      const cur = $('curtain');
+      if (!cur) { phase = 'game'; Game.load(idx, mode); return; }
+      cur.classList.add('on');
+      setTimeout(() => {
+        phase = 'game'; Game.load(idx, mode);
+        requestAnimationFrame(() => requestAnimationFrame(() => cur.classList.remove('on')));
+      }, 170);
+    };
     if (scene && mode === 'story' && !UI.save.seen[scene]) {
       UI.save.seen[scene] = true; UI.persist();
       phase = 'cutscene'; Game.stop(); Cutscene.play(scene, go);

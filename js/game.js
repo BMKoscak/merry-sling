@@ -378,7 +378,8 @@ const Game = (() => {
       FX.burst(p.x, p.y, 'star', 10, { colors: FX.PALETTE.gold, max: 10, up: 3, smin: 6, smax: 14 });
       FX.burst(p.x, p.y, 'confetti', 24, { colors: FX.PALETTE.confetti, max: 10, up: 5, lmax: 2.2, g: 0.2 });
       FX.ring(p.x, p.y, T.r * 3, '#fff', 12, 0.4);
-      ghosts.push({ k: T.def.art, x: p.x, y: p.y, r: T.r, t: 0, vx: rnd(-1.5, 1.5), spin: rnd(-6, 6) });
+      ghosts.push({ k: T.def.art, x: p.x, y: p.y, r: T.r, t: 0, vx: rnd(-1.5, 1.5), spin: rnd(-6, 6), rot0: rnd(0, TAU) });
+      FX.light(p.x, p.y, T.r * 5, 'rgba(255,232,170,A)', 0.28);
       if (T.def.art === 'imp' && Math.random() < 0.3) Snd.voice('imp_hurt', { prio: 0, minGap: 6 });
       Meta.ev('kill'); shotKills++; cheerCrowd = 1.8; gaspCrowd = 0; Scenery.react(p.x, p.y, T.def.boss ? 1.4 : 0.35);
       if (getaway && getaway.ent === T) {
@@ -1238,7 +1239,9 @@ const Game = (() => {
     BG.drawFar(c, W, H, cam);
     const sh = FX.shakeOffset();
     c.save();
-    c.translate(W / 2 + sh.x, H / 2 + sh.y); if (sh.r) c.rotate(sh.r); c.scale(cam.zoom, cam.zoom); c.translate(-cam.x, -cam.y);
+    // gentle "handheld" drift: a couple of pixels of slow sway so the scene never sits dead still
+    const hx = settings.shake ? Math.sin(time * 0.53) * 1.6 + Math.sin(time * 1.21 + 1.3) * 0.7 : 0, hy = settings.shake ? Math.sin(time * 0.71 + 2.1) * 1.2 + Math.sin(time * 1.37) * 0.5 : 0;
+    c.translate(W / 2 + sh.x + hx, H / 2 + sh.y + hy); if (sh.r) c.rotate(sh.r); c.scale(cam.zoom, cam.zoom); c.translate(-cam.x, -cam.y);
     BG.drawWorldBack(c, cam, level.width);
     BG.drawGround(c, cam, level.width);
     drawDecals();
@@ -1256,7 +1259,15 @@ const Game = (() => {
     drawDebris();
     for (const g of ghosts) {
       g.t += 1 / 60; const k = g.t / 0.9, pop = k < 0.15 ? 1 + k / 0.15 * 0.35 : 1.35 - (k - 0.15) * 0.6;
-      Art.draw(c, g.k, g.x + g.vx * g.t * 60, g.y - g.t * 160 + g.t * g.t * 120, g.r * pop, { t: time, pose: 'defeated', rot: g.spin * g.t * 0.4, alpha: Math.max(0, 1 - k * k) });
+      // comic "pow" burst behind the knocked-out enemy for the first few frames
+      if (k < 0.28) {
+        const bk = k / 0.28, R = g.r * (1.4 + bk * 1.6), gx = g.x, gy = g.y;
+        c.save(); c.translate(gx, gy); c.rotate(g.rot0 + bk * 0.4); c.globalAlpha = 1 - bk;
+        c.beginPath(); for (let q = 0; q < 18; q++) { const rr = q % 2 ? R * 0.55 : R * (0.9 + ((q * 37) % 7) / 20); c.lineTo(Math.cos(q * TAU / 18) * rr, Math.sin(q * TAU / 18) * rr); } c.closePath();
+        c.fillStyle = '#fff2b0'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#ff9a3c'; c.stroke();
+        c.restore();
+      }
+      Art.draw(c, g.k, g.x + g.vx * g.t * 60, g.y - g.t * 160 + g.t * g.t * 120, g.r * pop, { t: time, pose: 'defeated', rot: g.spin * g.t * 0.4, alpha: Math.max(0, 1 - k * k), flash: Math.max(0, 1 - k * 7) });
     }
     ghosts = ghosts.filter(g => g.t < 0.9);
     for (const e of ents) if (e.type === 'hero') drawHero(e);
@@ -1266,12 +1277,15 @@ const Game = (() => {
     c.restore();
     BG.drawOverlay(c, W, H);
     // slow-motion finishers get cinematic letterbox bars and the focus pulled to the target
-    cineK += ((slowmo > 0 && state === 'play' ? 1 : 0) - cineK) * Math.min(1, (slowmo > 0 ? 6 : 3) / 60);
+    const bossIntro = !!(level.boss && bossEnt && levelTime > 0.5 && levelTime < 3.6 && state === 'play');
+    const cineWant = (slowmo > 0 && state === 'play') || bossIntro;
+    cineK += ((cineWant ? 1 : 0) - cineK) * Math.min(1, (cineWant ? 6 : 3) / 60);
     const cineOn = cineK > 0.4; if (cineOn !== cineCls) { cineCls = cineOn; document.body.classList.toggle('cine', cineOn); }
     if (cineK > 0.01) {
       const bh = H * 0.085 * (1 - Math.pow(1 - cineK, 3));
       c.fillStyle = '#05070c'; c.fillRect(0, 0, W, bh); c.fillRect(0, H - bh, W, bh);
-      if (Post.enabled && cam.focus) { const fs = toScreen(cam.focus.x, cam.focus.y); Post.focus(fs.x, fs.y, cineK); }
+      const fp = cam.focus || (bossIntro && bossEnt && bossEnt.body.position);
+      if (Post.enabled && fp) { const fs = toScreen(fp.x, fp.y); Post.focus(fs.x, fs.y, cineK * (bossIntro ? 0.7 : 1)); }
     }
     emitPostFx();
     drawPlayerTags();

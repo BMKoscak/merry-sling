@@ -441,3 +441,8 @@ body.cine .hud .hud-left,body.cine .hud .hud-right,body.cine .hud .queue,body.ci
 .load-bar{height:16px;border:2px solid rgba(255,255,255,.85);background:rgba(10,20,46,.8);box-shadow:0 0 24px rgba(255,201,60,.2),inset 0 2px 6px rgba(0,0,0,.5)}
 #load-fill{box-shadow:0 0 14px rgba(255,120,120,.7)}
 #load-text{letter-spacing:1px}
+
+/* level transition curtain */
+.curtain{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;transition:opacity .5s ease-out;
+  background:radial-gradient(ellipse at 50% 45%,#13234a 0%,#060b1a 70%)}
+.curtain.on{opacity:1;transition:opacity .16s ease-in}
