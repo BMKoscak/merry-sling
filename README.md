@@ -273,7 +273,7 @@ After a level, hit **▶ WATCH REPLAY** for your best shot, then **⬇ SAVE CLIP
 ## ⬇️ Play or download
 
 - 🌐 **Browser (recommended):** **[thebenn.me/merry-sling](https://thebenn.me/merry-sling/)** works in Chrome, Edge, Firefox and Safari, on desktop and mobile.
-- 🪟 **Windows:** grab `Merry.Sling_1.5.0_x64-setup.exe` (redesigned custom NSIS installer) or the `.msi` package from **[Releases](https://github.com/BMKoscak/merry-sling/releases/latest)**. It's a lightweight native desktop app that runs offline.
+- 🪟 **Windows:** grab `Merry.Sling_1.6.0_x64-setup.exe` (redesigned custom NSIS installer) or the `.msi` package from **[Releases](https://github.com/BMKoscak/merry-sling/releases/latest)**. It's a lightweight native desktop app that runs offline.
   <sub>Windows SmartScreen may warn about an unknown publisher, because the app isn't code-signed. Click *More info*, then *Run anyway*.</sub>
 - 💻 **Run it locally:** clone the repo, run `python -m http.server` in the folder and open `http://localhost:8000`. Opening `index.html` directly won't work, because browsers block the audio files from `file://`.
 

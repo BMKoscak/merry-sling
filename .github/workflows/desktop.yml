@@ -36,8 +36,20 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'Merry Sling! v__VERSION__'
           releaseBody: |
-            Windows desktop build of **Merry Sling! v__VERSION__** (redesigned NSIS installer + MSI).
-            Download the `-setup.exe` (recommended) or the `.msi` below.
-            Prefer playing in your browser? Play free at https://thebenn.me/merry-sling/
+            ## 🎅 Merry Sling! v__VERSION__: the AAA update
+
+            **Download `Merry.Sling_x.y.z_x64-setup.exe` below** (recommended; the `.msi` is for managed installs).
+            Prefer the browser? Play free at https://thebenn.me/merry-sling/
+
+            ### What's new
+            - ⚡ **Rebuilt for speed**: the renderer was reworked so the game runs smoothly on gaming PCs, with an Auto mode that holds 60 fps on weaker machines
+            - 🎬 **Instant replays**: your best shot of every level replays from three cameras (live, super slow-mo, crane); save the clip or share it
+            - 💡 **Lit, living worlds**: lit characters, light shafts, layered snow, frozen-lake reflections, glints on ice and candy, reacting crowds
+            - 💥 **Impacts that land**: knockout pops, hit-stop, scorch marks, landing dents, lasting rubble and victory fireworks
+            - 🎥 **Cinematic camera**: boss intro cards, letterbox slow-mo finishers, handheld sway, aim reticle and ribbon trails
+            - 🧭 **Smarter UI**: star meter, enemy counter, level details and NEXT marker on the map, rebuilt controller-friendly settings, phone layouts
+            - 🪟 **New installer look**: night-navy welcome and finish pages with fresh art
+
+            Windows SmartScreen may warn about an unknown publisher because the app isn't code-signed: click *More info*, then *Run anyway*.
           releaseDraft: false
           prerelease: false
