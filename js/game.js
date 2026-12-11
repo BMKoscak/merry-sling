@@ -56,7 +56,7 @@ const Game = (() => {
   let onEnd = null;
 
   function init(canvas) {
-    cv = canvas; c = cv.getContext('2d');
+    cv = canvas; c = cv.getContext('2d', { alpha: false }); // opaque: cheaper compositing and upload
     resize(); addEventListener('resize', resize);
   }
   function resize() {
@@ -434,9 +434,9 @@ const Game = (() => {
         c.beginPath(); c.moveTo(-bb.w / 2, bb.h / 2); c.lineTo(-bb.w * 0.15, -bb.h / 2); c.lineTo(bb.w / 2, -bb.h * 0.1); c.lineTo(bb.w * 0.35, bb.h / 2); c.closePath();
         c.fill(); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.8; c.stroke();
       } else {
-        const pat = pattern(d.mat === 'candy' ? 'tex_candy' : d.mat === 'ginger' ? 'tex_ginger' : null);
+        const tim = texImg(d.mat === 'candy' ? 'tex_candy' : d.mat === 'ginger' ? 'tex_ginger' : null);
         c.beginPath(); c.roundRect(-bb.w / 2, -bb.h / 2, bb.w, bb.h, 3);
-        if (pat) { c.save(); c.clip(); c.scale(0.38, 0.38); c.fillStyle = pat; c.fillRect(-bb.w * 2, -bb.h * 2, bb.w * 4, bb.h * 4); c.restore(); }
+        if (tim) { c.save(); c.clip(); texTiles(tim, 0.38, 0, 0, -bb.w / 2, -bb.h / 2, bb.w / 2, bb.h / 2); c.restore(); }
         else { c.fillStyle = d.col; c.fill(); }
         c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(-bb.w / 2, bb.h / 4, bb.w, bb.h / 4);
       }
@@ -1662,10 +1662,18 @@ const Game = (() => {
     // health ring for damaged enemies
     if (e.hp < e.maxHp && !e.def.boss) { c.save(); c.lineWidth = 5; c.strokeStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(p.x, p.y, e.r + 8, 0, TAU); c.stroke(); c.strokeStyle = e.hp / e.maxHp > 0.5 ? '#7dff9a' : '#ff6a6a'; c.beginPath(); c.arc(p.x, p.y, e.r + 8, -Math.PI / 2, -Math.PI / 2 + TAU * e.hp / e.maxHp); c.stroke(); c.restore(); }
   }
-  const texCache = {};
-  function pattern(key) {
-    if (texCache[key] !== undefined) return texCache[key];
-    const im = Assets.img[key]; texCache[key] = im ? c.createPattern(im, 'repeat') : null; return texCache[key];
+  // Repeating material textures. These used to be createPattern() fills, but in Chrome a
+  // scaled image-pattern fill silently demotes the whole game canvas to CPU rendering for the
+  // rest of the session (it ran at ~12 fps on an RTX 3060 Ti). Tiling drawImage calls inside the
+  // existing clip looks identical and stays on the GPU.
+  const texImg = key => (key && Assets.img[key]) || null;
+  // Cover the local rect [x0,y0]-[x1,y1] with tiles of `im` scaled by s, the grid anchored where a
+  // pattern under scale(s) + translate(-ox,-oy) would put it.
+  function texTiles(im, s, ox, oy, x0, y0, x1, y1) {
+    const tw = im.width * s, th = im.height * s, ax = -ox * s, ay = -oy * s;
+    const i0 = Math.floor((x0 - ax) / tw), i1 = Math.ceil((x1 - ax) / tw);
+    const j0 = Math.floor((y0 - ay) / th), j1 = Math.ceil((y1 - ay) / th);
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) c.drawImage(im, ax + i * tw, ay + j * th, tw + 0.5, th + 0.5);
   }
   function drawBlock(e) {
     const b = e.body, p = b.position;
@@ -1683,13 +1691,12 @@ const Game = (() => {
     else {
       path();
       const texKey = { ice: 'tex_ice', ginger: 'tex_ginger', candy: 'tex_candy' }[e.mat];
-      const pat = pattern(texKey);
+      const tim = texImg(texKey);
       const indoor = !!BG.WORLDS[BG.world]?.indoors;
-      if (pat) {
+      if (tim) {
         c.save(); c.clip();
-        const s = 0.36, ox = ((e.seed || 0) * 73) % 512, oy = ((e.seed || 0) * 137) % 512;
-        c.scale(s, s); c.translate(-ox, -oy);
-        c.fillStyle = pat; c.fillRect(-w / s + ox - 32, -h / s + oy - 32, 2 * w / s + 64, 2 * h / s + 64);
+        const ox = ((e.seed || 0) * 73) % 512, oy = ((e.seed || 0) * 137) % 512;
+        texTiles(tim, 0.36, ox, oy, -w / 2, -h / 2, w / 2, h / 2);
         c.restore();
       } else {
         if (e.mat === 'ice') { const g = c.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, 'rgba(230,250,255,.92)'); g.addColorStop(0.5, 'rgba(150,215,245,.85)'); g.addColorStop(1, 'rgba(90,170,220,.9)'); c.fillStyle = g; c.fill(); }
@@ -1858,10 +1865,10 @@ const Game = (() => {
       c.fillStyle = '#e6b44c';
       for (const rx of [-e.w / 2 + 12, e.w / 2 - 12]) { c.beginPath(); c.arc(rx, Math.min(e.h / 2 - 10, 8), 3.5, 0, TAU); c.fill(); }
     } else {
-      const stPat = pattern('tex_stone');
-      if (stPat) {
+      const stIm = texImg('tex_stone');
+      if (stIm) {
         c.save(); c.clip();
-        const s = 0.42; c.scale(s, s); c.fillStyle = stPat; c.fillRect(-e.w / s, -e.h / s, 2 * e.w / s, 2 * e.h / s);
+        texTiles(stIm, 0.42, 0, 0, -e.w / 2, -e.h / 2, e.w / 2, e.h / 2);
         c.restore();
       } else {
         const g = c.createLinearGradient(0, -e.h / 2, 0, e.h / 2);

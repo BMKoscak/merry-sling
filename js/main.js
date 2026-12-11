@@ -1,9 +1,9 @@
 // Boot, main loop and game flow.
 (() => {
   const cv = document.getElementById('game');
-  const c = cv.getContext('2d');
   Post.init(cv);
   Game.init(cv);
+  const c = cv.getContext('2d');
   let phase = 'loading', last = performance.now(), titleT = 0;
   const $ = id => document.getElementById(id);
   const WORLD_SCENES = { 0: 'intro', 6: 'w2', 12: 'w3', 18: 'w4' };
